@@ -118,9 +118,15 @@ export function ParcelCard() {
             <td>Właściciel</td>
             <td>
               {mine ? (
-                <b class="accent">Ty</b>
+                st.lease ? (
+                  <b class="accent">Ty – dzierżawa</b>
+                ) : (
+                  <b class="accent">Ty</b>
+                )
               ) : st.forSale ? (
                 <span class="tag sale">sąsiad – na sprzedaż</span>
+              ) : st.leaseOffer > 0 ? (
+                <span class="tag lease">sąsiad – do dzierżawy</span>
               ) : (
                 'sąsiad'
               )}
@@ -192,6 +198,43 @@ export function ParcelCard() {
           })}
         </div>
       )}
+      {mine && st.lease && (
+        <div class="buy">
+          <p class="small">
+            Dzierżawa do <b>{formatDate(st.lease.untilTick)}</b> · czynsz {fmtMoney(st.lease.rentPerYear)}/rok
+            <br />
+            <span class="muted">następna płatność {formatDate(st.lease.nextPaymentTick)}</span>
+          </p>
+          <button
+            class="danger small"
+            onClick={() => {
+              if (
+                confirm(
+                  `Wypowiedzieć dzierżawę działki ${wp.nr}? Zapłacony czynsz przepada, uprawa wraca do właściciela.`,
+                )
+              )
+                run({ type: 'EndLease', parcelId: id });
+            }}
+          >
+            Wypowiedz dzierżawę
+          </button>
+        </div>
+      )}
+      {!mine && st.leaseOffer > 0 && (
+        <div class="buy">
+          <p>
+            Dzierżawa: <b>{fmtMoney(st.leaseOffer)}/rok</b>{' '}
+            <span class="muted">({fmtMoney(st.leaseOffer / wp.areaHa)}/ha)</span>
+            <br />
+            <span class="small muted">
+              na {sim.content.balance.land.leaseYears} lata, do 1 października · czynsz z góry za rok
+            </span>
+          </p>
+          <button class="primary" onClick={() => run({ type: 'LeaseParcel', parcelId: id })}>
+            Weź w dzierżawę
+          </button>
+        </div>
+      )}
       {!mine && st.forSale && (
         <div class="buy">
           <p>
@@ -203,7 +246,7 @@ export function ParcelCard() {
           </button>
         </div>
       )}
-      {mine && !sim.world.world.startParcels.slice(0, 1).includes(id) && (
+      {mine && !st.lease && !sim.world.world.startParcels.slice(0, 1).includes(id) && (
         <button
           class="danger small"
           onClick={() => {

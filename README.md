@@ -24,7 +24,7 @@ Mysz: przeciąganie – przesuwanie mapy, kółko – zoom, klik – karta dzia�
 Klawisze: `Spacja` pauza, `1`–`5` prędkość (×1 … ×100), `H` siedlisko, `L` warstwa mapy, `+`/`−` zoom,
 `G M W S K Z F D` panele, `Ctrl+S` zapis, `Esc` zamknij.
 
-## Rozgrywka (stan M2)
+## Rozgrywka (stan M3)
 
 - Pola: orka → uprawa → siew → nawożenie → oprysk → zbiór (magazyn albo skup).
 - Łąki: koszenie → przetrząsanie → zgrabianie → prasowanie → owijanie → zbiór bel.
@@ -32,6 +32,10 @@ Klawisze: `Spacja` pauza, `1`–`5` prędkość (×1 … ×100), `H` siedlisko, 
   Suche (≤ 22%) → siano w kostkach lub belach; podsuszone (≤ 65%) → bele sianokiszonki,
   które trzeba owinąć folią. Bele okrągłe ładuje się TUR-em, kostki przyczepą.
 - Dojazdy liczone po grafie dróg BDOT10k: asfalt, gruntówka (wolniej) i miedza (najwolniej).
+- Ziemia: kupno, sprzedaż i dzierżawa (3 lata, do 1 października, czynsz z góry za rok).
+  Ceny i czynsze idą za indeksem koniunktury (trend + wahania).
+- Finanse: odsetki od gotówki co miesiąc, podatek rolny w 4 ratach, majątek netto,
+  wykresy gotówki i majątku oraz przychodów i kosztów; pulpit z listą „do zrobienia”.
 
 ## Mapa z danych Geoportalu
 

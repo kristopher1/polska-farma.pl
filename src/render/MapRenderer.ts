@@ -49,6 +49,10 @@ export class MapRenderer {
   onHover: (id: string | null) => void = () => {};
 
   private constructor(private readonly sim: Simulation) {}
+  /** Scena wymaga ponownego narysowania w najbliższej klatce. */
+  private dirty = true;
+  private lastRenderedTick = -1;
+  private lastCamera = '';
 
   static async create(host: HTMLElement, sim: Simulation): Promise<MapRenderer> {
     const r = new MapRenderer(sim);
@@ -60,6 +64,10 @@ export class MapRenderer {
       resolution: Math.min(2, window.devicePixelRatio || 1),
     });
     host.appendChild(r.app.canvas);
+    // Rysowanie na żądanie: Pixi nie renderuje sceny co klatkę, tylko gdy coś się zmieniło
+    // (kamera, stan działek, maszyny w ruchu, upływ czasu). Bezczynna mapa nie obciąża GPU.
+    r.app.stop();
+    r.app.renderer.on('resize', () => (r.dirty = true));
     r.build();
     r.bindInput(host);
     r.focus(sim.world.world.farm.center, 1.6);
@@ -137,6 +145,7 @@ export class MapRenderer {
         .stroke({ width: farm ? 2 * px : px, color: farm ? PAL.player : 0x2a2622 });
     }
     this.lastMonth = month;
+    this.dirty = true;
   }
 
   private stripes(wp: WorldParcel, spacing: number): [Pt, Pt][] {
@@ -161,6 +170,7 @@ export class MapRenderer {
       const key = `${style.color}|${style.stripe}|${style.spacing}|${s > 0.6}|${this.layer}|${b ? `${b.color}${b.count}` : ''}`;
       if (force || key !== v.key) {
         v.key = key;
+        this.dirty = true;
         const g = v.g.clear();
         g.poly(v.wp.polygon.flat()).fill(style.color);
         if (style.stripe !== null && s > 0.6) {
@@ -177,7 +187,11 @@ export class MapRenderer {
         g.poly(v.wp.polygon.flat()).stroke({ width: Math.max(0.15, 0.8 / s), color: 0x1b1f16, alpha: 0.55 });
       }
       if (ps?.owner === 'player')
-        og.poly(v.wp.polygon.flat()).stroke({ width: 2.2 / s, color: PAL.player, alpha: 0.95 });
+        og.poly(v.wp.polygon.flat()).stroke({
+          width: 2.2 / s,
+          color: ps.lease ? PAL.leased : PAL.player,
+          alpha: 0.95,
+        });
       else if (ps?.forSale && this.layer !== 'ownership')
         og.poly(v.wp.polygon.flat()).stroke({ width: 1.4 / s, color: PAL.forSale, alpha: 0.7 });
     }
@@ -209,6 +223,7 @@ export class MapRenderer {
   }
 
   private drawSelection(): void {
+    this.dirty = true;
     const s = this.world.scale.x;
     const g = this.selectG.clear();
     if (this.hovered && this.hovered !== this.selected) {
@@ -224,6 +239,7 @@ export class MapRenderer {
   }
 
   private drawLabels(): void {
+    this.dirty = true;
     this.labels.removeChildren().forEach((c) => c.destroy());
     const s = this.world.scale.x;
     if (s < 0.9) return;
@@ -364,10 +380,18 @@ export class MapRenderer {
     const month = tickToDate(st.clock.tick).month;
     if (month !== this.lastMonth) this.drawStatic();
     this.drawParcels();
+    const camera = `${this.world.position.x}|${this.world.position.y}|${this.world.scale.x}`;
+    const moving = st.jobs.some((j) => j.data.kind === 'field');
+    if (camera !== this.lastCamera || st.clock.tick !== this.lastRenderedTick || moving) this.dirty = true;
+    if (!this.dirty) return;
     this.drawJobs(st.clock.tick + alpha);
     this.drawNight(st.clock.tick + alpha);
     const r = this.app.screen;
     Culler.shared.cull(this.parcelLayer, new Rectangle(0, 0, r.width, r.height));
+    this.app.render();
+    this.dirty = false;
+    this.lastCamera = camera;
+    this.lastRenderedTick = st.clock.tick;
   }
 
   private drawJobs(t: number): void {

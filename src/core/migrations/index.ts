@@ -3,6 +3,7 @@ import type { GameState } from '../state';
 import { SCHEMA_VERSION } from '../state';
 import type { WorldIndex } from '../world';
 import { migratePrototype, isPrototypeSave } from './v0_prototype_to_v1';
+import { v1_to_v2 } from './v1_to_v2';
 
 /**
  * Łańcuch migracji: zapis z dowolnej wersji → bieżąca SCHEMA_VERSION.
@@ -10,7 +11,7 @@ import { migratePrototype, isPrototypeSave } from './v0_prototype_to_v1';
  */
 type Step = (s: Record<string, unknown>) => Record<string, unknown>;
 const STEPS: Record<number, Step> = {
-  // 1: v1_to_v2,
+  1: v1_to_v2,
 };
 
 export function migrate(raw: unknown, content: Content, world: WorldIndex): GameState {

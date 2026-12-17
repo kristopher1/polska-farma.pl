@@ -1,4 +1,5 @@
 import { isMeadowOp, meadowBlocker, meadowMachineBlocker } from './systems/meadow';
+import { leaseEndTick } from './systems/economy';
 import type { Operation } from './content/schema';
 import {
   type Ctx,
@@ -24,7 +25,7 @@ import {
 import type { MachineInstance } from './state';
 import { buyPrice } from './systems/market';
 import { landValue } from './systems/land';
-import { hoursToTicks, type Speed, SPEEDS } from './time';
+import { formatDate, hoursToTicks, type Speed, SPEEDS, TICKS_PER_DAY } from './time';
 
 /** Komendy gracza. Każda jest walidowana w rdzeniu; UI tylko je wysyła. */
 export type Command =
@@ -45,6 +46,8 @@ export type Command =
   | { type: 'SellCommodity'; commodity: string; amount: number }
   | { type: 'BuyParcel'; parcelId: string }
   | { type: 'SellParcel'; parcelId: string }
+  | { type: 'LeaseParcel'; parcelId: string }
+  | { type: 'EndLease'; parcelId: string }
   | { type: 'RepairMachine'; machineId: string }
   | { type: 'RenameFarm'; name: string }
   | { type: 'SetTheme'; theme: 'yellow' | 'green' | 'red' | 'blue' }
@@ -63,7 +66,9 @@ export function fieldOpBlocker(ctx: Ctx, parcelId: string, op: Operation): strin
   const c = st.crop;
   switch (op) {
     case 'plough':
-      return c ? 'Na działce rośnie uprawa – najpierw zbiór.' : null;
+      if (c) return 'Na działce rośnie uprawa – najpierw zbiór.';
+      if (st.surface === 'ploughed') return 'Działka jest już zaorana.';
+      return st.surface === 'cultivated' ? 'Działka jest już przygotowana do siewu.' : null;
     case 'cultivate':
       return c
         ? 'Na działce rośnie uprawa.'
@@ -85,6 +90,24 @@ export function fieldOpBlocker(ctx: Ctx, parcelId: string, op: Operation): strin
       return c && c.stage >= 5 ? null : 'Uprawa nie jest jeszcze dojrzała.';
     default:
       return 'Ten zabieg nie jest jeszcze dostępny.';
+  }
+}
+
+/** Przekazanie działki od sąsiada: jego uprawa i siano zostają u niego (bez darmowych plonów). */
+function takeOverFromNpc(ctx: Ctx, parcelId: string): void {
+  const st = ctx.state.parcels[parcelId]!;
+  const nr = ctx.world.parcel(parcelId).nr;
+  if (st.crop) {
+    log(
+      ctx,
+      `Sąsiad zebrał swoją uprawę (${ctx.content.crop(st.crop.cropId).name.toLowerCase()}) przed przekazaniem działki ${nr}.`,
+    );
+    st.crop = null;
+    st.surface = 'stubble';
+  }
+  if (st.meadow) {
+    st.meadow.swath = null;
+    st.meadow.bales = null;
   }
 }
 
@@ -203,7 +226,7 @@ function dispatchFieldWork(ctx: Ctx, c: DispatchCmd): Result {
   log(
     ctx,
     `Wysłano: ${OP_NAMES[c.op].toLowerCase()} na działce ${wp.nr} (${plan.passes} przejazdów, ` +
-      `dojazd ${(plan.distanceM / 1000).toFixed(1)} km).`,
+      `dojazd ${(plan.distanceM / 1000).toLocaleString('pl-PL', { maximumFractionDigits: 1 })} km).`,
   );
   return ok();
 }
@@ -321,9 +344,11 @@ export function execute(ctx: Ctx, c: Command): Result {
       if (s.cash < st.askPrice) return fail(`Za mało pieniędzy: działka kosztuje ${fmtMoney(st.askPrice)}.`);
       const price = st.askPrice;
       addCash(ctx, -price, 'land-buy', `Zakup działki ${ctx.world.parcel(c.parcelId).nr}`);
+      takeOverFromNpc(ctx, c.parcelId);
       st.owner = 'player';
       st.forSale = false;
       st.askPrice = 0;
+      st.leaseOffer = 0;
       ctx.events.push({ type: 'ParcelBought', parcelId: c.parcelId, price });
       log(
         ctx,
@@ -332,9 +357,57 @@ export function execute(ctx: Ctx, c: Command): Result {
       );
       return ok();
     }
+    case 'LeaseParcel': {
+      const st = s.parcels[c.parcelId];
+      if (!st) return fail('Nieznana działka.');
+      if (st.owner === 'player') return fail('Już gospodarujesz na tej działce.');
+      if (st.leaseOffer <= 0) return fail('Ta działka nie jest do wydzierżawienia.');
+      const rent = st.leaseOffer;
+      if (s.cash < rent) return fail(`Za mało pieniędzy: czynsz za pierwszy rok to ${fmtMoney(rent)}.`);
+      const nr = ctx.world.parcel(c.parcelId).nr;
+      addCash(ctx, -rent, 'rent', `Czynsz dzierżawny za działkę ${nr} (pierwszy rok)`);
+      takeOverFromNpc(ctx, c.parcelId);
+      const now = s.clock.tick;
+      st.owner = 'player';
+      st.leaseOffer = 0;
+      st.forSale = false;
+      st.lease = {
+        rentPerYear: rent,
+        startTick: now,
+        untilTick: leaseEndTick(ctx),
+        nextPaymentTick: now + 365 * TICKS_PER_DAY,
+        warned: false,
+      };
+      ctx.events.push({ type: 'LeaseStarted', parcelId: c.parcelId, rentPerYear: rent });
+      log(
+        ctx,
+        `Wydzierżawiono działkę ${nr} do ${formatDate(st.lease.untilTick)} za ${fmtMoney(rent)}/rok.`,
+        'good',
+      );
+      return ok();
+    }
+    case 'EndLease': {
+      const st = s.parcels[c.parcelId];
+      if (!st?.lease) return fail('Ta działka nie jest dzierżawiona.');
+      if (st.busyJobId) return fail('Na działce trwa praca.');
+      delete st.lease;
+      st.owner = 'npc';
+      st.crop = null;
+      if (st.meadow) {
+        st.meadow.swath = null;
+        st.meadow.bales = null;
+      }
+      ctx.events.push({ type: 'LeaseEnded', parcelId: c.parcelId });
+      log(
+        ctx,
+        `Wypowiedziano dzierżawę działki ${ctx.world.parcel(c.parcelId).nr}. Czynsz nie podlega zwrotowi.`,
+      );
+      return ok();
+    }
     case 'SellParcel': {
       const st = s.parcels[c.parcelId];
       if (!st || st.owner !== 'player') return fail('To nie jest Twoja działka.');
+      if (st.lease) return fail('Dzierżawionej działki nie można sprzedać – możesz wypowiedzieć dzierżawę.');
       if (st.busyJobId) return fail('Na działce trwa praca.');
       if (
         ctx.world.world.startParcels.includes(c.parcelId) &&

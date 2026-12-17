@@ -538,3 +538,12 @@ za interfejsami) jest od M1 przygotowana pod przeniesienie walidacji na serwer.
 
 - Specyfikacja mówiła o fikcyjnych markach; użytkownik zdecydował: prawdziwe marki.
 - Działki Dworzysk z ULDK zamiast WFS EGiB (usługa zbiorcza ich nie wydaje).
+- Numeracja kamieni po M1 (pionowy przekrój) przesunęła się. Stan realizacji:
+  - **M1** (2026-12-17) – pionowy przekrój: rdzeń, mapa Dworzysk, cykl polowy, zapis, deploy.
+  - **M2** (2026-12-17) – graf dróg BDOT10k (dojazdy wg nawierzchni) i pełny łańcuch łąkowy.
+  - **M3** (2026-12-17) – ekonomia Etapu 1: dzierżawa, koniunktura na rynku ziemi, odsetki,
+    podatek rolny, majątek netto, pulpit „do zrobienia”, finanse z wykresami, migracja zapisu v1→v2,
+    test roku gry (bot + zapis/odczyt), renderowanie mapy na żądanie.
+  - Dalej: **M4** = oprawa i wygoda (dawne M5: pogoda cząsteczkowa, dźwięk, samouczek, PPM,
+    zaznaczanie wielu działek, ustawienia), **M5** = Windows .exe (dawne M6), potem Etapy 2–4.
+- Przy przejęciu działki (zakup, dzierżawa) uprawa sąsiada zostaje u niego – bez darmowych plonów.

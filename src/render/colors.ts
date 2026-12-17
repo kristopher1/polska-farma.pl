@@ -46,6 +46,8 @@ export const PAL = {
   snow: 0xe9eef2,
   player: 0xf2c94c,
   forSale: 0x56a0e0,
+  leased: 0xe08a3c,
+  forLease: 0x9b7fd1,
   npc: 0x5b6150,
 };
 
@@ -82,7 +84,16 @@ export function parcelStyle(
 ): FillStyle {
   if (!st) return { color: PAL.context, stripe: null, spacing: 0, stripeAlpha: 0 };
   if (layer === 'ownership') {
-    const c = st.owner === 'player' ? PAL.player : st.forSale ? PAL.forSale : PAL.npc;
+    const c =
+      st.owner === 'player'
+        ? st.lease
+          ? PAL.leased
+          : PAL.player
+        : st.forSale
+          ? PAL.forSale
+          : st.leaseOffer > 0
+            ? PAL.forLease
+            : PAL.npc;
     return { color: c, stripe: null, spacing: 0, stripeAlpha: 0 };
   }
   if (layer === 'soil') return { color: SOIL_COLORS[wp.soil], stripe: null, spacing: 0, stripeAlpha: 0 };
@@ -186,7 +197,8 @@ const HAY = 0xd2c27a;
 function meadowStyle(st: ParcelState, month: number): FillStyle {
   const md = st.meadow;
   const winter = month <= 2 || month === 12;
-  const grass = md?.grassTph ?? 1;
+  // kolor co 0,25 t/ha – płynny wzrost nie wymusza codziennego przerysowania wszystkich łąk
+  const grass = Math.round((md?.grassTph ?? 1) * 4) / 4;
   let s: FillStyle = {
     color: mix(0xa9b56c, 0x3f7f35, Math.min(1, grass / 3.2)),
     stripe: grass > 1.5 ? 0x356b2c : null,
@@ -196,7 +208,7 @@ function meadowStyle(st: ParcelState, month: number): FillStyle {
   if (winter) s.color = mix(s.color, 0x8a8a5a, 0.5);
   const sw = md?.swath;
   if (sw) {
-    const dry = Math.max(0, Math.min(1, (0.78 - sw.moisture) / 0.56));
+    const dry = Math.round(Math.max(0, Math.min(1, (0.78 - sw.moisture) / 0.56)) * 5) / 5;
     const swathCol = mix(0x7fa53e, HAY, dry);
     if (sw.stage === 'raked')
       s = { color: 0xa7b86b, stripe: swathCol, spacing: 6, stripeAlpha: 0.95, stripeWeight: 0.45 };

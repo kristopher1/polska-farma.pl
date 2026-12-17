@@ -4,13 +4,14 @@ import { exportSave, quitToMenu, run, saveNow } from '../app/session';
 import { repairCost } from '../core/commands';
 import { jobLabel, speedUpCost, OP_NAMES } from '../core/systems/jobs';
 import { formatClock, formatDate } from '../core/time';
-import { fmtAmount, fmtHa, fmtMoney, fmtTicks } from './format';
+import { fmtAmount, fmtMoney, fmtTicks } from './format';
 import { MachineIcon } from './MachineIcon';
 import { PriceChart } from './PriceChart';
 import { THEME_NAMES, type Theme } from './theme';
+import { Farm, Finance } from './Dashboard';
 
 export const PANELS: { id: PanelId; icon: string; name: string; key: string }[] = [
-  { id: 'farm', icon: '▦', name: 'Gospodarstwo', key: 'G' },
+  { id: 'farm', icon: '▦', name: 'Pulpit', key: 'G' },
   { id: 'machines', icon: '🚜', name: 'Maszyny', key: 'M' },
   { id: 'storage', icon: '▥', name: 'Magazyn', key: 'W' },
   { id: 'market', icon: '⇄', name: 'Skup', key: 'S' },
@@ -68,98 +69,6 @@ export function Panel() {
 }
 
 const sim = () => env.game!.sim;
-
-function Farm() {
-  const s = sim().state,
-    w = sim().world;
-  const mine = Object.entries(s.parcels).filter(([, p]) => p.owner === 'player');
-  const area = mine.reduce((a, [id]) => a + w.parcel(id).areaHa, 0);
-  const forSale = Object.entries(s.parcels).filter(([, p]) => p.forSale);
-  const focus = (id: string) => {
-    ui.selected.value = id;
-    env.game!.renderer?.select(id);
-    env.game!.renderer?.focus(w.parcel(id).centroid, 2);
-  };
-  return (
-    <>
-      <div class="stats">
-        <div>
-          <small>Gotówka</small>
-          <b>{fmtMoney(s.cash)}</b>
-        </div>
-        <div>
-          <small>Ziemia</small>
-          <b>{fmtHa(area)}</b>
-        </div>
-        <div>
-          <small>Działki</small>
-          <b>{mine.length}</b>
-        </div>
-        <div>
-          <small>Zadania</small>
-          <b>{s.jobs.length}</b>
-        </div>
-      </div>
-      <h3>Twoje działki</h3>
-      <table class="table">
-        <thead>
-          <tr>
-            <th>Nr</th>
-            <th>ha</th>
-            <th>Gleba</th>
-            <th>Stan</th>
-          </tr>
-        </thead>
-        <tbody>
-          {mine.map(([id, p]) => (
-            <tr key={id} class="click" onClick={() => focus(id)}>
-              <td>{w.parcel(id).nr}</td>
-              <td>{w.parcel(id).areaHa.toFixed(4)}</td>
-              <td>{w.parcel(id).soil}</td>
-              <td>
-                {p.crop
-                  ? `${sim().content.crop(p.crop.cropId).name} (faza ${p.crop.stage}/5)`
-                  : p.surface === 'ploughed'
-                    ? 'zaorane'
-                    : p.surface === 'cultivated'
-                      ? 'uprawione'
-                      : 'ściernisko'}
-                {p.busyJobId ? ' ⏳' : ''}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <h3>Ziemia na sprzedaż ({forSale.length})</h3>
-      <p class="small muted">
-        Sąsiedzi Twoich pasów częściej wystawiają ziemię – scalone pole pracuje się szybciej.
-      </p>
-      <table class="table">
-        <thead>
-          <tr>
-            <th>Nr</th>
-            <th>ha</th>
-            <th>Gleba</th>
-            <th>Cena</th>
-          </tr>
-        </thead>
-        <tbody>
-          {forSale
-            .sort((a, b) => w.parcel(a[0]).distanceToFarmM - w.parcel(b[0]).distanceToFarmM)
-            .slice(0, 40)
-            .map(([id, p]) => (
-              <tr key={id} class="click" onClick={() => focus(id)}>
-                <td>{w.parcel(id).nr}</td>
-                <td>{w.parcel(id).areaHa.toFixed(4)}</td>
-                <td>{w.parcel(id).soil}</td>
-                <td>{fmtMoney(p.askPrice)}</td>
-              </tr>
-            ))}
-        </tbody>
-      </table>
-    </>
-  );
-}
 
 function Machines() {
   const s = sim().state,
@@ -424,73 +333,6 @@ export function Jobs({ compact = false }: { compact?: boolean }) {
         );
       })}
     </div>
-  );
-}
-
-function Finance() {
-  const s = sim().state;
-  const by = new Map<string, number>();
-  for (const e of s.ledger)
-    if (e.category !== 'start') by.set(e.category, (by.get(e.category) ?? 0) + e.amount);
-  const names: Record<string, string> = {
-    sale: 'Sprzedaż płodów',
-    'purchase-materials': 'Materiały',
-    'purchase-machine': 'Maszyny',
-    'land-buy': 'Zakup ziemi',
-    'land-sell': 'Sprzedaż ziemi',
-    repair: 'Naprawy',
-    speedup: 'Przyspieszenia',
-    fuel: 'Paliwo',
-    other: 'Inne',
-  };
-  const income = [...by.values()].filter((v) => v > 0).reduce((a, b) => a + b, 0);
-  const costs = [...by.values()].filter((v) => v < 0).reduce((a, b) => a + b, 0);
-  return (
-    <>
-      <div class="stats">
-        <div>
-          <small>Przychody</small>
-          <b class="green">{fmtMoney(income)}</b>
-        </div>
-        <div>
-          <small>Koszty</small>
-          <b class="red">{fmtMoney(-costs)}</b>
-        </div>
-        <div>
-          <small>Wynik</small>
-          <b>{fmtMoney(income + costs)}</b>
-        </div>
-      </div>
-      <table class="table">
-        <tbody>
-          {[...by.entries()]
-            .sort((a, b) => a[1] - b[1])
-            .map(([k, v]) => (
-              <tr key={k}>
-                <td>{names[k] ?? k}</td>
-                <td class={v >= 0 ? 'green' : 'red'}>{fmtMoney(v)}</td>
-              </tr>
-            ))}
-        </tbody>
-      </table>
-      <h3>Ostatnie operacje</h3>
-      <table class="table">
-        <tbody>
-          {s.ledger
-            .slice(-25)
-            .reverse()
-            .map((e, i) => (
-              <tr key={i}>
-                <td class="small muted">
-                  {formatDate(e.tick)} {formatClock(e.tick)}
-                </td>
-                <td class="small">{e.note}</td>
-                <td class={e.amount >= 0 ? 'green' : 'red'}>{fmtMoney(e.amount)}</td>
-              </tr>
-            ))}
-        </tbody>
-      </table>
-    </>
   );
 }
 

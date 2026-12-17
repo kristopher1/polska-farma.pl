@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LocalStorageSaveRepository, MemoryKV } from '../src/data-access/LocalStorageSaveRepository';
 import { migrate } from '../src/core/migrations';
+import { SCHEMA_VERSION } from '../src/core/state';
 import { newSim } from './helpers';
 
 describe('zapis gry', () => {
@@ -51,7 +52,7 @@ describe('import zapisu z prototypu (v0 → v1)', () => {
   it('przenosi gotówkę, datę, maszyny po nazwie, towary z niespójnymi kluczami', () => {
     const sim = newSim();
     const s = migrate(proto, sim.content, sim.world);
-    expect(s.schemaVersion).toBe(1);
+    expect(s.schemaVersion).toBe(SCHEMA_VERSION);
     expect(s.cash).toBe(23456);
     expect(s.meta.farmName).toBe('Kowalscy');
     expect(s.settings.theme).toBe('green');

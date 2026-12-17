@@ -155,6 +155,13 @@ export const BalanceSchema = z.object({
     trailerT: z.number(),
     npcMowChancePerDay: z.number(),
   }),
+  finance: z.object({
+    interestRatePerYear: z.number(),
+    agriTaxPerHaYear: z.number(),
+    taxInstallments: z.array(z.tuple([z.number(), z.number()])),
+    machineResale: z.object({ base: z.number(), perCondition: z.number() }),
+    statsDays: z.number().int().positive(),
+  }),
   starterInventory: z.record(z.string(), z.number()),
   godInventory: z.record(z.string(), z.number()),
   land: z.object({
@@ -162,6 +169,14 @@ export const BalanceSchema = z.object({
     forSaleChance: z.number(),
     neighborForSaleChance: z.number(),
     sellToNpcFactor: z.number(),
+    trendPerYear: z.number(),
+    sigmaPerYear: z.number(),
+    meanReversion: z.number(),
+    forLeaseChance: z.number(),
+    neighborForLeaseChance: z.number(),
+    rentRate: z.number(),
+    leaseYears: z.number().int().positive(),
+    leaseEndMonth: z.number().int().min(1).max(12),
   }),
 });
 export type Balance = z.infer<typeof BalanceSchema>;

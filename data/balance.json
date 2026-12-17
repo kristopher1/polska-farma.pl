@@ -65,7 +65,16 @@
     },
     "forSaleChance": 0.12,
     "neighborForSaleChance": 0.5,
-    "sellToNpcFactor": 0.9
+    "sellToNpcFactor": 0.9,
+    "_opis_rynek": "Indeks cen ziemi: proces z trendem (trendPerYear) i szumem (sigmaPerYear); wpływa na ceny sprzedaży, kupna i czynsze.",
+    "trendPerYear": 0.04,
+    "sigmaPerYear": 0.06,
+    "meanReversion": 0.5,
+    "forLeaseChance": 0.08,
+    "neighborForLeaseChance": 0.25,
+    "rentRate": 0.02,
+    "leaseYears": 3,
+    "leaseEndMonth": 10
   },
   "fuelPricePerL": 6.4,
   "starterInventory": {
@@ -124,5 +133,21 @@
     "filmRollsPerBale": 0.05,
     "trailerT": 4,
     "npcMowChancePerDay": 0.12
+  },
+  "finance": {
+    "_opis": "Odsetki od gotówki co miesiąc; podatek rolny w 4 ratach (15 III, 15 V, 15 IX, 15 XI) od ha użytków rolnych na własność (2,5 q żyta/ha).",
+    "interestRatePerYear": 0.02,
+    "agriTaxPerHaYear": 155,
+    "taxInstallments": [
+      [3, 15],
+      [5, 15],
+      [9, 15],
+      [11, 15]
+    ],
+    "machineResale": {
+      "base": 0.35,
+      "perCondition": 0.4
+    },
+    "statsDays": 1100
   }
 }

@@ -20,6 +20,8 @@ export type DomainEvent =
       value: number;
     }
   | { type: 'ParcelBought'; parcelId: string; price: number }
+  | { type: 'LeaseStarted'; parcelId: string; rentPerYear: number }
+  | { type: 'LeaseEnded'; parcelId: string }
   | { type: 'ParcelSold'; parcelId: string; price: number }
   | { type: 'DeliveryArrived'; jobId: string; label: string }
   | { type: 'CommoditySold'; commodity: string; amount: number; value: number }

@@ -1,13 +1,15 @@
 import type { Ctx } from '../ctx';
 import { rngNext, rngRange } from '../rng';
+import { leaseRent } from './economy';
 
-/** Wycena działki: powierzchnia × cena ha dla klasy gleby × korekta za małą powierzchnię × szum rynku. */
+/** Wycena działki: powierzchnia × cena ha dla klasy gleby × korekta za małą powierzchnię × koniunktura × szum. */
 export function landValue(ctx: Ctx, parcelId: string, noise = 1): number {
   const p = ctx.world.parcel(parcelId);
   const perHa = ctx.content.balance.land.pricePerHa[p.soil] ?? 50000;
   const smallFactor = p.areaHa < 0.3 ? 1.15 : p.areaHa < 1 ? 1.05 : 1; // małe działki droższe za ha
   const base = p.landUse === 'arable' || p.landUse === 'meadow' ? perHa : perHa * 0.6;
-  return Math.max(1500, Math.round((p.areaHa * base * smallFactor * noise) / 50) * 50);
+  const index = ctx.state.economy?.landIndex ?? 1;
+  return Math.max(1500, Math.round((p.areaHa * base * smallFactor * index * noise) / 50) * 50);
 }
 
 /** Czy działka sąsiaduje z ziemią gracza. */
@@ -34,5 +36,13 @@ export function refreshListings(ctx: Ctx, initial: boolean): void {
       st.askPrice = landValue(ctx, id, rngRange(ctx.state.rng, 0.92, 1.12));
     }
     if (!st.forSale) st.askPrice = 0;
+    // oferty dzierżawy (rzadsze niż sprzedaż, częściej od sąsiadów gracza)
+    const leaseChance = isNeighborOfPlayer(ctx, id) ? b.neighborForLeaseChance : b.forLeaseChance;
+    if (st.forSale) st.leaseOffer = 0;
+    else if (initial) st.leaseOffer = rngNext(ctx.state.rng) < leaseChance ? 1 : 0;
+    else if (st.leaseOffer > 0) {
+      if (rngNext(ctx.state.rng) < 0.03) st.leaseOffer = 0;
+    } else if (rngNext(ctx.state.rng) < leaseChance * 0.04) st.leaseOffer = 1;
+    if (st.leaseOffer > 0) st.leaseOffer = leaseRent(ctx, id);
   }
 }

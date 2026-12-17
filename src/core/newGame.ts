@@ -33,6 +33,7 @@ export function newGame(content: Content, world: WorldIndex, opts: NewGameOption
     jobs: [],
     market: { prices: {}, history: {} },
     weather: { dayIndex: 0, tempC: 0, rain: false, kind: 'sunny' },
+    economy: { landIndex: 1, landHistory: [], daily: [] },
     log: [],
     settings: { theme: 'yellow', nameSet: 'real' },
   };
@@ -47,6 +48,7 @@ export function newGame(content: Content, world: WorldIndex, opts: NewGameOption
       owner: player ? 'player' : 'npc',
       forSale: false,
       askPrice: 0,
+      leaseOffer: 0,
       surface: 'stubble',
       crop: null,
       busyJobId: null,

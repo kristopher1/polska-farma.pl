@@ -5,6 +5,7 @@ import { EventBus, type DomainEvent } from './events';
 import type { GameState } from './state';
 import { growCrops } from './systems/crops';
 import { meadowDaily } from './systems/meadow';
+import { economyDaily } from './systems/economy';
 import { processJobs } from './systems/jobs';
 import { refreshListings } from './systems/land';
 import { updatePrices } from './systems/market';
@@ -64,6 +65,7 @@ function dailyUpdate(ctx: Ctx): void {
   npcDaily(ctx);
   updatePrices(ctx, day);
   refreshListings(ctx, false);
+  economyDaily(ctx, day);
   ctx.events.push({ type: 'DayStarted', dayIndex: day });
 }
 

@@ -2,7 +2,7 @@ import type { Tick, Speed } from './time';
 import type { RngState } from './rng';
 import type { Operation, SoilClass } from './content/schema';
 
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 export type Surface = 'stubble' | 'ploughed' | 'cultivated' | 'sown' | 'grass';
 
@@ -46,9 +46,22 @@ export interface MeadowState {
   bales: BaleLot | null;
 }
 
+/** Dzierżawa od sąsiada: gracz uprawia działkę, właścicielem pozostaje NPC. */
+export interface Lease {
+  rentPerYear: number;
+  startTick: Tick;
+  untilTick: Tick; // koniec umowy (po żniwach)
+  nextPaymentTick: Tick; // czynsz płatny z góry za rok
+  warned: boolean; // przypomnienie o końcu umowy już wysłane
+}
+
 export interface ParcelState {
+  /** 'player' = gracz gospodaruje (własność albo dzierżawa – patrz `lease`). */
   owner: 'player' | 'npc';
   forSale: boolean;
+  /** Oferta dzierżawy od sąsiada (czynsz zł/rok, 0 = brak oferty). */
+  leaseOffer: number;
+  lease?: Lease;
   /** Cena wystawienia (zł) – liczona przy wystawieniu, zmienia się z rynkiem. */
   askPrice: number;
   surface: Surface;
@@ -115,6 +128,9 @@ export type LedgerCategory =
   | 'speedup'
   | 'fuel'
   | 'start'
+  | 'interest'
+  | 'tax'
+  | 'rent'
   | 'other';
 
 export interface LedgerEntry {
@@ -161,6 +177,13 @@ export interface GameState {
     history: Record<string, [number, number][]>;
   };
   weather: Weather;
+  economy: {
+    /** Indeks cen ziemi (1 = poziom startowy) i jego historia [dayIndex, indeks]. */
+    landIndex: number;
+    landHistory: [number, number][];
+    /** Dzienne migawki: [dayIndex, gotówka, majątek netto]. */
+    daily: [number, number, number][];
+  };
   log: LogEntry[];
   settings: { theme: 'yellow' | 'green' | 'red' | 'blue'; nameSet: 'real' | 'fictional' };
 }
