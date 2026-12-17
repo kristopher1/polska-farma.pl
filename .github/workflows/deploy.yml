@@ -29,6 +29,8 @@ jobs:
 
       - name: Instalacja zależności
         run: npm ci
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
 
       - name: Typy (tsc strict)
         run: npm run typecheck

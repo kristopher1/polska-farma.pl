@@ -4,3 +4,6 @@ startFiles
 geodata
 public/worlds
 package-lock.json
+dist-electron
+release
+build

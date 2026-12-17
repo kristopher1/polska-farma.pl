@@ -1,3 +1,4 @@
+import { desktopBridge } from '../data-access/FileSaveRepository';
 import { useEffect, useState } from 'preact/hooks';
 import { env, toast, ui } from '../app/store';
 import { importFile, loadSlot } from '../app/session';
@@ -49,7 +50,10 @@ export function StartMenu() {
             <input type="file" accept=".json,application/json" hidden onChange={onImport} />
           </label>
         </div>
-        <p class="tiny muted">Dane: GUGiK (geoportal.gov.pl), BDOT10k, EGiB · klasy gleb szacunkowe</p>
+        <p class="tiny muted">
+          Dane: GUGiK (geoportal.gov.pl), BDOT10k, EGiB · klasy gleb szacunkowe · wersja {__APP_VERSION__}
+          {desktopBridge() ? ' · Windows (zapisy w %APPDATA%\\PolskaFarma)' : ''}
+        </p>
       </div>
     </div>
   );

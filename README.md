@@ -70,3 +70,20 @@ docs/PLAN.md     plan, decyzje, kamienie milowe
 
 `.github/workflows/deploy.yml`: push na `main` → typy, lint, testy, build na GitHubie → kopiowanie `dist/` przez SCP.
 Wymagane w repozytorium: zmienne `SSH_HOST`, `SSH_USERNAME`, `SSH_PORT`, `DEPLOY_PATH`, sekret `SSH_KEY`.
+
+## Wersja Windows (.exe)
+
+```bash
+npm run electron    # uruchomienie okna Electrona (wymaga ekranu)
+npm run dist:win    # release/PolskaFarma-<wersja>-instalator.exe i -przenosna.exe
+npm run icon        # ponowne wygenerowanie ikony (build/icon.png, build/icon.ico)
+```
+
+- Wersja przenośna buduje się także na Linuksie/WSL; instalator NSIS wymaga Windows (lub Wine) –
+  najprościej przez GitHub Actions.
+- Zapisy gry w wersji Windows: `%APPDATA%\PolskaFarma\saves\*.json` (poprzednia wersja jako `.bak`).
+  W przeglądarce zapisy zostają w localStorage. Eksport/import `.json` działa w obu.
+- Wydanie: podnieś `version` w `package.json`, zrób commit, potem `git tag v0.5.0 && git push --tags`.
+  Workflow „Wydanie Windows” zbuduje oba pliki .exe i dołączy je do wydania na GitHubie.
+- Pliki nie są podpisane certyfikatem, więc Windows SmartScreen pokaże ostrzeżenie
+  („Więcej informacji → Uruchom mimo to”).

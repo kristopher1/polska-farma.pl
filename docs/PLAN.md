@@ -550,5 +550,10 @@ za interfejsami) jest od M1 przygotowana pod przeniesienie walidacji na serwer.
     (deszcz, śnieg, mgła, burza z błyskami), dźwięk proceduralny Web Audio (efekty + tła deszczu
     i silników, podmiana na pliki), poziomy trudności, ustawienia grafiki i dźwięku, migracja v2→v3.
     Bez przeciągania zestawu na pole (zastąpione menu PPM i wysyłką z karty).
-  - Dalej: **M5** = Windows .exe (dawne M6), potem Etapy 2–4.
+  - **M5** (2026-12-17) – wersja Windows: Electron 41 + electron-builder (instalator NSIS
+    i wersja przenośna x64), gra serwowana protokołem app:// z dist/, preload z wąskim API
+    zapisów, FileSaveRepository → %APPDATA%\PolskaFarma\saves (zapis atomowy + .bak),
+    ikona generowana kodem (tools/make-icon.ts), wersja 0.5.0 w menu, workflow
+    „Wydanie Windows” po tagu v*._._ (windows-latest, wydanie z plikami .exe).
+  - Dalej: Etap 2 (siedlisko i budowa, zwierzęta, pracownicy, paliwo i awarie, prognoza pogody).
 - Przy przejęciu działki (zakup, dzierżawa) uprawa sąsiada zostaje u niego – bez darmowych plonów.
