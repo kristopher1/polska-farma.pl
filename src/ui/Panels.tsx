@@ -23,7 +23,7 @@ export const PANELS: { id: PanelId; icon: string; name: string; key: string }[] 
 
 export function SideNav() {
   return (
-    <nav class="sidenav">
+    <nav class={ui.panel.value ? 'sidenav has-panel' : 'sidenav'}>
       {PANELS.map((p) => (
         <button
           key={p.id}

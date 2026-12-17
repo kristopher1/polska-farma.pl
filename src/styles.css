@@ -469,9 +469,17 @@ h3 {
   background: color-mix(in srgb, var(--panel) 92%, transparent);
   transition: width 0.18s;
 }
-.sidenav button:hover,
-.sidenav button.active {
+.sidenav button:hover {
   width: 150px;
+}
+/* przy otwartym panelu menu się nie rozwija – nie zasłania treści panelu */
+.sidenav.has-panel button:hover {
+  width: 42px;
+}
+.sidenav button.active {
+  border-color: var(--accent);
+  color: var(--accent);
+  box-shadow: inset 3px 0 0 var(--accent);
 }
 .sidenav i {
   font-style: normal;
