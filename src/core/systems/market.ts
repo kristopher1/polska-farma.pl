@@ -36,3 +36,10 @@ export function updatePrices(ctx: Ctx, dayIndex: number): void {
 export function buyPrice(ctx: Ctx, commodity: string): number {
   return ctx.content.commodity(commodity).basePrice;
 }
+
+/** Cena skupu dla gracza: notowanie rynkowe × mnożnik poziomu trudności. */
+export function sellPrice(ctx: Ctx, commodity: string): number {
+  const base = ctx.state.market.prices[commodity] ?? ctx.content.commodity(commodity).basePrice;
+  const diff = ctx.content.balance.difficulty[ctx.state.meta.difficulty ?? 'normal'].sellPrice;
+  return Math.round(base * diff * 100) / 100;
+}

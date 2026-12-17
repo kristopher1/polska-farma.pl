@@ -4,6 +4,7 @@ import { App } from './ui/App';
 import { env, ui } from './app/store';
 import { createRepositories } from './data-access/factory';
 import { applyTheme } from './ui/theme';
+import { sound } from './audio/sound';
 
 async function boot(): Promise<void> {
   applyTheme('yellow');
@@ -19,4 +20,9 @@ async function boot(): Promise<void> {
     ui.phase.value = 'error';
   }
 }
+// dźwięk: kontekst audio dopiero po pierwszej interakcji; klik w przycisk = krótki „klik”
+document.addEventListener('pointerdown', () => sound.unlock(), { once: false, passive: true });
+document.addEventListener('click', (e) => {
+  if ((e.target as HTMLElement).closest('button')) sound.play('click');
+});
 void boot();

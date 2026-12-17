@@ -63,5 +63,6 @@ export function yieldPerHa(ctx: Ctx, parcelId: string, c: CropState): number {
   const rainFrac = c.growDays > 0 ? c.rainDays / c.growDays : 0.35;
   const weather = Math.max(0.75, Math.min(1.08, 1.08 - Math.abs(rainFrac - 0.35) * 1.2));
   const noise = Math.max(0.85, Math.min(1.15, rngNormal(ctx.state.rng, 1, b.yield.noise)));
-  return def.baseYieldTph * soil * c.sowFactor * fert * spray * weather * noise;
+  const diff = b.difficulty[ctx.state.meta.difficulty ?? 'normal'].yield;
+  return def.baseYieldTph * soil * c.sowFactor * fert * spray * weather * noise * diff;
 }

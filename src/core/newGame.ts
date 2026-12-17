@@ -5,7 +5,7 @@ import { updatePrices, seasonalTarget } from './systems/market';
 import { refreshListings } from './systems/land';
 import { stageFor } from './systems/crops';
 import { rngNext, seedRng } from './rng';
-import { SCHEMA_VERSION, type GameState, type ParcelState } from './state';
+import { SCHEMA_VERSION, type Difficulty, type GameState, type ParcelState } from './state';
 import { dateToTick, tickToDate, TICKS_PER_DAY } from './time';
 import type { WorldIndex } from './world';
 
@@ -14,6 +14,8 @@ export interface NewGameOptions {
   mode: 'normal' | 'god';
   tractorId: string;
   seed: number;
+  difficulty?: Difficulty;
+  tutorial?: boolean;
 }
 
 export function newGame(content: Content, world: WorldIndex, opts: NewGameOptions): GameState {
@@ -21,7 +23,14 @@ export function newGame(content: Content, world: WorldIndex, opts: NewGameOption
   const startTick = dateToTick(1, b.startDate.month, b.startDate.day, b.startDate.hour);
   const state: GameState = {
     schemaVersion: SCHEMA_VERSION,
-    meta: { farmName: opts.farmName, mode: opts.mode, seed: opts.seed, worldId: world.world.id, startTick },
+    meta: {
+      farmName: opts.farmName,
+      mode: opts.mode,
+      difficulty: opts.difficulty ?? 'normal',
+      seed: opts.seed,
+      worldId: world.world.id,
+      startTick,
+    },
     clock: { tick: startTick, speed: 1 },
     rng: seedRng(opts.seed),
     nextId: 1,
@@ -35,6 +44,7 @@ export function newGame(content: Content, world: WorldIndex, opts: NewGameOption
     weather: { dayIndex: 0, tempC: 0, rain: false, kind: 'sunny' },
     economy: { landIndex: 1, landHistory: [], daily: [] },
     log: [],
+    tutorial: opts.tutorial ? 0 : null,
     settings: { theme: 'yellow', nameSet: 'real' },
   };
   const ctx: Ctx = { state, content, world, events: [] };
@@ -105,7 +115,7 @@ export function newGame(content: Content, world: WorldIndex, opts: NewGameOption
   const inv = opts.mode === 'god' ? b.godInventory : b.starterInventory;
   for (const [k, v] of Object.entries(inv)) state.inventory[k] = v;
 
-  state.cash = opts.mode === 'god' ? b.startCash.god : b.startCash.normal;
+  state.cash = opts.mode === 'god' ? b.startCash.god : b.difficulty[state.meta.difficulty].startCash;
   state.ledger.push({ tick: startTick, amount: state.cash, category: 'start', note: 'Kapitał startowy' });
 
   // rynek: ceny startowe + 180 dni historii do wykresu

@@ -30,7 +30,14 @@ export const ui = {
   selected: signal<string | null>(null),
   hovered: signal<string | null>(null),
   panel: signal<PanelId | null>(null),
-  dispatch: signal<{ parcelId: string; op: Operation } | null>(null),
+  /** Wysyłka zestawu: jedna działka albo kilka po kolei (kolejka). */
+  dispatch: signal<{ parcelId: string; op: Operation; batch?: string[] } | null>(null),
+  /** Zaznaczenie wielu działek (Shift + klik). */
+  multi: signal<string[]>([]),
+  /** Menu kontekstowe (PPM) nad działką. */
+  context: signal<{ parcelId: string; x: number; y: number } | null>(null),
+  /** Ustawienia grafiki (preferencje przeglądarki, nie stan gry). */
+  gfx: signal(loadGfx()),
   toasts: signal<Toast[]>([]),
   floaters: signal<Floater[]>([]),
   layer: signal<MapLayer>('crops'),
@@ -84,4 +91,26 @@ export function bump(): void {
 /** Subskrypcja odświeżeń stanu gry w komponencie (odczyt sygnału wersji). */
 export function useGameVersion(): number {
   return ui.version.value;
+}
+
+export interface GfxPrefs {
+  particles: boolean;
+  textures: boolean;
+}
+const GFX_KEY = 'polskaFarma:gfx';
+function loadGfx(): GfxPrefs {
+  try {
+    return {
+      particles: true,
+      textures: true,
+      ...(JSON.parse(localStorage.getItem(GFX_KEY) ?? '{}') as Partial<GfxPrefs>),
+    };
+  } catch {
+    return { particles: true, textures: true };
+  }
+}
+export function setGfx(p: Partial<GfxPrefs>): void {
+  ui.gfx.value = { ...ui.gfx.value, ...p };
+  localStorage.setItem(GFX_KEY, JSON.stringify(ui.gfx.value));
+  env.game?.renderer?.setGfx(ui.gfx.value);
 }

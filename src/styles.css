@@ -836,3 +836,62 @@ h3 {
   background: var(--accent);
   color: #111;
 }
+
+/* M4: samouczek, menu kontekstowe, opcje */
+.tutorial {
+  position: absolute;
+  right: 16px;
+  bottom: 150px;
+  width: 330px;
+  z-index: 12;
+  border: 1px solid var(--accent);
+}
+.tutorial h3 {
+  margin: 4px 0;
+  color: var(--accent);
+}
+.tutorial p {
+  margin: 6px 0 10px;
+  line-height: 1.45;
+}
+.ctx-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+}
+.ctx-menu {
+  position: fixed;
+  z-index: 31;
+  min-width: 210px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ctx-menu button {
+  text-align: left;
+  background: transparent;
+  border-color: transparent;
+}
+.ctx-menu button:hover {
+  background: var(--panel2);
+}
+.ctx-title {
+  padding: 4px 8px 6px;
+  border-bottom: 1px solid color-mix(in srgb, var(--muted) 25%, transparent);
+  margin-bottom: 4px;
+}
+.ctx-note {
+  padding: 4px 8px;
+}
+label.check {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin: 6px 0;
+  font-size: 13px;
+}
+input[type='range'] {
+  flex: 1;
+  accent-color: var(--accent);
+}

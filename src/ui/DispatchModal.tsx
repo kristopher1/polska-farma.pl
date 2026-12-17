@@ -1,10 +1,10 @@
 import { useState } from 'preact/hooks';
-import { env, ui, useGameVersion } from '../app/store';
+import { env, toast, ui, useGameVersion } from '../app/store';
 import { run } from '../app/session';
 import { previewFieldWork } from '../core/commands';
 import { OP_NAMES } from '../core/systems/jobs';
 import { meadowMachineBlocker } from '../core/systems/meadow';
-import { inWindow, tickToDate, MONTH_NAMES_GEN } from '../core/time';
+import { formatClock, formatDate, inWindow, tickToDate, MONTH_NAMES_GEN } from '../core/time';
 import { fmtAmount, fmtHa, fmtHours, fmtMoney } from './format';
 
 /** Wysłanie zestawu (ciągnik + maszyna) na działkę z podglądem czasu, paliwa i materiałów. */
@@ -13,10 +13,25 @@ export function DispatchModal() {
   const d = ui.dispatch.value;
   const g = env.game;
   if (!d || !g) return null;
-  return <Inner key={`${d.parcelId}|${d.op}`} parcelId={d.parcelId} op={d.op} />;
+  return (
+    <Inner
+      key={`${d.parcelId}|${d.op}|${d.batch?.length ?? 0}`}
+      parcelId={d.parcelId}
+      op={d.op}
+      batch={d.batch}
+    />
+  );
 }
 
-function Inner({ parcelId, op }: { parcelId: string; op: NonNullable<typeof ui.dispatch.value>['op'] }) {
+function Inner({
+  parcelId,
+  op,
+  batch,
+}: {
+  parcelId: string;
+  op: NonNullable<typeof ui.dispatch.value>['op'];
+  batch?: string[];
+}) {
   const sim = env.game!.sim;
   const c = sim.content;
   const machines = Object.values(sim.state.machines);
@@ -47,12 +62,30 @@ function Inner({ parcelId, op }: { parcelId: string; op: NonNullable<typeof ui.d
     implementId: implId || null,
     cropId,
     destination: dest,
+    // zajęte maszyny nie blokują – praca ustawi się w kolejce po ich bieżącym zadaniu
+    queue: true,
   };
   const pv = previewFieldWork({ state: sim.state, content: c, world: sim.world, events: [] }, cmd);
   const close = () => (ui.dispatch.value = null);
   const go = () => {
-    if (run(cmd)) close();
+    if (!batch) {
+      if (run(cmd)) close();
+      return;
+    }
+    let n = 0;
+    for (const id of batch) {
+      if (!run({ ...cmd, parcelId: id })) break;
+      n++;
+    }
+    if (n) {
+      toast(
+        `Zaplanowano ${OP_NAMES[op].toLowerCase()} na ${n} z ${batch.length} działek – po kolei.`,
+        'good',
+      );
+      close();
+    }
   };
+  const batchArea = batch?.reduce((a, id) => a + sim.world.parcel(id).areaHa, 0) ?? 0;
   const wp = sim.world.parcel(parcelId);
   const mname = (id: string) => c.machineName(sim.state.machines[id]!.defId);
   const win = (w: [number, number]) => `${w[1]} ${MONTH_NAMES_GEN[w[0] - 1]}`;
@@ -143,6 +176,24 @@ function Inner({ parcelId, op }: { parcelId: string; op: NonNullable<typeof ui.d
                     : `${pv.plan.passes} × ${wp.lengthM.toFixed(0)} m`}
                 </td>
               </tr>
+              {pv.startAt > sim.state.clock.tick && (
+                <tr>
+                  <td>Start</td>
+                  <td>
+                    <b class="warn">w kolejce</b> – {formatDate(pv.startAt)} {formatClock(pv.startAt)}, po
+                    bieżącej pracy maszyn
+                  </td>
+                </tr>
+              )}
+              {batch && (
+                <tr>
+                  <td>Działki</td>
+                  <td>
+                    <b>{batch.length}</b> po kolei · razem {fmtHa(batchArea)}{' '}
+                    <span class="muted">(poniżej plan pierwszej)</span>
+                  </td>
+                </tr>
+              )}
               <tr>
                 <td>Dojazd</td>
                 <td>{fmtHours(pv.plan.travelH)} w jedną stronę</td>
@@ -182,7 +233,11 @@ function Inner({ parcelId, op }: { parcelId: string; op: NonNullable<typeof ui.d
         <div class="actions">
           <button onClick={close}>Anuluj</button>
           <button class="primary" disabled={!pv.ok} onClick={go}>
-            Wyślij zestaw
+            {batch
+              ? `Zaplanuj ${batch.length} działek`
+              : pv.ok && pv.startAt > sim.state.clock.tick
+                ? 'Zaplanuj'
+                : 'Wyślij zestaw'}
           </button>
         </div>
       </div>

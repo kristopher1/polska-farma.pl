@@ -1,3 +1,6 @@
+import { ContextMenu } from './ContextMenu';
+import { MultiCard } from './MultiCard';
+import { Tutorial } from './Tutorial';
 import { useEffect, useRef } from 'preact/hooks';
 import { env, ui, useGameVersion } from '../app/store';
 import { mountRenderer, run, saveNow } from '../app/session';
@@ -96,8 +99,12 @@ function useKeys() {
         return;
       }
       if (e.key === 'Escape') {
-        if (ui.dispatch.value) ui.dispatch.value = null;
-        else if (ui.panel.value) ui.panel.value = null;
+        if (ui.context.value) ui.context.value = null;
+        else if (ui.dispatch.value) ui.dispatch.value = null;
+        else if (ui.multi.value.length) {
+          ui.multi.value = [];
+          g.renderer?.setMulti([]);
+        } else if (ui.panel.value) ui.panel.value = null;
         else {
           ui.selected.value = null;
           g.renderer?.select(null);
@@ -130,6 +137,9 @@ export function GameScreen() {
       <SideNav />
       <Panel />
       <ParcelCard />
+      <MultiCard />
+      <ContextMenu />
+      <Tutorial />
       <div class="bottom-left">
         <LayerBar />
         <Hover />

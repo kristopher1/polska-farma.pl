@@ -5,6 +5,7 @@ import { tickToDate } from '../core/time';
 import type { Pt, WorldParcel } from '../core/world';
 import { areaColor, hex, mix, PAL, parcelStyle, type FillStyle, type MapLayer } from './colors';
 import { boustrophedon, lerp, stripeSegments } from './passes';
+import { WeatherFx } from './weatherFx';
 import { pointAlong } from '../core/roads';
 import { farmToParcelPath } from '../core/routes';
 import { drawMachine, OP_AFTER_COLOR } from './machines';
@@ -36,6 +37,11 @@ export class MapRenderer {
   private machinesLayer = new Container();
   private labels = new Container();
   private night = new Graphics();
+  readonly weatherFx = new WeatherFx();
+  private lastFrameTime = performance.now();
+  /** Zaznaczenie wielu działek (Shift + klik). */
+  private multi = new Set<string>();
+  onParcelContext: (id: string | null, x: number, y: number) => void = () => {};
   private views: ParcelView[] = [];
   private stripeCache = new Map<string, [Pt, Pt][]>();
   private machineViews = new Map<string, Container>();
@@ -45,7 +51,7 @@ export class MapRenderer {
   private lastMonth = -1;
   private lastScale = 0;
   private zoomTimer: number | null = null;
-  onParcelClick: (id: string | null) => void = () => {};
+  onParcelClick: (id: string | null, shift: boolean) => void = () => {};
   onHover: (id: string | null) => void = () => {};
 
   private constructor(private readonly sim: Simulation) {}
@@ -53,6 +59,7 @@ export class MapRenderer {
   private dirty = true;
   private lastRenderedTick = -1;
   private lastCamera = '';
+  private lastWeather = '';
 
   static async create(host: HTMLElement, sim: Simulation): Promise<MapRenderer> {
     const r = new MapRenderer(sim);
@@ -87,7 +94,7 @@ export class MapRenderer {
       this.machinesLayer,
       this.labels,
     );
-    this.app.stage.addChild(this.world, this.night);
+    this.app.stage.addChild(this.world, this.night, this.weatherFx.g);
     for (const wp of w.parcels) {
       const g = new Graphics();
       g.cullable = true;
@@ -173,7 +180,7 @@ export class MapRenderer {
         this.dirty = true;
         const g = v.g.clear();
         g.poly(v.wp.polygon.flat()).fill(style.color);
-        if (style.stripe !== null && s > 0.6) {
+        if (style.stripe !== null && s > 0.6 && this.textures) {
           for (const [a, b] of this.stripes(v.wp, style.spacing)) g.moveTo(a[0], a[1]).lineTo(b[0], b[1]);
           g.stroke({
             width: style.stripeWeight
@@ -231,6 +238,10 @@ export class MapRenderer {
         .fill({ color: 0xffffff, alpha: 0.12 })
         .stroke({ width: 1.5 / s, color: 0xffffff, alpha: 0.6 });
     }
+    for (const id of this.multi)
+      g.poly(this.sim.world.parcel(id).polygon.flat())
+        .fill({ color: 0x7fd3ff, alpha: 0.22 })
+        .stroke({ width: 2.5 / s, color: 0x7fd3ff });
     if (this.selected) {
       g.poly(this.sim.world.parcel(this.selected).polygon.flat())
         .fill({ color: 0xffffff, alpha: 0.18 })
@@ -315,6 +326,7 @@ export class MapRenderer {
     const c = this.app.canvas;
     let drag: { x: number; y: number; wx: number; wy: number; moved: boolean } | null = null;
     c.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return; // PPM = menu kontekstowe
       drag = { x: e.clientX, y: e.clientY, wx: this.world.x, wy: this.world.y, moved: false };
       c.setPointerCapture(e.pointerId);
     });
@@ -341,7 +353,10 @@ export class MapRenderer {
     c.addEventListener('pointerup', (e) => {
       const r = c.getBoundingClientRect();
       if (drag && !drag.moved)
-        this.onParcelClick(this.parcelAt(this.screenToWorld(e.clientX - r.left, e.clientY - r.top)));
+        this.onParcelClick(
+          this.parcelAt(this.screenToWorld(e.clientX - r.left, e.clientY - r.top)),
+          e.shiftKey,
+        );
       drag = null;
       c.style.cursor = 'default';
     });
@@ -354,7 +369,15 @@ export class MapRenderer {
       },
       { passive: false },
     );
-    c.addEventListener('contextmenu', (e) => e.preventDefault());
+    c.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      const r = c.getBoundingClientRect();
+      this.onParcelContext(
+        this.parcelAt(this.screenToWorld(e.clientX - r.left, e.clientY - r.top)),
+        e.clientX,
+        e.clientY,
+      );
+    });
     void host;
   }
 
@@ -364,6 +387,20 @@ export class MapRenderer {
   }
   getLayer(): MapLayer {
     return this.layer;
+  }
+  /** Ustawienia grafiki: pogoda cząsteczkowa i tekstury pól (prążki). */
+  private textures = true;
+  setGfx(p: { particles: boolean; textures: boolean }): void {
+    this.weatherFx.enabled = p.particles;
+    if (this.textures !== p.textures) {
+      this.textures = p.textures;
+      this.drawParcels(true);
+    }
+    this.dirty = true;
+  }
+  setMulti(ids: Iterable<string>): void {
+    this.multi = new Set(ids);
+    this.drawSelection();
   }
   select(id: string | null): void {
     this.selected = id;
@@ -381,9 +418,21 @@ export class MapRenderer {
     if (month !== this.lastMonth) this.drawStatic();
     this.drawParcels();
     const camera = `${this.world.position.x}|${this.world.position.y}|${this.world.scale.x}`;
-    const moving = st.jobs.some((j) => j.data.kind === 'field');
+    const moving = st.jobs.some((j) => j.data.kind === 'field' && j.start <= st.clock.tick);
+    const now = performance.now();
+    const dtMs = now - this.lastFrameTime;
+    this.lastFrameTime = now;
+    if (this.weatherFx.active || st.weather.kind !== this.lastWeather) this.dirty = true;
     if (camera !== this.lastCamera || st.clock.tick !== this.lastRenderedTick || moving) this.dirty = true;
     if (!this.dirty) return;
+    this.lastWeather = st.weather.kind;
+    this.weatherFx.update(
+      st.weather,
+      this.app.screen.width,
+      this.app.screen.height,
+      dtMs,
+      st.weather.dayIndex,
+    );
     this.drawJobs(st.clock.tick + alpha);
     this.drawNight(st.clock.tick + alpha);
     const r = this.app.screen;
@@ -398,7 +447,7 @@ export class MapRenderer {
     const og = this.overlay.clear();
     const seen = new Set<string>();
     for (const job of this.sim.state.jobs) {
-      if (job.data.kind !== 'field') continue;
+      if (job.data.kind !== 'field' || job.start > t) continue; // zadanie czeka w kolejce
       seen.add(job.id);
       const pose = this.jobPose(job, job.data, t, og);
       let mv = this.machineViews.get(job.id);

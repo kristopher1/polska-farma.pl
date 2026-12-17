@@ -20,11 +20,12 @@ pod `http://local.farmsimulator.pl` (instrukcja w pliku konfiguracji).
 
 ## Sterowanie
 
-Mysz: przeciąganie – przesuwanie mapy, kółko – zoom, klik – karta działki.
+Mysz: przeciąganie – przesuwanie mapy, kółko – zoom, klik – karta działki, Shift + klik – zaznaczanie
+wielu działek (zabieg po kolei, zakup hurtem), prawy przycisk – menu działki.
 Klawisze: `Spacja` pauza, `1`–`5` prędkość (×1 … ×100), `H` siedlisko, `L` warstwa mapy, `+`/`−` zoom,
 `G M W S K Z F D` panele, `Ctrl+S` zapis, `Esc` zamknij.
 
-## Rozgrywka (stan M3)
+## Rozgrywka (stan M4)
 
 - Pola: orka → uprawa → siew → nawożenie → oprysk → zbiór (magazyn albo skup).
 - Łąki: koszenie → przetrząsanie → zgrabianie → prasowanie → owijanie → zbiór bel.

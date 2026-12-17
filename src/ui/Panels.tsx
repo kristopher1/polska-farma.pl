@@ -1,7 +1,9 @@
 import { useState } from 'preact/hooks';
-import { env, ui, type PanelId, useGameVersion } from '../app/store';
+import { env, setGfx, ui, type PanelId, useGameVersion } from '../app/store';
+import { sound } from '../audio/sound';
 import { exportSave, quitToMenu, run, saveNow } from '../app/session';
 import { repairCost } from '../core/commands';
+import { sellPrice } from '../core/systems/market';
 import { jobLabel, speedUpCost, OP_NAMES } from '../core/systems/jobs';
 import { formatClock, formatDate } from '../core/time';
 import { fmtAmount, fmtMoney, fmtTicks } from './format';
@@ -69,6 +71,7 @@ export function Panel() {
 }
 
 const sim = () => env.game!.sim;
+const pctx = () => ({ state: sim().state, content: sim().content, world: sim().world, events: [] });
 
 function Machines() {
   const s = sim().state,
@@ -125,7 +128,7 @@ function Storage() {
       <tbody>
         {items.map(([k, v]) => {
           const cd = c.commodity(k);
-          const price = s.market.prices[k] ?? cd.basePrice;
+          const price = cd.sellable ? sellPrice(pctx(), k) : cd.basePrice;
           return (
             <tr key={k}>
               <td>{cd.name}</td>
@@ -169,7 +172,7 @@ function Market() {
               <tr key={cd.id} class={`click ${sel === cd.id ? 'sel' : ''}`} onClick={() => setSel(cd.id)}>
                 <td>{cd.name}</td>
                 <td>
-                  {fmtMoney(p)}/{cd.unit}{' '}
+                  {fmtMoney(sellPrice(pctx(), cd.id))}/{cd.unit}{' '}
                   <span class={tr === '▲' ? 'green' : tr === '▼' ? 'red' : 'muted'}>{tr}</span>
                 </td>
                 <td>{have ? fmtAmount(have, cd.unit) : '–'}</td>
@@ -192,7 +195,7 @@ function Market() {
         </tbody>
       </table>
       <h3>
-        {c.commodity(sel).name} – {fmtMoney(s.market.prices[sel] ?? 0)}/t{' '}
+        {c.commodity(sel).name} – {fmtMoney(sellPrice(pctx(), sel))}/t{' '}
         <span class="small muted">(tydzień temu {fmtMoney(prev)})</span>
       </h3>
       <PriceChart data={hist} />
@@ -287,9 +290,12 @@ export function Jobs({ compact = false }: { compact?: boolean }) {
   return (
     <div class={compact ? 'jobsbar' : ''}>
       {s.jobs.map((j) => {
-        const k = (s.clock.tick - j.start) / Math.max(1, j.end - j.start);
+        const queued = j.start > s.clock.tick;
+        const k = Math.max(0, (s.clock.tick - j.start) / Math.max(1, j.end - j.start));
         const phase = j.phases.find((p) => s.clock.tick < p.end)?.type ?? 'return';
-        const phaseName = { travel: 'dojazd', work: 'praca', return: 'powrót', wait: 'w drodze' }[phase];
+        const phaseName = queued
+          ? `w kolejce, start za ${fmtTicks(j.start - s.clock.tick)}`
+          : { travel: 'dojazd', work: 'praca', return: 'powrót', wait: 'w drodze' }[phase];
         const cost = speedUpCost(ctx, j);
         return (
           <div key={j.id} class="job">
@@ -355,8 +361,15 @@ function Log() {
 function Settings() {
   const s = sim().state;
   const [name, setName] = useState(s.meta.farmName);
+  const gfx = ui.gfx.value;
+  const [vol, setVol] = useState(sound.volume);
+  const [muted, setMuted] = useState(sound.muted);
   return (
     <>
+      <p class="small muted">
+        Poziom trudności: <b>{sim().content.balance.difficulty[s.meta.difficulty].name}</b>
+        {s.meta.mode === 'god' ? ' · tryb boga' : ''}
+      </p>
       <label class="field">
         <span>Nazwa gospodarstwa</span>
         <div class="row">
@@ -364,6 +377,57 @@ function Settings() {
           <button onClick={() => run({ type: 'RenameFarm', name })}>Zmień</button>
         </div>
       </label>
+      <h3>Dźwięk</h3>
+      <div class="row">
+        <input
+          type="range"
+          min="0"
+          max="100"
+          value={Math.round(vol * 100)}
+          aria-label="Głośność"
+          onInput={(e) => {
+            const v = +(e.target as HTMLInputElement).value / 100;
+            setVol(v);
+            sound.unlock();
+            sound.setVolume(v);
+          }}
+        />
+        <span class="small">{Math.round(vol * 100)}%</span>
+        <button
+          class={muted ? 'primary small' : 'small'}
+          onClick={() => {
+            sound.unlock();
+            sound.setVolume(vol, !muted);
+            setMuted(!muted);
+          }}
+        >
+          {muted ? '🔇 Wyciszony' : '🔊 Wycisz'}
+        </button>
+        <button class="small" onClick={() => (sound.unlock(), sound.play('coin'))}>
+          Test
+        </button>
+      </div>
+      <h3>Grafika</h3>
+      <label class="check">
+        <input
+          type="checkbox"
+          checked={gfx.particles}
+          onChange={(e) => setGfx({ particles: (e.target as HTMLInputElement).checked })}
+        />{' '}
+        Pogoda (deszcz, śnieg, mgła, burza)
+      </label>
+      <label class="check">
+        <input
+          type="checkbox"
+          checked={gfx.textures}
+          onChange={(e) => setGfx({ textures: (e.target as HTMLInputElement).checked })}
+        />{' '}
+        Tekstury pól (bruzdy, rzędy, wały) – wyłącz na słabszym komputerze
+      </label>
+      <h3>Samouczek</h3>
+      <button class="small" onClick={() => run({ type: 'SetTutorial', step: 0 })}>
+        Pokaż samouczek od początku
+      </button>
       <h3>Kolorystyka</h3>
       <div class="actions">
         {(Object.keys(THEME_NAMES) as Theme[]).map((t) => (

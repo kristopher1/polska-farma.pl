@@ -3,6 +3,7 @@ import { migrate } from '../core/migrations';
 import { newGame, type NewGameOptions } from '../core/newGame';
 import type { GameState } from '../core/state';
 import { indexWorld } from '../core/world';
+import { sound } from '../audio/sound';
 import { MapRenderer } from '../render/MapRenderer';
 import { fmtMoney } from '../core/ctx';
 import { OP_NAMES } from '../core/systems/jobs';
@@ -85,14 +86,44 @@ export async function mountRenderer(host: HTMLElement): Promise<void> {
   const r = await MapRenderer.create(host, g.sim);
   g.renderer = r;
   r.setLayer(ui.layer.value);
-  r.onParcelClick = (id) => {
+  r.setGfx(ui.gfx.value);
+  r.onParcelClick = (id, shift) => {
+    ui.context.value = null;
+    if (shift && id) {
+      // Shift + klik: dodaj/usuń działkę z zaznaczenia wielu
+      const cur = new Set(
+        ui.multi.value.length ? ui.multi.value : ui.selected.value ? [ui.selected.value] : [],
+      );
+      if (cur.has(id)) cur.delete(id);
+      else cur.add(id);
+      ui.multi.value = [...cur];
+      ui.selected.value = null;
+      r.select(null);
+      r.setMulti(cur);
+      sound.play('step');
+      return;
+    }
+    if (ui.multi.value.length) {
+      ui.multi.value = [];
+      r.setMulti([]);
+    }
     ui.selected.value = id;
     r.select(id);
+    if (id) sound.play('click');
+  };
+  r.onParcelContext = (id, x, y) => {
+    ui.context.value = id ? { parcelId: id, x, y } : null;
   };
   r.onHover = (id) => (ui.hovered.value = id);
   loop = new GameLoop(g.sim, (alpha, ticked) => {
     r.frame(alpha);
-    if (ticked) bump();
+    if (ticked) {
+      bump();
+      const st = g.sim.state;
+      const rain = st.weather.kind === 'storm' ? 1 : st.weather.kind === 'rain' ? 0.7 : 0;
+      const working = st.jobs.filter((j) => j.data.kind === 'field' && j.start <= st.clock.tick).length;
+      sound.setAmbience(rain, st.clock.speed > 0 ? working : 0);
+    }
   });
   loop.start();
   autosaveTimer = window.setInterval(() => void saveNow(true), AUTOSAVE_MS);
@@ -126,7 +157,17 @@ function wireEvents(sim: Simulation): void {
   b.on('MoneyChanged', (e) => {
     if (Math.abs(e.amount) >= 1)
       floater(`${e.amount > 0 ? '+' : '−'}${fmtMoney(Math.abs(e.amount))}`, e.amount > 0);
+    if (Math.abs(e.amount) >= 50) sound.play(e.amount > 0 ? 'coin' : 'spend');
   });
+  b.on('JobStarted', (e) => {
+    const j = sim.state.jobs.find((x) => x.id === e.jobId);
+    if (j?.data.kind === 'field' && j.start <= sim.state.clock.tick) sound.play('engine');
+  });
+  b.on('JobCompleted', () => sound.play('done'));
+  b.on('DayStarted', () => {
+    if (sim.state.weather.kind === 'storm') sound.play('thunder');
+  });
+  b.on('CropHarvested', () => sound.play('harvest'));
   b.on('CropHarvested', (e) =>
     toast(
       `Zbiór: ${e.amount.toLocaleString('pl-PL')} t${e.sold ? ` sprzedane za ${fmtMoney(e.value)}` : ' w magazynie'}.`,
@@ -149,8 +190,12 @@ function wireEvents(sim: Simulation): void {
 export function run(cmd: Parameters<Simulation['execute']>[0]): boolean {
   const g = env.game;
   if (!g) return false;
+  sound.unlock();
   const r = g.sim.execute(cmd);
-  if (!r.ok) toast(r.error, 'bad');
+  if (!r.ok) {
+    toast(r.error, 'bad');
+    sound.play('error');
+  }
   bump();
   return r.ok;
 }

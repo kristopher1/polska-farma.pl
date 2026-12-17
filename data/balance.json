@@ -10,9 +10,35 @@
     "hour": 6
   },
   "climate": {
-    "meanTempC": [-3, -2, 2, 8, 14, 17, 19, 18, 13, 8, 3, -1],
+    "meanTempC": [
+      -3,
+      -2,
+      2,
+      8,
+      14,
+      17,
+      19,
+      18,
+      13,
+      8,
+      3,
+      -1
+    ],
     "tempNoiseC": 3,
-    "rainChance": [0.35, 0.33, 0.33, 0.35, 0.4, 0.42, 0.42, 0.38, 0.33, 0.33, 0.38, 0.38]
+    "rainChance": [
+      0.35,
+      0.33,
+      0.33,
+      0.35,
+      0.4,
+      0.42,
+      0.42,
+      0.38,
+      0.33,
+      0.33,
+      0.38,
+      0.38
+    ]
   },
   "soilYieldFactor": {
     "I": 1.25,
@@ -139,15 +165,48 @@
     "interestRatePerYear": 0.02,
     "agriTaxPerHaYear": 155,
     "taxInstallments": [
-      [3, 15],
-      [5, 15],
-      [9, 15],
-      [11, 15]
+      [
+        3,
+        15
+      ],
+      [
+        5,
+        15
+      ],
+      [
+        9,
+        15
+      ],
+      [
+        11,
+        15
+      ]
     ],
     "machineResale": {
       "base": 0.35,
       "perCondition": 0.4
     },
     "statsDays": 1100
-  }
+  },
+  "difficulty": {
+    "easy": {
+      "name": "Łatwy",
+      "startCash": 25000,
+      "yield": 1.12,
+      "sellPrice": 1.06
+    },
+    "normal": {
+      "name": "Normalny",
+      "startCash": 15000,
+      "yield": 1,
+      "sellPrice": 1
+    },
+    "hard": {
+      "name": "Trudny",
+      "startCash": 9000,
+      "yield": 0.9,
+      "sellPrice": 0.94
+    }
+  },
+  "_opis_difficulty": "Poziomy trudności: gotówka startowa (tryb normalny), mnożnik plonów i cen skupu."
 }

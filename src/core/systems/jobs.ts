@@ -4,6 +4,7 @@ import { addCash, addInventory, fmtAmount, fmtMoney, log } from '../ctx';
 import type { FieldJobData, Job, JobPhase, MachineInstance } from '../state';
 import { hoursToTicks } from '../time';
 import { sowTimingFactor, yieldPerHa } from './crops';
+import { sellPrice } from './market';
 import { applyMeadowEffect, isMeadowOp, meadowWorkOverride } from './meadow';
 
 export const OP_NAMES: Record<Operation, string> = {
@@ -127,8 +128,15 @@ export function planFieldWork(
   };
 }
 
-export function buildFieldJob(ctx: Ctx, id: string, data: FieldJobData, plan: FieldPlan): Job {
-  const now = ctx.state.clock.tick;
+export function buildFieldJob(
+  ctx: Ctx,
+  id: string,
+  data: FieldJobData,
+  plan: FieldPlan,
+  startAt = ctx.state.clock.tick,
+): Job {
+  const created = ctx.state.clock.tick;
+  const now = Math.max(created, startAt);
   const tTravel = hoursToTicks(plan.travelH);
   const tWork = hoursToTicks(plan.workH + plan.refillH);
   const phases: JobPhase[] = [
@@ -136,7 +144,7 @@ export function buildFieldJob(ctx: Ctx, id: string, data: FieldJobData, plan: Fi
     { type: 'work', start: now + tTravel, end: now + tTravel + tWork },
     { type: 'return', start: now + tTravel + tWork, end: now + 2 * tTravel + tWork },
   ];
-  return { id, createdTick: now, start: now, end: phases[2]!.end, phases, data };
+  return { id, createdTick: created, start: now, end: phases[2]!.end, phases, data };
 }
 
 /** Skutek zabiegu na działce – wywoływany w chwili zakończenia fazy pracy. */
@@ -185,8 +193,7 @@ function applyFieldEffect(ctx: Ctx, job: Job, d: FieldJobData): void {
         if (!c) break;
         const def = ctx.content.crop(c.cropId);
         const amount = Math.round(yieldPerHa(ctx, d.parcelId, c) * wp.areaHa * 100) / 100;
-        const price =
-          ctx.state.market.prices[def.commodity] ?? ctx.content.commodity(def.commodity).basePrice;
+        const price = sellPrice(ctx, def.commodity);
         const sold = d.destination === 'sell';
         const value = Math.round(amount * price);
         if (sold) addCash(ctx, value, 'sale', `Sprzedaż z pola: ${def.name} ${fmtAmount(amount, 't')}`);
@@ -217,7 +224,7 @@ function applyFieldEffect(ctx: Ctx, job: Job, d: FieldJobData): void {
   ctx.events.push({ type: 'JobPhaseChanged', jobId: job.id, phase: 'return' });
 }
 
-function wearMachines(ctx: Ctx, d: FieldJobData, hours: number): void {
+function wearMachines(ctx: Ctx, job: Job, d: FieldJobData, hours: number): void {
   for (const id of [d.tractorId, d.implementId]) {
     if (!id) continue;
     const m = ctx.state.machines[id];
@@ -227,7 +234,8 @@ function wearMachines(ctx: Ctx, d: FieldJobData, hours: number): void {
       0,
       Math.round((m.condition - hours * ctx.content.balance.wear.conditionPerWorkHour) * 10) / 10,
     );
-    m.busyJobId = null;
+    // w kolejce maszyna jest zarezerwowana przez ostatnie zadanie – zwalniamy tylko własną rezerwację
+    if (m.busyJobId === job.id) m.busyJobId = null;
   }
 }
 
@@ -237,7 +245,7 @@ function completeJob(ctx: Ctx, job: Job): void {
     const st = ctx.state.parcels[d.parcelId];
     if (st) st.busyJobId = null;
     const hours = ((job.end - job.start) * 10) / 60;
-    wearMachines(ctx, d, hours);
+    wearMachines(ctx, job, d, hours);
     log(ctx, `Zestaw wrócił z działki ${ctx.world.parcel(d.parcelId).nr} (${OP_NAMES[d.op].toLowerCase()}).`);
   } else {
     for (const it of d.items) addInventory(ctx, it.commodity, it.amount);

@@ -2,7 +2,9 @@ import type { Tick, Speed } from './time';
 import type { RngState } from './rng';
 import type { Operation, SoilClass } from './content/schema';
 
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
+
+export type Difficulty = 'easy' | 'normal' | 'hard';
 
 export type Surface = 'stubble' | 'ploughed' | 'cultivated' | 'sown' | 'grass';
 
@@ -158,6 +160,7 @@ export interface GameState {
   meta: {
     farmName: string;
     mode: 'normal' | 'god';
+    difficulty: Difficulty;
     seed: number;
     worldId: string;
     startTick: Tick;
@@ -185,6 +188,8 @@ export interface GameState {
     daily: [number, number, number][];
   };
   log: LogEntry[];
+  /** Krok samouczka (0…n) albo null – ukończony / pominięty. */
+  tutorial: number | null;
   settings: { theme: 'yellow' | 'green' | 'red' | 'blue'; nameSet: 'real' | 'fictional' };
 }
 

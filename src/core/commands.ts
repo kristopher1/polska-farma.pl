@@ -1,5 +1,6 @@
 import { isMeadowOp, meadowBlocker, meadowMachineBlocker } from './systems/meadow';
 import { leaseEndTick } from './systems/economy';
+import { sellPrice } from './systems/market';
 import type { Operation } from './content/schema';
 import {
   type Ctx,
@@ -25,7 +26,7 @@ import {
 import type { MachineInstance } from './state';
 import { buyPrice } from './systems/market';
 import { landValue } from './systems/land';
-import { formatDate, hoursToTicks, type Speed, SPEEDS, TICKS_PER_DAY } from './time';
+import { formatClock, formatDate, hoursToTicks, type Speed, SPEEDS, TICKS_PER_DAY } from './time';
 
 /** Komendy gracza. Każda jest walidowana w rdzeniu; UI tylko je wysyła. */
 export type Command =
@@ -38,6 +39,8 @@ export type Command =
       implementId: string | null;
       cropId?: string | null;
       destination?: 'store' | 'sell';
+      /** Gdy maszyny są zajęte: zaplanuj zadanie po ich bieżącej pracy (kolejka). */
+      queue?: boolean;
     }
   | { type: 'SpeedUpJob'; jobId: string }
   | { type: 'CancelJob'; jobId: string }
@@ -47,6 +50,7 @@ export type Command =
   | { type: 'BuyParcel'; parcelId: string }
   | { type: 'SellParcel'; parcelId: string }
   | { type: 'LeaseParcel'; parcelId: string }
+  | { type: 'SetTutorial'; step: number | null }
   | { type: 'EndLease'; parcelId: string }
   | { type: 'RepairMachine'; machineId: string }
   | { type: 'RenameFarm'; name: string }
@@ -127,6 +131,8 @@ export function previewFieldWork(
       tractor: MachineInstance | null;
       implement: MachineInstance;
       cropId: string | null;
+      /** Początek pracy: teraz albo po zwolnieniu maszyn (kolejka). */
+      startAt: number;
     }
   | { ok: false; error: string } {
   const block = fieldOpBlocker(ctx, c.parcelId, c.op);
@@ -156,10 +162,19 @@ export function previewFieldWork(
       };
     }
   }
+  let startAt = s.clock.tick;
   for (const m of [tractor, implement]) {
     if (!m) continue;
-    if (m.busyJobId)
-      return { ok: false, error: `${ctx.content.machineName(m.defId)} jest zajęty innym zadaniem.` };
+    if (m.busyJobId) {
+      if (!c.queue)
+        return {
+          ok: false,
+          error: `${ctx.content.machineName(m.defId)} jest zajęty innym zadaniem (możesz zaplanować pracę w kolejce).`,
+        };
+      // maszyna zarezerwowana do końca swojego ostatniego zadania
+      const last = s.jobs.find((j) => j.id === m.busyJobId);
+      if (last) startAt = Math.max(startAt, last.end);
+    }
     if (m.condition < 5) return { ok: false, error: `${ctx.content.machineName(m.defId)} wymaga naprawy.` };
   }
   let cropId: string | null = null;
@@ -190,13 +205,13 @@ export function previewFieldWork(
   }
   if (s.cash < plan.fuelCost)
     return { ok: false, error: `Brak pieniędzy na paliwo (${fmtMoney(plan.fuelCost)}).` };
-  return { ok: true, plan, tractor, implement, cropId };
+  return { ok: true, plan, tractor, implement, cropId, startAt };
 }
 
 function dispatchFieldWork(ctx: Ctx, c: DispatchCmd): Result {
   const pv = previewFieldWork(ctx, c);
   if (!pv.ok) return fail(pv.error);
-  const { plan, tractor, implement, cropId } = pv;
+  const { plan, tractor, implement, cropId, startAt } = pv;
   const s = ctx.state;
   for (const inp of plan.inputs) addInventory(ctx, inp.commodity, -inp.amount);
   addCash(ctx, -plan.fuelCost, 'fuel', `Paliwo: ${plan.fuelL} l`);
@@ -216,6 +231,7 @@ function dispatchFieldWork(ctx: Ctx, c: DispatchCmd): Result {
       destination: c.destination ?? 'store',
     },
     plan,
+    startAt,
   );
   s.jobs.push(job);
   s.parcels[c.parcelId]!.busyJobId = id;
@@ -225,7 +241,8 @@ function dispatchFieldWork(ctx: Ctx, c: DispatchCmd): Result {
   const wp = ctx.world.parcel(c.parcelId);
   log(
     ctx,
-    `Wysłano: ${OP_NAMES[c.op].toLowerCase()} na działce ${wp.nr} (${plan.passes} przejazdów, ` +
+    `${startAt > s.clock.tick ? `Zaplanowano (start ${formatDate(startAt)} ${formatClock(startAt)})` : 'Wysłano'}: ` +
+      `${OP_NAMES[c.op].toLowerCase()} na działce ${wp.nr} (${plan.passes} przejazdów, ` +
       `dojazd ${(plan.distanceM / 1000).toLocaleString('pl-PL', { maximumFractionDigits: 1 })} km).`,
   );
   return ok();
@@ -282,11 +299,31 @@ export function execute(ctx: Ctx, c: Command): Result {
       if (job.data.kind !== 'field') return fail('Zamówienia nie można anulować.');
       if (s.clock.tick >= job.phases[0]!.end)
         return fail('Zestaw jest już na polu – można tylko przyspieszyć.');
-      for (const inp of job.data.consumed) addInventory(ctx, inp.commodity, inp.amount);
-      s.parcels[job.data.parcelId]!.busyJobId = null;
-      for (const id of [job.data.tractorId, job.data.implementId])
-        if (id && s.machines[id]) s.machines[id]!.busyJobId = null;
+      const fd = job.data;
+      const machineIds = [fd.tractorId, fd.implementId].filter((x): x is string => !!x);
+      const later = s.jobs.some(
+        (j) =>
+          j !== job &&
+          j.data.kind === 'field' &&
+          j.start >= job.end &&
+          machineIds.some(
+            (id) => id === (j.data as typeof fd).tractorId || id === (j.data as typeof fd).implementId,
+          ),
+      );
+      if (later)
+        return fail('Po tym zadaniu w kolejce są kolejne dla tych maszyn – anuluj najpierw późniejsze.');
+      for (const inp of fd.consumed) addInventory(ctx, inp.commodity, inp.amount);
+      s.parcels[fd.parcelId]!.busyJobId = null;
       s.jobs = s.jobs.filter((j) => j !== job);
+      for (const id of machineIds) {
+        const m = s.machines[id];
+        if (!m || m.busyJobId !== job.id) continue;
+        // rezerwacja wraca do poprzedniego zadania tej maszyny (jeśli jest)
+        const prev = s.jobs
+          .filter((j) => j.data.kind === 'field' && (j.data.tractorId === id || j.data.implementId === id))
+          .sort((a, b) => b.end - a.end)[0];
+        m.busyJobId = prev?.id ?? null;
+      }
       ctx.events.push({ type: 'JobCancelled', jobId: job.id });
       log(ctx, 'Anulowano zadanie – materiały wróciły do magazynu.');
       return ok();
@@ -324,7 +361,7 @@ export function execute(ctx: Ctx, c: Command): Result {
       if (!cd.sellable) return fail('Tego nie skupujemy.');
       const amount = Math.min(have, c.amount);
       if (!(amount > 0)) return fail('Brak towaru w magazynie.');
-      const price = s.market.prices[c.commodity] ?? cd.basePrice;
+      const price = sellPrice(ctx, c.commodity);
       const value = Math.round(amount * price);
       addInventory(ctx, c.commodity, -amount);
       addCash(ctx, value, 'sale', `Skup: ${cd.name} ${fmtAmount(amount, cd.unit)}`);
@@ -357,6 +394,9 @@ export function execute(ctx: Ctx, c: Command): Result {
       );
       return ok();
     }
+    case 'SetTutorial':
+      s.tutorial = c.step;
+      return ok();
     case 'LeaseParcel': {
       const st = s.parcels[c.parcelId];
       if (!st) return fail('Nieznana działka.');

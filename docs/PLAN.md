@@ -544,6 +544,11 @@ za interfejsami) jest od M1 przygotowana pod przeniesienie walidacji na serwer.
   - **M3** (2026-12-17) – ekonomia Etapu 1: dzierżawa, koniunktura na rynku ziemi, odsetki,
     podatek rolny, majątek netto, pulpit „do zrobienia”, finanse z wykresami, migracja zapisu v1→v2,
     test roku gry (bot + zapis/odczyt), renderowanie mapy na żądanie.
-  - Dalej: **M4** = oprawa i wygoda (dawne M5: pogoda cząsteczkowa, dźwięk, samouczek, PPM,
-    zaznaczanie wielu działek, ustawienia), **M5** = Windows .exe (dawne M6), potem Etapy 2–4.
+  - **M4** (2026-12-17) – oprawa i wygoda: kolejka zadań (praca po zwolnieniu maszyn),
+    zaznaczanie wielu działek (Shift + klik) z zabiegiem po kolei i zakupem hurtem, menu
+    kontekstowe (PPM), samouczek (siedlisko → 227 → orka → uprawa → siew), pogoda cząsteczkowa
+    (deszcz, śnieg, mgła, burza z błyskami), dźwięk proceduralny Web Audio (efekty + tła deszczu
+    i silników, podmiana na pliki), poziomy trudności, ustawienia grafiki i dźwięku, migracja v2→v3.
+    Bez przeciągania zestawu na pole (zastąpione menu PPM i wysyłką z karty).
+  - Dalej: **M5** = Windows .exe (dawne M6), potem Etapy 2–4.
 - Przy przejęciu działki (zakup, dzierżawa) uprawa sąsiada zostaje u niego – bez darmowych plonów.

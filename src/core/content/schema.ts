@@ -162,6 +162,10 @@ export const BalanceSchema = z.object({
     machineResale: z.object({ base: z.number(), perCondition: z.number() }),
     statsDays: z.number().int().positive(),
   }),
+  difficulty: z.record(
+    z.enum(['easy', 'normal', 'hard']),
+    z.object({ name: z.string(), startCash: z.number(), yield: z.number(), sellPrice: z.number() }),
+  ),
   starterInventory: z.record(z.string(), z.number()),
   godInventory: z.record(z.string(), z.number()),
   land: z.object({
