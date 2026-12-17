@@ -66,6 +66,72 @@ export function MachineIcon({ def, size = 48 }: { def: MachineDef; size?: number
             <circle cx="38" cy="31" r="5" fill="#1a1a1a" />
           </g>
         );
+      case 'mower':
+        return (
+          <g>
+            <rect x="6" y="18" width="48" height="5" fill={c} stroke="#0006" />
+            {[12, 24, 36, 48].map((x) => (
+              <circle key={x} cx={x} cy="27" r="4" fill="#555" stroke="#0006" />
+            ))}
+            <rect x="26" y="8" width="8" height="10" fill="#444" />
+          </g>
+        );
+      case 'tedder':
+      case 'rake':
+        return (
+          <g>
+            <rect x="28" y="6" width="4" height="16" fill="#444" />
+            {(def.category === 'tedder' ? [16, 44] : [30]).map((x) => (
+              <g key={x}>
+                <circle cx={x} cy="24" r="11" fill="none" stroke={c} stroke-width="2.5" />
+                {[0, 60, 120].map((a) => (
+                  <line
+                    key={a}
+                    x1={x}
+                    y1="24"
+                    x2={x + 11 * Math.cos((a * Math.PI) / 180)}
+                    y2={24 + 11 * Math.sin((a * Math.PI) / 180)}
+                    stroke={c}
+                    stroke-width="1.5"
+                  />
+                ))}
+              </g>
+            ))}
+          </g>
+        );
+      case 'baler':
+        return (
+          <g>
+            <rect
+              x="10"
+              y="8"
+              width="34"
+              height="20"
+              rx={def.baleKind === 'round' ? 10 : 2}
+              fill={c}
+              stroke="#0006"
+            />
+            <rect x="2" y="22" width="10" height="2" fill="#444" />
+            <rect x="40" y="26" width="16" height="4" fill="#666" />
+            <circle cx="28" cy="33" r="5" fill="#1a1a1a" />
+          </g>
+        );
+      case 'wrapper':
+        return (
+          <g>
+            <circle cx="32" cy="20" r="11" fill="#f2f2ec" stroke={c} stroke-width="3" />
+            <rect x="2" y="26" width="18" height="2" fill="#444" />
+            <circle cx="32" cy="34" r="4" fill="#1a1a1a" />
+          </g>
+        );
+      case 'loader':
+        return (
+          <g>
+            <path d="M8 30 L30 10 L44 10" fill="none" stroke={c} stroke-width="4" />
+            <path d="M44 4 L52 4 L52 22 L44 22" fill="none" stroke="#333" stroke-width="3" />
+            <circle cx="47" cy="30" r="7" fill="#e3c45c" stroke="#0006" />
+          </g>
+        );
       default:
         return (
           <g>

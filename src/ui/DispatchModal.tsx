@@ -3,6 +3,7 @@ import { env, ui, useGameVersion } from '../app/store';
 import { run } from '../app/session';
 import { previewFieldWork } from '../core/commands';
 import { OP_NAMES } from '../core/systems/jobs';
+import { meadowMachineBlocker } from '../core/systems/meadow';
 import { inWindow, tickToDate, MONTH_NAMES_GEN } from '../core/time';
 import { fmtAmount, fmtHa, fmtHours, fmtMoney } from './format';
 
@@ -22,7 +23,13 @@ function Inner({ parcelId, op }: { parcelId: string; op: NonNullable<typeof ui.d
   const implementsFor = machines.filter((m) => c.machine(m.defId).operations.includes(op));
   const tractors = machines.filter((m) => c.machine(m.defId).category === 'tractor');
   const free = <T extends { busyJobId: string | null }>(xs: T[]) => xs.find((x) => !x.busyJobId) ?? xs[0];
-  const [implId, setImpl] = useState(free(implementsFor)?.id ?? '');
+  // na łące domyślnie maszyna pasująca do stanu (np. TUR do bel okrągłych, prasa zwijająca do mokrej trawy)
+  const ctx0 = { state: sim.state, content: c, world: sim.world, events: [] };
+  const fitting =
+    sim.world.parcel(parcelId).landUse === 'meadow'
+      ? implementsFor.filter((m) => !meadowMachineBlocker(ctx0, parcelId, op, c.machine(m.defId)))
+      : implementsFor;
+  const [implId, setImpl] = useState(free(fitting)?.id ?? free(implementsFor)?.id ?? '');
   const iDef = implId ? c.machine(sim.state.machines[implId]!.defId) : null;
   const okTractors = tractors.filter((t) => (c.machine(t.defId).powerHp ?? 0) >= (iDef?.requiredHp ?? 0));
   const [trId, setTr] = useState(free(okTractors)?.id ?? free(tractors)?.id ?? '');
@@ -129,9 +136,11 @@ function Inner({ parcelId, op }: { parcelId: string; op: NonNullable<typeof ui.d
           <table class="kv plan">
             <tbody>
               <tr>
-                <td>Przejazdy</td>
+                <td>{op === 'wrap' || op === 'collect' ? 'Bele' : 'Przejazdy'}</td>
                 <td>
-                  {pv.plan.passes} × {wp.lengthM.toFixed(0)} m
+                  {op === 'wrap' || op === 'collect'
+                    ? `${sim.state.parcels[parcelId]!.meadow?.bales?.count ?? 0} szt.`
+                    : `${pv.plan.passes} × ${wp.lengthM.toFixed(0)} m`}
                 </td>
               </tr>
               <tr>

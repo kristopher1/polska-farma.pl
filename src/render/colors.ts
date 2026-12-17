@@ -65,6 +65,10 @@ export interface FillStyle {
   stripe: number | null;
   spacing: number;
   stripeAlpha: number;
+  /** Grubość prążka względem odstępu (wały siana są grube). */
+  stripeWeight?: number;
+  /** Bele leżące na działce. */
+  bales?: { kind: 'square' | 'round'; color: number; count: number };
 }
 
 /** Kolor i „tekstura” (prążki wzdłuż dłuższego boku) działki w zależności od stanu i warstwy. */
@@ -121,9 +125,7 @@ export function parcelStyle(
       s = { color: PAL.road, stripe: null, spacing: 0, stripeAlpha: 0 };
       break;
     case 'meadow': {
-      const stage = st.crop?.stage ?? 2;
-      s = { color: mix(0x9fbf6a, PAL.meadow, stage / 4), stripe: null, spacing: 0, stripeAlpha: 0 };
-      if (month <= 2 || month === 12) s.color = mix(s.color, 0x8a8a5a, 0.5);
+      s = meadowStyle(st, month);
       break;
     }
     default: {
@@ -176,4 +178,47 @@ export function areaColor(kind: string, month: number): number {
     default:
       return winter ? 0x7a6f58 : 0x6d6a45;
   }
+}
+
+const HAY = 0xd2c27a;
+
+/** Łąka: wysokość trawy → kolor; pokos → prążki; wały → grube prążki; bele → kropki. */
+function meadowStyle(st: ParcelState, month: number): FillStyle {
+  const md = st.meadow;
+  const winter = month <= 2 || month === 12;
+  const grass = md?.grassTph ?? 1;
+  let s: FillStyle = {
+    color: mix(0xa9b56c, 0x3f7f35, Math.min(1, grass / 3.2)),
+    stripe: grass > 1.5 ? 0x356b2c : null,
+    spacing: 3,
+    stripeAlpha: 0.25,
+  };
+  if (winter) s.color = mix(s.color, 0x8a8a5a, 0.5);
+  const sw = md?.swath;
+  if (sw) {
+    const dry = Math.max(0, Math.min(1, (0.78 - sw.moisture) / 0.56));
+    const swathCol = mix(0x7fa53e, HAY, dry);
+    if (sw.stage === 'raked')
+      s = { color: 0xa7b86b, stripe: swathCol, spacing: 6, stripeAlpha: 0.95, stripeWeight: 0.45 };
+    else
+      s = {
+        color: mix(0x9fb35a, swathCol, 0.4),
+        stripe: swathCol,
+        spacing: sw.stage === 'tedded' ? 1.2 : 1.8,
+        stripeAlpha: 0.85,
+      };
+  }
+  const b = md?.bales;
+  if (b) {
+    const color =
+      b.kind === 'round' && b.wrapped
+        ? b.commodity === 'haylage'
+          ? 0xf4f4ee
+          : 0x2b2b2b
+        : b.commodity === 'haylage'
+          ? 0x8fae4c
+          : 0xe3c45c;
+    s = { ...s, bales: { kind: b.kind, color, count: b.count } };
+  }
+  return s;
 }

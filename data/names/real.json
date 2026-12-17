@@ -1,22 +1,105 @@
 {
   "_opis": "Nakładka nazw: prawdziwe marki. Zmiana nazwy nie wymaga zmian w kodzie ani w zapisach (zapisy trzymają tylko id).",
   "names": {
-    "ursus-c330": { "brand": "Ursus", "model": "C-330" },
-    "vladimirec-t25": { "brand": "Władimirec", "model": "T-25" },
-    "ursus-c360": { "brand": "Ursus", "model": "C-360" },
-    "ursus-3512": { "brand": "Ursus", "model": "3512" },
-    "ursus-912": { "brand": "Ursus", "model": "912" },
-    "zetor-7211": { "brand": "Zetor", "model": "7211" },
-    "mtz-82": { "brand": "MTZ", "model": "Belarus 82" },
-    "plough-2": { "brand": "Unia", "model": "Pług 2-skibowy" },
-    "plough-3": { "brand": "Unia", "model": "Pług 3-skibowy" },
-    "harrow-28": { "brand": "Unia", "model": "Brona polowa 2,8 m" },
-    "cultivator-25": { "brand": "Rolmako", "model": "Agregat uprawowy 2,5 m" },
-    "seeder-25": { "brand": "Poznaniak", "model": "Siewnik zbożowy 2,5 m" },
-    "spreader-600": { "brand": "Unia", "model": "Rozsiewacz nawozów 600 kg" },
-    "sprayer-600": { "brand": "Pilmet", "model": "Opryskiwacz 600 l" },
-    "trailer-4t": { "brand": "Autosan", "model": "D-47 (4 t)" },
-    "bizon-z056": { "brand": "Bizon", "model": "Super Z056" },
-    "bizon-z110": { "brand": "Bizon", "model": "BS Z110" }
+    "ursus-c330": {
+      "brand": "Ursus",
+      "model": "C-330"
+    },
+    "vladimirec-t25": {
+      "brand": "Władimirec",
+      "model": "T-25"
+    },
+    "ursus-c360": {
+      "brand": "Ursus",
+      "model": "C-360"
+    },
+    "ursus-3512": {
+      "brand": "Ursus",
+      "model": "3512"
+    },
+    "ursus-912": {
+      "brand": "Ursus",
+      "model": "912"
+    },
+    "zetor-7211": {
+      "brand": "Zetor",
+      "model": "7211"
+    },
+    "mtz-82": {
+      "brand": "MTZ",
+      "model": "Belarus 82"
+    },
+    "plough-2": {
+      "brand": "Unia",
+      "model": "Pług 2-skibowy"
+    },
+    "plough-3": {
+      "brand": "Unia",
+      "model": "Pług 3-skibowy"
+    },
+    "harrow-28": {
+      "brand": "Unia",
+      "model": "Brona polowa 2,8 m"
+    },
+    "cultivator-25": {
+      "brand": "Rolmako",
+      "model": "Agregat uprawowy 2,5 m"
+    },
+    "seeder-25": {
+      "brand": "Poznaniak",
+      "model": "Siewnik zbożowy 2,5 m"
+    },
+    "spreader-600": {
+      "brand": "Unia",
+      "model": "Rozsiewacz nawozów 600 kg"
+    },
+    "sprayer-600": {
+      "brand": "Pilmet",
+      "model": "Opryskiwacz 600 l"
+    },
+    "trailer-4t": {
+      "brand": "Autosan",
+      "model": "D-47 (4 t)"
+    },
+    "bizon-z056": {
+      "brand": "Bizon",
+      "model": "Super Z056"
+    },
+    "bizon-z110": {
+      "brand": "Bizon",
+      "model": "BS Z110"
+    },
+    "mower-z069": {
+      "brand": "Agromet",
+      "model": "Z-069 kosiarka rotacyjna"
+    },
+    "mower-z010": {
+      "brand": "Samasz",
+      "model": "Z-010 kosiarka rotacyjna"
+    },
+    "tedder-z211": {
+      "brand": "Agromet",
+      "model": "Z-211 przetrząsaczo-zgrabiarka"
+    },
+    "rake-z212": {
+      "brand": "Sipma",
+      "model": "Z-212 zgrabiarka"
+    },
+    "baler-z224": {
+      "brand": "Sipma",
+      "model": "Z-224 prasa kostkująca"
+    },
+    "baler-z279": {
+      "brand": "Sipma",
+      "model": "Z-279 prasa zwijająca"
+    },
+    "wrapper-z237": {
+      "brand": "Metal-Fach",
+      "model": "Z237 owijarka"
+    },
+    "loader-tur3": {
+      "brand": "Ładowacz",
+      "model": "TUR-3 z chwytakiem bel"
+    }
   }
 }

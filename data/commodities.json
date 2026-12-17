@@ -74,6 +74,15 @@
       "sellable": true
     },
     {
+      "id": "haylage",
+      "name": "Sianokiszonka",
+      "unit": "t",
+      "basePrice": 230,
+      "sigma": 0.05,
+      "harvestDip": 0.08,
+      "sellable": true
+    },
+    {
       "id": "seed-wheat",
       "name": "Nasiona pszenicy",
       "unit": "kg",
@@ -159,6 +168,15 @@
       "name": "Środek ochrony roślin",
       "unit": "l",
       "basePrice": 48,
+      "sigma": 0,
+      "harvestDip": 0,
+      "sellable": false
+    },
+    {
+      "id": "wrap-film",
+      "name": "Folia do owijania (rolka)",
+      "unit": "szt",
+      "basePrice": 290,
       "sigma": 0,
       "harvestDip": 0,
       "sellable": false

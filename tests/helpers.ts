@@ -11,6 +11,7 @@ export function testWorld(): World {
     w: number,
     len: number,
     soil: WorldParcel['soil'] = 'IIIa',
+    landUse: WorldParcel['landUse'] = 'arable',
   ): WorldParcel => ({
     id,
     nr: id.split('.').pop()!,
@@ -25,13 +26,15 @@ export function testWorld(): World {
     longAxisDeg: 0,
     lengthM: len,
     widthM: w,
-    landUse: 'arable',
+    landUse,
     soil,
     soilSource: 'estimated',
     synthetic: false,
     distanceToFarmM: 400,
     entry: [len, y],
     neighbors: [],
+    access: null,
+    route: null,
   });
   const parcels = [
     strip('T.227', 0, 13, 465),
@@ -39,6 +42,7 @@ export function testWorld(): World {
     strip('T.240', 20.2, 6.1, 220),
     strip('T.300', 26.3, 20, 400, 'II'),
     strip('T.301', 46.3, 15, 300, 'V'),
+    strip('T.400', 61.3, 25, 400, 'IVa', 'meadow'),
   ];
   parcels[3]!.neighbors = ['T.240'];
   parcels[2]!.neighbors = ['T.300', 'T.234'];
@@ -49,7 +53,8 @@ export function testWorld(): World {
     version: 1,
     origin: { e: 0, n: 0 },
     bounds: { minX: -100, minY: -100, maxX: 600, maxY: 200 },
-    farm: { buildingId: 'b', center: [460, 5], polygon: [] },
+    farm: { buildingId: 'b', center: [460, 5], polygon: [], access: null },
+    roadGraph: { nodes: [], edges: [] },
     startParcels: ['T.227', 'T.234', 'T.240'],
     parcels,
     buildings: [],
@@ -80,4 +85,11 @@ export function machineByDef(sim: Simulation, defId: string): string {
 export function runJobs(sim: Simulation, maxTicks = 10000): void {
   let n = 0;
   while (sim.state.jobs.length && n++ < maxTicks) sim.advance(1);
+}
+
+/** Dodaje maszynę do gospodarstwa (z pominięciem sklepu i dostawy). */
+export function giveMachine(sim: Simulation, defId: string): string {
+  const id = `m${sim.state.nextId++}`;
+  sim.state.machines[id] = { id, defId, condition: 100, hours: 0, busyJobId: null, boughtTick: 0 };
+  return id;
 }

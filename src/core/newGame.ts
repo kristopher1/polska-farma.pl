@@ -72,18 +72,9 @@ export function newGame(content: Content, world: WorldIndex, opts: NewGameOption
       } else if (r < 0.75) st.surface = 'ploughed';
     }
     if (wp.landUse === 'meadow') {
-      st.crop = {
-        cropId: 'grass',
-        sownTick: 0,
-        gdd: 0,
-        stage: 0,
-        sowFactor: 1,
-        fertilized: true,
-        sprayed: true,
-        rainDays: 0,
-        growDays: 0,
-      };
+      // łąka bez „uprawy” – stan trawy i pokosu w st.meadow (systems/meadow.ts)
       st.surface = 'grass';
+      st.meadow = { grassTph: 0.6, cutsThisYear: 0, swath: null, bales: null };
     }
     state.parcels[wp.id] = st;
   }

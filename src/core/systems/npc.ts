@@ -16,12 +16,6 @@ export function npcDaily(ctx: Ctx): void {
   for (const [id, st] of Object.entries(ctx.state.parcels)) {
     if (st.owner !== 'npc') continue;
     const wp = ctx.world.parcel(id);
-    if (wp.landUse === 'meadow') {
-      if (st.crop && st.crop.stage >= 5 && rngNext(rng) < 0.15) {
-        st.crop = { ...st.crop, gdd: 0, stage: 0 }; // pokos – trawa odrasta
-      }
-      continue;
-    }
     if (wp.landUse !== 'arable') continue;
     if (st.crop) {
       if (st.crop.stage >= 5 && rngNext(rng) < 0.12) {

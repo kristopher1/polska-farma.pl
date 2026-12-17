@@ -92,7 +92,6 @@
       "icon": "tractor-big",
       "color": "#2e6db0"
     },
-
     {
       "id": "plough-2",
       "category": "plough",
@@ -153,7 +152,10 @@
       "requiredHp": 28,
       "workWidthM": 2.5,
       "workSpeedKmh": 8,
-      "capacity": { "amount": 600, "unit": "kg" },
+      "capacity": {
+        "amount": 600,
+        "unit": "kg"
+      },
       "price": 7200,
       "operations": ["sow"],
       "icon": "seeder",
@@ -167,7 +169,10 @@
       "requiredHp": 28,
       "workWidthM": 12,
       "workSpeedKmh": 10,
-      "capacity": { "amount": 600, "unit": "kg" },
+      "capacity": {
+        "amount": 600,
+        "unit": "kg"
+      },
       "price": 5600,
       "operations": ["fertilize"],
       "icon": "spreader",
@@ -181,7 +186,10 @@
       "requiredHp": 30,
       "workWidthM": 12,
       "workSpeedKmh": 8,
-      "capacity": { "amount": 600, "unit": "l" },
+      "capacity": {
+        "amount": 600,
+        "unit": "l"
+      },
       "price": 8500,
       "operations": ["spray"],
       "icon": "sprayer",
@@ -193,9 +201,12 @@
       "tier": "pl-classic",
       "ageClass": "old",
       "requiredHp": 25,
-      "capacity": { "amount": 4, "unit": "t" },
+      "capacity": {
+        "amount": 4,
+        "unit": "t"
+      },
       "price": 6200,
-      "operations": ["transport"],
+      "operations": ["transport", "collect"],
       "icon": "trailer",
       "color": "#8e9aa6"
     },
@@ -210,7 +221,10 @@
       "workSpeedKmh": 4.5,
       "roadSpeedKmh": 18,
       "fuelLph": 14,
-      "capacity": { "amount": 2.3, "unit": "t" },
+      "capacity": {
+        "amount": 2.3,
+        "unit": "t"
+      },
       "price": 32000,
       "operations": ["harvest"],
       "icon": "combine",
@@ -227,11 +241,126 @@
       "workSpeedKmh": 5.5,
       "roadSpeedKmh": 20,
       "fuelLph": 18,
-      "capacity": { "amount": 4.5, "unit": "t" },
+      "capacity": {
+        "amount": 4.5,
+        "unit": "t"
+      },
       "price": 78000,
       "operations": ["harvest"],
       "icon": "combine",
       "color": "#d4a017"
+    },
+    {
+      "id": "mower-z069",
+      "category": "mower",
+      "tier": "pl-classic",
+      "ageClass": "old",
+      "requiredHp": 25,
+      "workWidthM": 1.65,
+      "workSpeedKmh": 8,
+      "fuelLph": 0,
+      "price": 4200,
+      "operations": ["mow"],
+      "icon": "mower",
+      "color": "#c0392b"
+    },
+    {
+      "id": "mower-z010",
+      "category": "mower",
+      "tier": "pl-classic",
+      "ageClass": "mid",
+      "requiredHp": 40,
+      "workWidthM": 1.85,
+      "workSpeedKmh": 10,
+      "fuelLph": 0,
+      "price": 7900,
+      "operations": ["mow"],
+      "icon": "mower",
+      "color": "#2e7d32"
+    },
+    {
+      "id": "tedder-z211",
+      "category": "tedder",
+      "tier": "pl-classic",
+      "ageClass": "old",
+      "requiredHp": 20,
+      "workWidthM": 2.5,
+      "workSpeedKmh": 8,
+      "fuelLph": 0,
+      "price": 2900,
+      "operations": ["ted", "rake"],
+      "icon": "tedder",
+      "color": "#c0392b"
+    },
+    {
+      "id": "rake-z212",
+      "category": "rake",
+      "tier": "pl-classic",
+      "ageClass": "mid",
+      "requiredHp": 25,
+      "workWidthM": 3.5,
+      "workSpeedKmh": 9,
+      "fuelLph": 0,
+      "price": 5400,
+      "operations": ["rake"],
+      "icon": "rake",
+      "color": "#c0392b"
+    },
+    {
+      "id": "baler-z224",
+      "category": "baler",
+      "tier": "pl-classic",
+      "ageClass": "old",
+      "requiredHp": 30,
+      "workWidthM": 3.0,
+      "workSpeedKmh": 5,
+      "fuelLph": 0,
+      "price": 9800,
+      "operations": ["bale"],
+      "baleKind": "square",
+      "icon": "baler",
+      "color": "#c62828"
+    },
+    {
+      "id": "baler-z279",
+      "category": "baler",
+      "tier": "pl-classic",
+      "ageClass": "mid",
+      "requiredHp": 40,
+      "workWidthM": 3.0,
+      "workSpeedKmh": 6,
+      "fuelLph": 0,
+      "price": 24000,
+      "operations": ["bale"],
+      "baleKind": "round",
+      "icon": "baler-round",
+      "color": "#c62828"
+    },
+    {
+      "id": "wrapper-z237",
+      "category": "wrapper",
+      "tier": "pl-classic",
+      "ageClass": "mid",
+      "requiredHp": 25,
+      "workSpeedKmh": 4,
+      "fuelLph": 0,
+      "price": 11500,
+      "operations": ["wrap"],
+      "icon": "wrapper",
+      "color": "#e65100"
+    },
+    {
+      "id": "loader-tur3",
+      "category": "loader",
+      "tier": "pl-classic",
+      "ageClass": "old",
+      "requiredHp": 28,
+      "workSpeedKmh": 6,
+      "fuelLph": 0,
+      "price": 5600,
+      "operations": ["collect"],
+      "icon": "loader",
+      "color": "#455a64"
     }
   ],
   "starter": {

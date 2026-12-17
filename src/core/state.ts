@@ -19,6 +19,33 @@ export interface CropState {
   growDays: number;
 }
 
+/** Pokos na łące: skoszona trawa schnąca na polu. */
+export interface Swath {
+  stage: 'mown' | 'tedded' | 'raked';
+  tons: number; // sucha masa siana na całej działce (t)
+  moisture: number; // 0–1
+  quality: number; // 0–1 (deszcz i leżenie obniżają)
+  mownTick: Tick;
+}
+
+/** Bele leżące na łące, czekające na owinięcie / zbiór. */
+export interface BaleLot {
+  kind: 'square' | 'round';
+  commodity: 'hay' | 'haylage';
+  count: number;
+  tons: number; // masa wszystkich bel (t)
+  quality: number;
+  wrapped: boolean;
+  madeTick: Tick;
+}
+
+export interface MeadowState {
+  grassTph: number; // stojąca trawa – potencjalne siano (t/ha)
+  cutsThisYear: number;
+  swath: Swath | null;
+  bales: BaleLot | null;
+}
+
 export interface ParcelState {
   owner: 'player' | 'npc';
   forSale: boolean;
@@ -27,6 +54,8 @@ export interface ParcelState {
   surface: Surface;
   crop: CropState | null;
   busyJobId: string | null;
+  /** Tylko łąki (tworzone leniwie przy pierwszej aktualizacji dziennej). */
+  meadow?: MeadowState;
   /** Ostatnie wykonane zabiegi (do karty działki). */
   lastOps: { op: Operation; tick: Tick }[];
 }

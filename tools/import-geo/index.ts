@@ -38,6 +38,8 @@ import {
   type P,
 } from './geom';
 import { parseGml, parseWktPolygons } from './parsers';
+import { buildRoadGraph } from './graph';
+import { nearestAccess, routeTo, shortestTree, type RoadAccess } from '../../src/core/roads';
 
 const ROOT = join(import.meta.dirname, '..', '..');
 const OBREB_ID = '060604_5.0002';
@@ -288,6 +290,8 @@ for (const p of all) {
     distanceToFarmM: Math.round(near.d),
     entry: [r1(near.q[0]), r1(near.q[1])],
     neighbors: [],
+    access: null,
+    route: null,
   });
 }
 function toLocalRaw(p: P): P {
@@ -322,6 +326,58 @@ for (let i = 0; i < worldParcels.length; i++) {
   }
 }
 
+// ── 6b. graf dróg i dojazdy ──
+/** Do działek bliżej niż DIRECT_M od siedliska jeździmy wprost (po własnym polu / podwórzu). */
+const DIRECT_M = 150;
+const roadGraph = buildRoadGraph(roads);
+const farmAccess = nearestAccess(roadGraph, farmCenter as Pt);
+const tree = farmAccess ? shortestTree(roadGraph, farmAccess) : null;
+let routed = 0,
+  direct = 0;
+for (const wp of worldParcels) {
+  const straight = nearestOnPath(farmCenter, wp.polygon as P[]);
+  if (straight.d <= DIRECT_M || !farmAccess || !tree) {
+    wp.entry = [r1(straight.q[0]), r1(straight.q[1])];
+    wp.route = { pavedM: 0, dirtM: 0, offroadM: Math.round(straight.d) };
+    wp.distanceToFarmM = Math.round(straight.d);
+    direct++;
+    continue;
+  }
+  // najbliższy punkt drogi do działki (po wierzchołkach wielokąta)
+  let acc: RoadAccess | null = null;
+  let entry: Pt = wp.polygon[0]!;
+  for (const v of wp.polygon) {
+    const a = nearestAccess(roadGraph, v);
+    if (a && (!acc || a.offroadM < acc.offroadM)) {
+      acc = a;
+      entry = v;
+    }
+  }
+  const r = acc ? routeTo(roadGraph, tree, farmAccess, acc) : null;
+  if (!acc || !r) {
+    wp.route = { pavedM: 0, dirtM: 0, offroadM: Math.round(straight.d * 1.3) };
+    wp.distanceToFarmM = wp.route.offroadM;
+    continue;
+  }
+  wp.access = {
+    ...acc,
+    t: Math.round(acc.t * 1000) / 1000,
+    point: [r1(acc.point[0]), r1(acc.point[1])],
+    offroadM: r1(acc.offroadM),
+  };
+  wp.entry = entry;
+  wp.route = {
+    pavedM: Math.round(r.len.pavedM),
+    dirtM: Math.round(r.len.dirtM),
+    offroadM: Math.round(r.len.offroadM),
+  };
+  wp.distanceToFarmM = wp.route.pavedM + wp.route.dirtM + wp.route.offroadM;
+  routed++;
+}
+log(
+  `graf dróg: ${roadGraph.nodes.length} węzłów, ${roadGraph.edges.length} krawędzi; dojazd drogą: ${routed}, wprost: ${direct}`,
+);
+
 // ── 7. działki sąsiednich obrębów (tło) ──
 const contextParcels: ContextParcel[] = context.map((p) => ({
   id: p.id,
@@ -355,7 +411,9 @@ const world: World = {
     buildingId: farmBuilding.id,
     center: [r1(farmCenter[0]), r1(farmCenter[1])],
     polygon: farmBuilding.polygon,
+    access: farmAccess,
   },
+  roadGraph,
   startParcels: startIds,
   parcels: worldParcels,
   buildings,
@@ -371,7 +429,7 @@ const world: World = {
   ],
   notes: [
     'Klasy gleby są szacunkowe (soilSource: estimated) – usługa zbiorcza EGiB nie udostępnia klasoużytków.',
-    'Odległości dojazdu liczone w linii prostej × współczynnik drogi (graf dróg w kolejnym kamieniu milowym).',
+    'Dojazdy liczone po grafie dróg BDOT10k (ostatni odcinek po miedzy, linią prostą).',
     ...(haveReal ? [] : ['Działki poza startowymi są TYMCZASOWE (synthetic: true).']),
   ],
 };

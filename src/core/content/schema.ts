@@ -44,6 +44,13 @@ export const OPERATIONS = [
   'spray',
   'harvest',
   'transport',
+  // łąka: koszenie → przetrząsanie → zgrabianie → prasowanie → owijanie → zbiór bel
+  'mow',
+  'ted',
+  'rake',
+  'bale',
+  'wrap',
+  'collect',
 ] as const;
 export const OperationSchema = z.enum(OPERATIONS);
 export type Operation = z.infer<typeof OperationSchema>;
@@ -77,6 +84,8 @@ export const MachineDefSchema = z.object({
   fuelLph: z.number().nonnegative().optional(),
   capacity: z.object({ amount: z.number().positive(), unit: z.enum(['t', 'kg', 'l', 'bales']) }).optional(),
   selfPropelled: z.boolean().optional(),
+  /** Prasa: kostki (siano) albo bele okrągłe (siano lub sianokiszonka). */
+  baleKind: z.enum(['square', 'round']).optional(),
   price: z.number().positive(),
   operations: z.array(OperationSchema),
   icon: z.string(),
@@ -109,6 +118,8 @@ export const BalanceSchema = z.object({
     turnMinutes: z.object({ old: z.number(), mid: z.number(), new: z.number() }),
     roadFactor: z.number(),
     hpReserveBonusMax: z.number(),
+    dirtSpeedFactor: z.number(),
+    offroadSpeedFactor: z.number(),
   }),
   wear: z.object({ conditionPerWorkHour: z.number(), repairCostPerPointPerHp: z.number() }),
   delivery: z.object({
@@ -117,6 +128,33 @@ export const BalanceSchema = z.object({
     speedUpZlPerGameHour: z.number(),
   }),
   fuelPricePerL: z.number(),
+  meadow: z.object({
+    baseTempC: z.number(),
+    growthPerDegree: z.number(),
+    maxTph: z.number(),
+    minMowTph: z.number(),
+    winterLossPerDay: z.number(),
+    startMoisture: z.number(),
+    dryPerDay: z.object({ mown: z.number(), tedded: z.number(), raked: z.number() }),
+    tedDryBonus: z.number(),
+    rainWetting: z.number(),
+    rainQualityLoss: z.number(),
+    lyingQualityLossPerDay: z.number(),
+    hayMaxMoisture: z.number(),
+    haylageMaxMoisture: z.number(),
+    haylageMassFactor: z.number(),
+    bale: z.object({
+      square: z.object({ t: z.number() }),
+      round: z.object({ t: z.number(), haylageT: z.number() }),
+    }),
+    unwrappedHaylageLossPerDay: z.number(),
+    baleRainLossPerDay: z.number(),
+    collectMinPerBale: z.object({ square: z.number(), round: z.number() }),
+    wrapMinPerBale: z.number(),
+    filmRollsPerBale: z.number(),
+    trailerT: z.number(),
+    npcMowChancePerDay: z.number(),
+  }),
   starterInventory: z.record(z.string(), z.number()),
   godInventory: z.record(z.string(), z.number()),
   land: z.object({

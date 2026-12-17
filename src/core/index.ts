@@ -4,6 +4,7 @@ import type { Ctx, Result } from './ctx';
 import { EventBus, type DomainEvent } from './events';
 import type { GameState } from './state';
 import { growCrops } from './systems/crops';
+import { meadowDaily } from './systems/meadow';
 import { processJobs } from './systems/jobs';
 import { refreshListings } from './systems/land';
 import { updatePrices } from './systems/market';
@@ -59,6 +60,7 @@ function dailyUpdate(ctx: Ctx): void {
   const day = Math.floor(ctx.state.clock.tick / TICKS_PER_DAY);
   ctx.state.weather = rollWeather(ctx, day, ctx.state.weather);
   growCrops(ctx);
+  meadowDaily(ctx);
   npcDaily(ctx);
   updatePrices(ctx, day);
   refreshListings(ctx, false);

@@ -4,6 +4,7 @@ import { addCash, addInventory, fmtAmount, fmtMoney, log } from '../ctx';
 import type { FieldJobData, Job, JobPhase, MachineInstance } from '../state';
 import { hoursToTicks } from '../time';
 import { sowTimingFactor, yieldPerHa } from './crops';
+import { applyMeadowEffect, isMeadowOp, meadowWorkOverride } from './meadow';
 
 export const OP_NAMES: Record<Operation, string> = {
   plough: 'Orka',
@@ -13,6 +14,12 @@ export const OP_NAMES: Record<Operation, string> = {
   spray: 'Oprysk',
   harvest: 'Zbiór',
   transport: 'Transport',
+  mow: 'Koszenie',
+  ted: 'Przetrząsanie',
+  rake: 'Zgrabianie',
+  bale: 'Prasowanie',
+  wrap: 'Owijanie bel',
+  collect: 'Zbiór bel',
 };
 
 export interface FieldPlan {
@@ -73,11 +80,19 @@ export function planFieldWork(
   const speed = (worker.workSpeedKmh ?? 6) * (1 + Math.min(b.work.hpReserveBonusMax, reserve * 0.3));
   const driveH = (passes * wp.lengthM) / 1000 / speed / b.work.efficiency;
   const turnH = (passes * b.work.turnMinutes[worker.ageClass]) / 60;
-  const workH = driveH + turnH;
-  const distanceM = wp.distanceToFarmM * b.work.roadFactor;
+  let workH = driveH + turnH;
   const roadSpeedKmh = mover.roadSpeedKmh ?? 20;
-  const travelH = distanceM / 1000 / roadSpeedKmh;
-  const inputs = inputsFor(ctx, op, parcelId, cropId);
+  // dojazd po grafie dróg: asfalt pełną prędkością, gruntówka i miedza wolniej
+  const r = wp.route;
+  const distanceM = r ? r.pavedM + r.dirtM + r.offroadM : wp.distanceToFarmM * b.work.roadFactor;
+  const travelH = r
+    ? (r.pavedM / roadSpeedKmh +
+        r.dirtM / (roadSpeedKmh * b.work.dirtSpeedFactor) +
+        r.offroadM / (roadSpeedKmh * b.work.offroadSpeedFactor)) /
+      1000
+    : distanceM / 1000 / roadSpeedKmh;
+  let inputs = inputsFor(ctx, op, parcelId, cropId);
+  const meadow = meadowWorkOverride(ctx, parcelId, op, travelH);
   // uzupełnianie zbiornika: każdy dodatkowy kurs to dojazd tam i z powrotem + 15 min załadunku
   let refillH = 0;
   const cap = worker.capacity;
@@ -91,6 +106,11 @@ export function planFieldWork(
       const est = ctx.content.crop(crop.cropId).baseYieldTph * wp.areaHa;
       refillH = Math.ceil(est / cap.amount) * (10 / 60); // rozładunek zbiornika na przyczepę
     }
+  }
+  if (meadow) {
+    workH = meadow.workH;
+    refillH = meadow.refillH;
+    inputs = meadow.inputs;
   }
   const totalH = 2 * travelH + workH + refillH;
   const fuelL = Math.round((mover.fuelLph ?? 5) * totalH * 10) / 10;
@@ -126,70 +146,73 @@ function applyFieldEffect(ctx: Ctx, job: Job, d: FieldJobData): void {
   const now = ctx.state.clock.tick;
   st.lastOps.unshift({ op: d.op, tick: now });
   st.lastOps.length = Math.min(st.lastOps.length, 8);
-  switch (d.op) {
-    case 'plough':
-      st.surface = 'ploughed';
-      st.crop = null;
-      break;
-    case 'cultivate':
-      st.surface = 'cultivated';
-      break;
-    case 'sow': {
-      const cropId = d.cropId!;
-      const prepared = st.surface === 'cultivated' ? 1 : ctx.content.balance.yield.noCultivation;
-      st.crop = {
-        cropId,
-        sownTick: now,
-        gdd: 0,
-        stage: 0,
-        sowFactor: prepared * sowTimingFactor(ctx, cropId, now),
-        fertilized: false,
-        sprayed: false,
-        rainDays: 0,
-        growDays: 0,
-      };
-      st.surface = 'sown';
-      ctx.events.push({ type: 'CropSown', parcelId: d.parcelId, cropId });
-      break;
+  if (isMeadowOp(d.op)) applyMeadowEffect(ctx, d);
+  else
+    switch (d.op) {
+      case 'plough':
+        st.surface = 'ploughed';
+        st.crop = null;
+        break;
+      case 'cultivate':
+        st.surface = 'cultivated';
+        break;
+      case 'sow': {
+        const cropId = d.cropId!;
+        const prepared = st.surface === 'cultivated' ? 1 : ctx.content.balance.yield.noCultivation;
+        st.crop = {
+          cropId,
+          sownTick: now,
+          gdd: 0,
+          stage: 0,
+          sowFactor: prepared * sowTimingFactor(ctx, cropId, now),
+          fertilized: false,
+          sprayed: false,
+          rainDays: 0,
+          growDays: 0,
+        };
+        st.surface = 'sown';
+        ctx.events.push({ type: 'CropSown', parcelId: d.parcelId, cropId });
+        break;
+      }
+      case 'fertilize':
+        if (st.crop) st.crop.fertilized = true;
+        break;
+      case 'spray':
+        if (st.crop) st.crop.sprayed = true;
+        break;
+      case 'harvest': {
+        const c = st.crop;
+        if (!c) break;
+        const def = ctx.content.crop(c.cropId);
+        const amount = Math.round(yieldPerHa(ctx, d.parcelId, c) * wp.areaHa * 100) / 100;
+        const price =
+          ctx.state.market.prices[def.commodity] ?? ctx.content.commodity(def.commodity).basePrice;
+        const sold = d.destination === 'sell';
+        const value = Math.round(amount * price);
+        if (sold) addCash(ctx, value, 'sale', `Sprzedaż z pola: ${def.name} ${fmtAmount(amount, 't')}`);
+        else addInventory(ctx, def.commodity, amount);
+        st.crop = null;
+        st.surface = 'stubble';
+        ctx.events.push({
+          type: 'CropHarvested',
+          parcelId: d.parcelId,
+          commodity: def.commodity,
+          amount,
+          sold,
+          value,
+        });
+        log(
+          ctx,
+          `Zebrano ${def.name.toLowerCase()} z działki ${wp.nr}: ${fmtAmount(amount, 't')} ` +
+            `(${(amount / wp.areaHa).toFixed(2)} t/ha)` +
+            (sold ? `, sprzedano za ${fmtMoney(value)}.` : ', do magazynu.'),
+          'good',
+        );
+        break;
+      }
+      default:
+        break;
     }
-    case 'fertilize':
-      if (st.crop) st.crop.fertilized = true;
-      break;
-    case 'spray':
-      if (st.crop) st.crop.sprayed = true;
-      break;
-    case 'harvest': {
-      const c = st.crop;
-      if (!c) break;
-      const def = ctx.content.crop(c.cropId);
-      const amount = Math.round(yieldPerHa(ctx, d.parcelId, c) * wp.areaHa * 100) / 100;
-      const price = ctx.state.market.prices[def.commodity] ?? ctx.content.commodity(def.commodity).basePrice;
-      const sold = d.destination === 'sell';
-      const value = Math.round(amount * price);
-      if (sold) addCash(ctx, value, 'sale', `Sprzedaż z pola: ${def.name} ${fmtAmount(amount, 't')}`);
-      else addInventory(ctx, def.commodity, amount);
-      st.crop = null;
-      st.surface = 'stubble';
-      ctx.events.push({
-        type: 'CropHarvested',
-        parcelId: d.parcelId,
-        commodity: def.commodity,
-        amount,
-        sold,
-        value,
-      });
-      log(
-        ctx,
-        `Zebrano ${def.name.toLowerCase()} z działki ${wp.nr}: ${fmtAmount(amount, 't')} ` +
-          `(${(amount / wp.areaHa).toFixed(2)} t/ha)` +
-          (sold ? `, sprzedano za ${fmtMoney(value)}.` : ', do magazynu.'),
-        'good',
-      );
-      break;
-    }
-    case 'transport':
-      break;
-  }
   ctx.events.push({ type: 'FieldOperationCompleted', parcelId: d.parcelId, op: d.op });
   ctx.events.push({ type: 'JobPhaseChanged', jobId: job.id, phase: 'return' });
 }

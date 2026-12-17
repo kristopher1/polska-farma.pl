@@ -7,6 +7,9 @@ import { OP_NAMES } from '../core/systems/jobs';
 import { landValue } from '../core/systems/land';
 import { formatDate } from '../core/time';
 import { fmtHa, fmtMoney } from './format';
+import { fmtAmount } from '../core/ctx';
+import { fmtTph, pct } from '../core/systems/meadow';
+import type { MeadowState } from '../core/state';
 
 const USE_NAMES = {
   arable: 'grunt orny',
@@ -25,6 +28,13 @@ const SURFACE_NAMES = {
   grass: 'ruń łąkowa',
 };
 const OPS: Operation[] = ['plough', 'cultivate', 'sow', 'fertilize', 'spray', 'harvest'];
+const MEADOW_OPS: Operation[] = ['mow', 'ted', 'rake', 'bale', 'wrap', 'collect'];
+const SWATH_NAMES = {
+  mown: 'skoszona, leży w pokosie',
+  tedded: 'przetrząśnięta, schnie',
+  raked: 'zgrabiona w wały',
+};
+const km = (m: number) => (m / 1000).toLocaleString('pl-PL', { maximumFractionDigits: 2 });
 const OP_ICON: Record<Operation, string> = {
   plough: '⛏',
   cultivate: '〰',
@@ -33,6 +43,12 @@ const OP_ICON: Record<Operation, string> = {
   spray: '💧',
   harvest: '🌾',
   transport: '🚚',
+  mow: '✂',
+  ted: '🌀',
+  rake: '〽',
+  bale: '▣',
+  wrap: '◎',
+  collect: '🚜',
 };
 
 export function ParcelCard() {
@@ -47,6 +63,7 @@ export function ParcelCard() {
   const crop = st.crop ? sim.content.crop(st.crop.cropId) : null;
   const job = st.busyJobId ? sim.state.jobs.find((j) => j.id === st.busyJobId) : null;
   const mine = st.owner === 'player';
+  const md = st.meadow;
   const nextGdd = crop && st.crop!.stage < 5 ? crop.stagesGdd[st.crop!.stage]! : 0;
   const prevGdd = crop && st.crop!.stage > 0 ? crop.stagesGdd[st.crop!.stage - 1]! : 0;
   const stageProgress = crop
@@ -111,9 +128,23 @@ export function ParcelCard() {
           </tr>
           <tr>
             <td>Dojazd</td>
-            <td>{(wp.distanceToFarmM / 1000).toFixed(2)} km</td>
+            <td>
+              {km(wp.distanceToFarmM)} km
+              {wp.route && wp.route.pavedM + wp.route.dirtM > 0 && (
+                <div class="small muted">
+                  {[
+                    wp.route.pavedM > 0 && `asfalt ${km(wp.route.pavedM)}`,
+                    wp.route.dirtM > 0 && `gruntówka ${km(wp.route.dirtM)}`,
+                    wp.route.offroadM > 0 && `miedza ${km(wp.route.offroadM)}`,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </div>
+              )}
+            </td>
           </tr>
-          {(wp.landUse === 'arable' || wp.landUse === 'meadow') && (
+          {wp.landUse === 'meadow' && md && <MeadowRows md={md} />}
+          {wp.landUse === 'arable' && (
             <tr>
               <td>Stan</td>
               <td>
@@ -143,9 +174,9 @@ export function ParcelCard() {
       {job && job.data.kind === 'field' && (
         <p class="notice small">⏳ Trwa: {OP_NAMES[job.data.op].toLowerCase()}</p>
       )}
-      {mine && wp.landUse === 'arable' && (
+      {mine && (wp.landUse === 'arable' || wp.landUse === 'meadow') && (
         <div class="ops">
-          {OPS.map((op) => {
+          {(wp.landUse === 'meadow' ? MEADOW_OPS : OPS).map((op) => {
             const block = fieldOpBlocker(ctx, id, op);
             return (
               <button
@@ -188,5 +219,56 @@ export function ParcelCard() {
         </button>
       )}
     </aside>
+  );
+}
+
+function MeadowRows({ md }: { md: MeadowState }) {
+  const s = md.swath;
+  const b = md.bales;
+  return (
+    <>
+      <tr>
+        <td>Trawa</td>
+        <td>
+          <b>{fmtTph(md.grassTph)}</b> siana <span class="muted">· pokosów w roku: {md.cutsThisYear}</span>
+        </td>
+      </tr>
+      {s && (
+        <tr>
+          <td>Pokos</td>
+          <td>
+            {SWATH_NAMES[s.stage]}
+            <div class="small">
+              wilgotność{' '}
+              <b class={s.moisture <= 0.22 ? 'good' : s.moisture <= 0.65 ? 'warn' : 'bad'}>
+                {pct(s.moisture)}
+              </b>{' '}
+              · jakość {pct(s.quality)} · {fmtAmount(s.tons, 't')}
+            </div>
+            <div class="small muted">
+              {s.moisture <= 0.22
+                ? 'Suche – można prasować na siano.'
+                : s.moisture <= 0.65
+                  ? 'Podsuszone – bele okrągłe na sianokiszonkę albo czekaj na siano.'
+                  : 'Za mokre do prasowania.'}
+            </div>
+          </td>
+        </tr>
+      )}
+      {b && (
+        <tr>
+          <td>Bele</td>
+          <td>
+            {b.count} {b.kind === 'square' ? 'kostek' : 'bel'}{' '}
+            {b.commodity === 'hay' ? 'siana' : 'sianokiszonki'}
+            {b.kind === 'round' && (b.wrapped ? ' · owinięte' : ' · nieowinięte')}
+            <div class="small">
+              {fmtAmount(b.tons, 't')} · jakość{' '}
+              <b class={b.quality > 0.8 ? 'good' : b.quality > 0.6 ? 'warn' : 'bad'}>{pct(b.quality)}</b>
+            </div>
+          </td>
+        </tr>
+      )}
+    </>
   );
 }

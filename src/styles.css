@@ -725,3 +725,14 @@ h3 {
     width: calc(100vw - 72px);
   }
 }
+
+/* wskaźniki stanu w tabelach (wilgotność, jakość) */
+.kv .good {
+  color: #7bd389;
+}
+.kv .warn {
+  color: #f0c05a;
+}
+.kv .bad {
+  color: #ff7b6b;
+}

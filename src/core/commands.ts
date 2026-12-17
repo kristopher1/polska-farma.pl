@@ -1,3 +1,4 @@
+import { isMeadowOp, meadowBlocker, meadowMachineBlocker } from './systems/meadow';
 import type { Operation } from './content/schema';
 import {
   type Ctx,
@@ -55,8 +56,10 @@ export function fieldOpBlocker(ctx: Ctx, parcelId: string, op: Operation): strin
   if (!st) return 'Nieznana działka.';
   const wp = ctx.world.parcel(parcelId);
   if (st.owner !== 'player') return 'To nie jest Twoja działka.';
-  if (wp.landUse !== 'arable') return 'Na tej działce nie ma gruntu ornego.';
   if (st.busyJobId) return 'Na działce trwa już praca.';
+  if (wp.landUse === 'meadow') return meadowBlocker(ctx, st, parcelId, op);
+  if (wp.landUse !== 'arable') return 'Na tej działce nie ma gruntu ornego ani łąki.';
+  if (isMeadowOp(op)) return 'Koszenie i prasowanie wykonuje się na łąkach.';
   const c = st.crop;
   switch (op) {
     case 'plough':
@@ -112,6 +115,9 @@ export function previewFieldWork(
   if (!implement || !iDef || !iDef.operations.includes(c.op)) {
     return { ok: false, error: `Wybierz maszynę do zabiegu: ${OP_NAMES[c.op].toLowerCase()}.` };
   }
+  const machineBlock = meadowMachineBlocker(ctx, c.parcelId, c.op, iDef);
+  if (ctx.world.parcel(c.parcelId).landUse === 'meadow' && machineBlock)
+    return { ok: false, error: machineBlock };
   const selfPropelled = !!iDef.selfPropelled;
   const tractor = !selfPropelled && c.tractorId ? (s.machines[c.tractorId] ?? null) : null;
   if (!selfPropelled) {

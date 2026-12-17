@@ -296,7 +296,7 @@ function Shop() {
     c = sim().content;
   const mats = c.commodities.filter((x) => !x.sellable);
   const [qty, setQty] = useState<Record<string, number>>({});
-  const defaultQty = (unit: string) => (unit === 'l' ? 10 : 100);
+  const defaultQty = (unit: string) => (unit === 'l' ? 10 : unit === 'szt' ? 2 : 100);
   const owned = new Set(Object.values(s.machines).map((m) => m.defId));
   return (
     <>

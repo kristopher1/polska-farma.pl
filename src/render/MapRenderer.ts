@@ -3,8 +3,10 @@ import type { Simulation } from '../core';
 import type { FieldJobData, Job } from '../core/state';
 import { tickToDate } from '../core/time';
 import type { Pt, WorldParcel } from '../core/world';
-import { areaColor, hex, mix, PAL, parcelStyle, type MapLayer } from './colors';
+import { areaColor, hex, mix, PAL, parcelStyle, type FillStyle, type MapLayer } from './colors';
 import { boustrophedon, lerp, stripeSegments } from './passes';
+import { pointAlong } from '../core/roads';
+import { farmToParcelPath } from '../core/routes';
 import { drawMachine, OP_AFTER_COLOR } from './machines';
 
 interface ParcelView {
@@ -155,7 +157,8 @@ export class MapRenderer {
     for (const v of this.views) {
       const ps = st.parcels[v.wp.id];
       const style = parcelStyle(v.wp, ps, this.layer, cropColor, d.month, snow);
-      const key = `${style.color}|${style.stripe}|${style.spacing}|${s > 0.6}|${this.layer}`;
+      const b = style.bales;
+      const key = `${style.color}|${style.stripe}|${style.spacing}|${s > 0.6}|${this.layer}|${b ? `${b.color}${b.count}` : ''}`;
       if (force || key !== v.key) {
         v.key = key;
         const g = v.g.clear();
@@ -163,11 +166,14 @@ export class MapRenderer {
         if (style.stripe !== null && s > 0.6) {
           for (const [a, b] of this.stripes(v.wp, style.spacing)) g.moveTo(a[0], a[1]).lineTo(b[0], b[1]);
           g.stroke({
-            width: Math.min(0.6, style.spacing * 0.35),
+            width: style.stripeWeight
+              ? style.spacing * style.stripeWeight
+              : Math.min(0.6, style.spacing * 0.35),
             color: style.stripe,
             alpha: style.stripeAlpha,
           });
         }
+        if (b && s > 0.6) this.drawBales(g, v.wp, b);
         g.poly(v.wp.polygon.flat()).stroke({ width: Math.max(0.15, 0.8 / s), color: 0x1b1f16, alpha: 0.55 });
       }
       if (ps?.owner === 'player')
@@ -176,6 +182,30 @@ export class MapRenderer {
         og.poly(v.wp.polygon.flat()).stroke({ width: 1.4 / s, color: PAL.forSale, alpha: 0.7 });
     }
     this.drawSelection();
+  }
+
+  /** Bele rozłożone równomiernie wzdłuż wałów (rysujemy najwyżej ~80 sztuk – reszta to tylko licznik). */
+  private drawBales(g: Graphics, wp: WorldParcel, b: NonNullable<FillStyle['bales']>): void {
+    const rows = this.stripes(wp, 6);
+    const total = rows.reduce((a, [p, q]) => a + Math.hypot(q[0] - p[0], q[1] - p[1]), 0);
+    const shown = Math.min(b.count, 80);
+    if (!shown || total <= 0) return;
+    const step = total / shown;
+    let next = step / 2;
+    let acc = 0;
+    for (const [p, q] of rows) {
+      const len = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      while (next <= acc + len) {
+        const k = (next - acc) / len;
+        const x = p[0] + (q[0] - p[0]) * k,
+          y = p[1] + (q[1] - p[1]) * k;
+        if (b.kind === 'round') g.circle(x, y, 0.75);
+        else g.rect(x - 0.6, y - 0.3, 1.2, 0.6);
+        next += step;
+      }
+      acc += len;
+    }
+    g.fill(b.color).stroke({ width: 0.12, color: 0x2a2410, alpha: 0.8 });
   }
 
   private drawSelection(): void {
@@ -365,19 +395,20 @@ export class MapRenderer {
       }
   }
 
-  /** Pozycja zestawu: dojazd po prostej z siedliska → praca pasami wahadłowo → powrót. */
+  /** Pozycja zestawu: dojazd drogami z siedliska → praca pasami wahadłowo → powrót tą samą trasą. */
   private jobPose(job: Job, d: FieldJobData, t: number, og: Graphics): { p: Pt; heading: number } {
     const wp = this.sim.world.parcel(d.parcelId);
-    const farm = this.sim.world.world.farm.center;
+    const path = farmToParcelPath(this.sim.world.world, wp);
     const [travel, work, ret] = job.phases as [Job['phases'][0], Job['phases'][0], Job['phases'][0]];
     const ang = (a: Pt, b: Pt) => Math.atan2(b[1] - a[1], b[0] - a[0]);
     if (t < travel.end) {
       const k = (t - travel.start) / Math.max(1, travel.end - travel.start);
-      return { p: lerp(farm, wp.entry, k), heading: ang(farm, wp.entry) };
+      return pointAlong(path, k);
     }
     if (t >= ret.start) {
       const k = (t - ret.start) / Math.max(1, ret.end - ret.start);
-      return { p: lerp(wp.entry, farm, Math.min(1, k)), heading: ang(wp.entry, farm) };
+      const back = pointAlong(path, 1 - Math.min(1, k));
+      return { p: back.p, heading: back.heading + Math.PI };
     }
     const iDef = d.implementId
       ? this.sim.content.machine(this.sim.state.machines[d.implementId]!.defId)

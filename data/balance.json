@@ -39,7 +39,9 @@
       "new": 0.6
     },
     "roadFactor": 1.35,
-    "hpReserveBonusMax": 0.15
+    "hpReserveBonusMax": 0.15,
+    "dirtSpeedFactor": 0.75,
+    "offroadSpeedFactor": 0.5
   },
   "wear": {
     "conditionPerWorkHour": 0.4,
@@ -69,7 +71,8 @@
   "starterInventory": {
     "seed-wheat": 250,
     "fertilizer": 300,
-    "spray": 3
+    "spray": 3,
+    "wrap-film": 0
   },
   "godInventory": {
     "seed-wheat": 5000,
@@ -81,5 +84,45 @@
     "seed-potato": 20000,
     "fertilizer": 20000,
     "spray": 500
+  },
+  "meadow": {
+    "_opis": "Łąki: przyrost suchej masy siana t/ha/dzień = max(0, temp - baseTempC) × growthPerDegree × gleba; koszenie od minMowTph.",
+    "baseTempC": 5,
+    "growthPerDegree": 0.011,
+    "maxTph": 4.2,
+    "minMowTph": 0.8,
+    "winterLossPerDay": 0.01,
+    "startMoisture": 0.78,
+    "dryPerDay": {
+      "mown": 0.09,
+      "tedded": 0.15,
+      "raked": 0.07
+    },
+    "tedDryBonus": 0.08,
+    "rainWetting": 0.12,
+    "rainQualityLoss": 0.07,
+    "lyingQualityLossPerDay": 0.01,
+    "hayMaxMoisture": 0.22,
+    "haylageMaxMoisture": 0.65,
+    "haylageMassFactor": 1.9,
+    "bale": {
+      "square": {
+        "t": 0.016
+      },
+      "round": {
+        "t": 0.26,
+        "haylageT": 0.55
+      }
+    },
+    "unwrappedHaylageLossPerDay": 0.06,
+    "baleRainLossPerDay": 0.01,
+    "collectMinPerBale": {
+      "square": 0.25,
+      "round": 3
+    },
+    "wrapMinPerBale": 2.5,
+    "filmRollsPerBale": 0.05,
+    "trailerT": 4,
+    "npcMowChancePerDay": 0.12
   }
 }

@@ -1,4 +1,5 @@
 import type { SoilClass } from './content/schema';
+import type { RoadAccess, RoadGraph, RouteLength } from './roads';
 
 /** Statyczny świat (wynik tools/import-geo). Nie trafia do zapisu gry – zapis trzyma tylko id działek. */
 export type Pt = [number, number]; // lokalne metry: x = wschód, y = południe (oś ekranu)
@@ -21,6 +22,9 @@ export interface WorldParcel {
   distanceToFarmM: number; // odległość dojazdu z siedliska (na razie linia prosta × współczynnik drogi)
   entry: Pt; // punkt wjazdu na działkę
   neighbors: string[];
+  /** Dojazd z siedliska: punkt na grafie dróg i długości wg nawierzchni (null = brak drogi, jazda na przełaj). */
+  access: RoadAccess | null;
+  route: RouteLength | null;
 }
 
 export interface WorldBuilding {
@@ -52,7 +56,8 @@ export interface World {
   version: number;
   origin: { e: number; n: number }; // EPSG:2180 punktu (0,0)
   bounds: { minX: number; minY: number; maxX: number; maxY: number };
-  farm: { buildingId: string; center: Pt; polygon: Pt[] };
+  farm: { buildingId: string; center: Pt; polygon: Pt[]; access: RoadAccess | null };
+  roadGraph: RoadGraph;
   startParcels: string[];
   parcels: WorldParcel[];
   buildings: WorldBuilding[];
