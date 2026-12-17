@@ -1,0 +1,96 @@
+name: Deploy gry na serwer
+
+# Polska Farma to statyczna aplikacja (Vite + TypeScript + PixiJS).
+# Budujemy i testujemy na GitHubie, na serwer trafia wyłącznie gotowy katalog dist/.
+# Na serwerze nie jest potrzebny Node, PHP ani composer.
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalacja zależności
+        run: npm ci
+
+      - name: Typy (tsc strict)
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Testy rdzenia (Vitest)
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      - name: Kontrola wyniku builda
+        # mapa obrębu musi trafić do paczki (public/worlds jest w repo – dane z GUGiK po imporcie)
+        run: |
+          test -f dist/index.html
+          test -f dist/worlds/dworzyska.json
+          test -f dist/.htaccess
+          du -sh dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist
+          include-hidden-files: true
+          retention-days: 7
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+
+      - name: Kopiowanie na serwer
+        uses: appleboy/scp-action@v1
+        with:
+          host: ${{ vars.SSH_HOST }}
+          username: ${{ vars.SSH_USERNAME }}
+          port: ${{ vars.SSH_PORT }}
+          key: ${{ secrets.SSH_KEY }}
+          # tylko zawartość dist/ (bez samego katalogu dist)
+          source: 'dist/*,dist/.htaccess'
+          strip_components: 1
+          target: ${{ vars.DEPLOY_PATH }}
+          overwrite: true
+
+      - name: Sprzątanie starych plików builda
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ vars.SSH_HOST }}
+          username: ${{ vars.SSH_USERNAME }}
+          port: ${{ vars.SSH_PORT }}
+          key: ${{ secrets.SSH_KEY }}
+          script: |
+            set -e
+            cd ${{ vars.DEPLOY_PATH }}
+            test -f index.html
+            # pliki z hashem w nazwie z poprzednich wersji – zostawiamy na 7 dni dla otwartych kart
+            if [ -d assets ]; then find assets -type f -mtime +7 -delete; fi
+            echo "Wdrożono: $(date -Iseconds)"

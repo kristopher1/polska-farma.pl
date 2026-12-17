@@ -1,0 +1,540 @@
+# Polska Farma — Faza 0: analiza i plan
+
+Stan: **do akceptacji**. Data: 2026-12-17. Dokument żywy: po akceptacji zmiany w planie
+oznaczam w sekcji „Zmiany planu” na końcu.
+
+---
+
+## 1. Analiza materiałów wejściowych (`startFiles/`)
+
+### 1.1 `start_dworzyska.geojson`
+
+- 3 poligony działek + punkt budynku, CRS EPSG:2180.
+- **Kolejność osi: `[E, N]`** (konwencja GIS: x = wschód, y = północ).
+  Uwaga: w specyfikacji „X 791565.78, Y 349118.02” to też E/N, a w polskiej geodezji
+  X oznacza północ. W kodzie używam wyłącznie nazw `e`/`n`, żeby uniknąć pomyłek.
+- Powierzchnie policzone z geometrii zgadzają się co do 0,0001 ha z `area_ha`
+  (227: 0,6039; 234: 0,1574; 240: 0,1351).
+- Kształt: bardzo wąskie pasy. 227 ma ok. 455 m długości przy szerokości ok. 13 m,
+  234 ok. 7 m, a 240 ok. 6 m. Dłuższy bok jest skierowany na WNW–ESE (ok. 170°/350°).
+  Wniosek dla rozgrywki: siewnik 2,5 m robi na 240 tylko 2–3 przejazdy, a nawroty
+  zajmują dużą część czasu pracy. Model czasu pracy musi to uwzględniać.
+  To dobrze oddaje polską szachownicę pól i daje naturalną zachętę do scalania.
+
+### 1.2 Pliki GML z WFS EGiB (`ms_dzialki*.gml`, `ms_budynki*.gml`)
+
+- Źródło: `mapy.geoportal.gov.pl/wss/service/PZGIK/EGIB/WFS/UslugaZbiorcza`, warstwy
+  `ms:dzialki` i `ms:budynki`, GML 3.2.
+- **Kolejność osi w `posList`: `N E`** (odwrotnie niż w GeoJSON). Importer musi to zamieniać.
+- Zapytanie objęło prostokąt ok. 10 × 13 km. Pobrano 14 627 rekordów działek
+  (14 419 unikalnych, **208 duplikatów** między stronami) i 5 648 budynków.
+- ⚠️ **Brak obrębu Dworzyska (060604_5.0002) wśród działek.** Potwierdzone własnym zapytaniem:
+  usługa zbiorcza w ogóle nie wydaje działek tego obrębu (prostokąt wokół siedliska zwraca tylko
+  Latyczów). **Źródłem działek Dworzysk będzie ULDK** (GetRegionById → granica obrębu 352,7 ha;
+  GetParcelById / GetParcelByXY → działki). Sąsiednie obręby z plików GML.
+  Pierwotnie: Są obręby sąsiednie,
+  m.in. Latyczów (060605_2.0009, gm. Krasnystaw), Topola, Orłów, Surhów.
+  Najbliższa działka leży 171 m od budynku startowego. Duplikaty przy stronicowaniu
+  wskazują, że serwer nie stronicuje stabilnie i **część rekordów została pominięta**.
+  Danych trzeba więc pobrać ponownie, zawężając zapytanie do obrębu.
+- ✅ Budynki Dworzysk **są** (35 obiektów). Budynek startowy w EGiB to
+  `060604_5.0002.2_BUD`: 121 m², środek 3 m od podanego punktu. Użyjemy jego obrysu.
+- ⚠️ Atrybuty `POLE_EWIDENCYJNE`, `KLASOUZYTKI_EGIB` i `GRUPA_REJESTROWA` są **puste**
+  (0/1000 w próbce). Usługa zbiorcza nie podaje ani klasy gleby, ani użytku.
+  Te dane trzeba wziąć z innego źródła (BDOT10k) albo oznaczyć jako szacunkowe.
+- Latyczów należy do gminy Krasnystaw (060605_2), a nie do Izbicy. Nie przeszkadza
+  to w niczym, bo regiony definiujemy per obręb, a nie per gmina.
+
+### 1.3 Prototyp `PolskaFarma.html` (v2.1, ok. 2,3 tys. linii JS + 2 zdjęcia lotnicze w base64)
+
+**Mechaniki do przeniesienia:**
+
+- kreator gry (nick, tryb normalny 15 000 zł / tryb boga 5 mln zł, ciągnik startowy
+  Ursus C-330 lub Władimirec T-25, zestaw startowy: pług 2-skibowy, brona 2,8 m,
+  siewnik 2,5 m, rozsiewacz, opryskiwacz 600 l, przyczepa 4 t, Bizon Super Z056);
+- podczepianie maszyn i kontrola wymaganej mocy KM;
+- wysyłanie zestawu na pole: dojazd, praca, powrót; płatne przyspieszenie (70 zł/min);
+- łańcuch łąkowy: koszenie → przetrząsanie → zgrabianie → kostki lub bele →
+  zbiór (bele tylko z TUR-em) → owijanie;
+- sklep z dostawą (5 min), magazyn, skup, naprawy, krowy i kury, motywy kolorystyczne,
+  odsetki, eksport/import JSON, zapis do pliku (File System Access API).
+- Katalog ok. 150 pozycji z prawdziwymi markami (Ursus, Zetor, Bizon, Sipma, Unia,
+  Pronar, Metal-Fach…). Jest dobrym punktem wyjścia do `data/machines.json`.
+
+**Błędy i problemy (wszystkie do naprawy w nowej wersji):**
+
+| #   | Problem                                                                                                                                             | Gdzie                                             |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| 1   | Siew przez maszynę zawsze ustawia pszenicę; wybór uprawy działa tylko w „szybkiej” ścieżce bez maszyny                                              | `finishMissionById`                               |
+| 2   | Dwie równoległe ścieżki prac: `work()` (natychmiast, bez maszyny, nawóz płacony gotówką) i `startMission()` (maszyna, nawóz z magazynu)             | `work`, `startMission`                            |
+| 3   | Siew nie zużywa nasion; nawożenie zużywa stałe 0,2 t niezależnie od areału; oprysk stałe 0,15                                                       | jw.                                               |
+| 4   | Plon stały 3,2 t/ha × mnożnik gleby, bez wpływu zabiegów, pogody i uprawy                                                                           | jw.                                               |
+| 5   | Trzy niespójne tabele cen (np. jęczmień 780 albo 720), ceny stałe                                                                                   | `sellPrices`, `offerHarvestDestination`, `market` |
+| 6   | Niespójne klucze towarów: `grain`/`wheat`, `rape`/`canola`, zdublowane `barley` w `initial`                                                         | `initial`, `cropKey`, `applyGodMode`              |
+| 7   | Zdublowane maszyny o tej samej nazwie i innych cenach (Krone Comprima V 150, McHale V660, Kuhn FC 313); scalanie po nazwie gubi jedną z nich        | katalog, `mergeMachinesFromInitial`               |
+| 8   | Maszyny wskazywane indeksem tablicy (`tractorIdx`): zmiana katalogu psuje zapisy                                                                    | całość                                            |
+| 9   | Parametry maszyn (szerokość, KM, klasa wieku, zbiornik) zgadywane regexem po nazwie                                                                 | `enrichMachine`                                   |
+| 10  | Misje i zamówienia (`activeMissions`, `window.pendingOrders`) **poza zapisem**: po odświeżeniu znikają, a pieniądze za zamówioną maszynę przepadają | `placeShopOrder`                                  |
+| 11  | Dwa niezależne zegary: czas rzeczywisty (`Date.now`) dla prac i dostaw oraz ręczne przewijanie dni dla wzrostu                                      | `tickMissions`, `tickOneDay`                      |
+| 12  | Wzrost niezależny od pory roku (pszenica dojrzewa w 5–6 dni, także w styczniu); miesiące mają po 30 dni                                             | `tickOneDay`                                      |
+| 13  | Odsetki „% dziennie” składane codziennie (przy 1% to ok. ×37 rocznie)                                                                               | `setInterestRate`                                 |
+| 14  | „Pomiń nawożenie” **zwiększa** postęp wzrostu, czyli pominięcie jest nagradzane                                                                     | `skipFieldStage`                                  |
+| 15  | Owijanie bel bierze bele z magazynu, ale wysyła maszynę na pole; „zbiór bel” sprawdza TUR gdziekolwiek w garażu                                     | `finishMissionById`                               |
+| 16  | `Math.random` wszędzie: symulacja niedeterministyczna, nietestowalna                                                                                | całość                                            |
+| 17  | Działki na mapie to prostokąty w % na zdjęciu lotniczym; `buyField()` tworzy pole „z powietrza”                                                     | `mapPage`, `buyField`                             |
+| 18  | Pełny re-render `innerHTML` i globalne `onclick`; logika przemieszana z UI                                                                          | całość                                            |
+
+Wbudowanych zdjęć lotniczych (`MAP_DWORZYSKA`, `MAP_LATYCZOW`) **nie przenoszę**:
+nie znam ich licencji ani źródła, a nowa mapa ma być stylizowana i generowana z danych wektorowych.
+
+---
+
+## 2. Architektura
+
+### 2.1 Zasady
+
+1. `src/core` to czysta symulacja: zero DOM, zero `Date.now`, zero `Math.random`.
+   Wejście to komendy, wyjście to zdarzenia i nowy stan. Działa w Node, więc testy idą w Vitest bez przeglądarki.
+2. **Jeden zegar**: `tick = 10 min gry`. Wszystko, co trwa (prace, dojazdy, dostawy,
+   budowy, wzrost), liczy się w tickach gry. Płatne przyspieszenie i przewijanie dni to
+   po prostu wiele ticków naraz.
+3. Stan gry to jeden obiekt JSON (`GameState`) z `schemaVersion`. Kolejka zadań, zamówienia,
+   ziarno RNG i historia cen są **w stanie**.
+4. Renderer (Pixi), UI (Preact) i dźwięk tylko **słuchają zdarzeń** i czytają stan.
+   Wysyłają wyłącznie komendy.
+5. Balans i katalogi są w `/data/*.json`, walidowane schematem (zod) przy starcie i w testach.
+
+### 2.2 Przepływ
+
+```
+UI / skróty / mysz ──► Command ──► core.dispatch(state, cmd)
+                                      │ walidacja (CommandResult: ok | błąd po polsku)
+                                      ▼
+                         mutacja stanu + DomainEvent[] ──► EventBus
+                                                             ├─► Renderer (Pixi): animacje, tekstury pól
+                                                             ├─► UI (Preact): panele, toasty, liczniki
+                                                             ├─► Audio (Web Audio)
+                                                             └─► AutoSave (debounce)
+GameLoop (requestAnimationFrame) ──► core.advance(state, ticks) ──► zdarzenia jw.
+```
+
+`GameLoop` zamienia czas rzeczywisty na ticki według prędkości (pauza / ×1 / ×3 / ×10).
+Renderer interpoluje pozycje maszyn między tickami, żeby ruch był płynny.
+
+### 2.3 Struktura katalogów
+
+```
+/
+├─ data/                       # katalogi i balans (JSON, edytowalne bez kodu)
+│  ├─ crops.json  machines.json  buildings.json  animals.json
+│  ├─ jobs.json  market.json  weather.json  events.json  balance.json
+│  └─ names/real.json  names/fictional.json   # nakładki nazw marek i modeli
+├─ public/
+│  └─ worlds/dworzyska.json    # wynik importu geo (lub wersja tymczasowa)
+├─ src/
+│  ├─ core/                    # SYMULACJA (bez DOM)
+│  │  ├─ state/                # GameState, typy encji, newGame()
+│  │  ├─ time/                 # zegar, kalendarz, pory roku
+│  │  ├─ rng/                  # PRNG z ziarnem (mulberry32/sfc32), stan w GameState
+│  │  ├─ commands/             # BuyParcelCommand, DispatchJobCommand, SellCommand…
+│  │  ├─ events/               # typy DomainEvent + EventBus
+│  │  ├─ systems/              # crops, jobs, market, land, weather, finance, shop…
+│  │  ├─ content/              # typy katalogów + walidacja (zod)
+│  │  ├─ migrations/           # v0_prototype_to_v1.ts, v1_to_v2.ts…
+│  │  └─ index.ts              # dispatch(), advance()
+│  ├─ data-access/             # interfejsy + implementacje repozytoriów
+│  │  ├─ SaveRepository.ts  LocalStorageSaveRepository.ts  FileSaveRepository.ts
+│  │  ├─ WorldRepository.ts  ContentRepository.ts
+│  │  └─ factory.ts            # JEDYNE miejsce wyboru implementacji
+│  ├─ render/                  # PixiJS: mapa, warstwy, maszyny, pogoda, cząsteczki
+│  │  ├─ atlas/                # proceduralne generowanie tekstur i ikon → atlas
+│  │  └─ …
+│  ├─ ui/                      # Preact: HUD, panele, modale, karta działki, wykresy
+│  ├─ audio/                   # Web Audio: proceduralne SFX, mapowanie zdarzeń na dźwięki
+│  ├─ app/                     # GameLoop, bootstrap, skróty klawiszowe
+│  └─ main.ts
+├─ electron/                   # main.ts, preload.ts (IPC zapisu do %APPDATA%)
+├─ tools/import-geo/           # Node + TS: GML/GPKG/SHP/GeoJSON → worlds/*.json
+├─ geodata/                    # surowe dane (git-ignored), wejście trybu offline
+├─ tests/                      # Vitest: core + importer (na małych fixturach)
+├─ build/icon.png|ico          # ikona generowana skryptem
+├─ .github/workflows/release-win.yml
+└─ README.md  docs/PLAN.md
+```
+
+### 2.4 Biblioteki
+
+| Cel              | Wybór                                                                          | Dlaczego                                                         |
+| ---------------- | ------------------------------------------------------------------------------ | ---------------------------------------------------------------- |
+| Build            | Vite 6, TypeScript strict                                                      | wymagane                                                         |
+| Render           | PixiJS v8                                                                      | WebGL/WebGPU, batching, `Graphics` + `RenderTexture`, cząsteczki |
+| UI               | **Preact** + `@preact/signals`                                                 | lekki, komponenty, sygnały pasują do stanu reaktywnego           |
+| Walidacja danych | zod                                                                            | schematy katalogów i zapisów, czytelne błędy                     |
+| Kompresja zapisu | lz-string                                                                      | wymagane                                                         |
+| Wykresy          | własny lekki SVG (ceny, finanse)                                               | bez ciężkich zależności                                          |
+| Geo (importer)   | proj4, fast-xml-parser (strumieniowo dla dużych GML), shapefile, sql.js (GPKG) | wszystkie działają w Node bez GDAL                               |
+| Testy, jakość    | Vitest, ESLint (typescript-eslint), Prettier                                   | wymagane                                                         |
+| Desktop          | Electron + electron-builder (NSIS + portable)                                  | wymagane                                                         |
+
+---
+
+## 3. Model danych (szkic typów)
+
+```ts
+// ── czas ──
+export type Tick = number; // 1 tick = 10 min gry
+export const TICKS_PER_DAY = 144; // kalendarz rzeczywisty: 365 dni, prawdziwe długości miesięcy
+export const REAL_MS_PER_TICK_X1 = 600_000 / TICKS_PER_DAY; // ≈ 4,17 s przy ×1
+export interface GameDate {
+  year: number;
+  month: number;
+  day: number;
+  minute: number;
+}
+
+// ── stan gry ──
+export interface GameState {
+  schemaVersion: number; // np. 1
+  meta: {
+    id: string;
+    farmName: string;
+    mode: 'normal' | 'god' | 'sandbox';
+    difficulty: 'easy' | 'normal' | 'hard';
+    createdAt: string;
+    contentVersion: string;
+  };
+  clock: { tick: Tick; speed: 0 | 1 | 3 | 10 | 30 | 100 }; // ×1: doba gry = 10 min realnych
+  rng: { seed: number; state: [number, number, number, number] };
+  worldId: string; // 'dworzyska'
+  finance: { cash: number; ledger: LedgerEntry[]; loans: Loan[] };
+  parcels: Record<ParcelId, ParcelState>; // tylko dynamiczna część; geometria w World
+  machines: Record<MachineId, MachineInstance>;
+  hitches: Record<MachineId, MachineId>; // ciągnik → podczepiona maszyna
+  inventory: Record<CommodityId, number>; // t, kg, l, szt. (jednostka w katalogu)
+  storage: StorageCapacity;
+  jobs: Job[]; // kolejka: prace, dojazdy, dostawy, budowy
+  orders: ShopOrder[];
+  market: { prices: Record<CommodityId, PricePoint[]>; landIndex: number };
+  landMarket: { listings: LandListing[] };
+  weather: { today: WeatherState; forecast: WeatherState[] };
+  buildings: BuildingInstance[];
+  animals: AnimalGroup[]; // etap 2
+  log: LogEntry[]; // historia zdarzeń (ograniczona)
+  tutorial: { step: string; done: boolean };
+  settings: { theme: 'yellow' | 'green' | 'red' | 'blue'; nameSet: 'real' | 'fictional' };
+}
+
+export type ParcelId = string; // '060604_5.0002.227'
+export interface ParcelState {
+  owner: 'player' | { npc: string } | 'state';
+  lease?: { tenant: 'player'; pricePerYear: number; untilTick: Tick };
+  landUse: 'arable' | 'meadow' | 'forest' | 'built' | 'water' | 'other';
+  soil: { klass: SoilClass; source: 'egib' | 'bdot' | 'estimated'; ph: number; nutrients: number };
+  crop: CropStage | null; // uprawa + faza
+  fieldOps: FieldOpRecord[]; // zabiegi w bieżącym sezonie (do plonu)
+  surface: SurfaceState; // bruzdy / uprawione / zasiane / pokos / wały / bele
+  progressMask?: string; // RLE pasów wykonanych (do tekstury i wznawiania)
+}
+export type SoilClass = 'I' | 'II' | 'IIIa' | 'IIIb' | 'IVa' | 'IVb' | 'V' | 'VI';
+export interface CropStage {
+  cropId: CropId;
+  sownTick: Tick;
+  stage: number;
+  health: number;
+  yieldPotential: number;
+} // t/ha, modyfikowany przez zdarzenia
+
+// ── zadania (prace, dojazdy, dostawy, budowy) ──
+export interface Job {
+  id: string;
+  kind: 'fieldwork' | 'delivery' | 'construction' | 'transport';
+  createdTick: Tick;
+  startTick: Tick;
+  endTick: Tick;
+  phases: JobPhase[]; // np. dojazd → praca (pasy) → powrót
+  data: FieldworkJob | DeliveryJob | ConstructionJob;
+  status: 'queued' | 'running' | 'done' | 'cancelled';
+}
+export interface JobPhase {
+  type: 'travel' | 'work' | 'unload' | 'return';
+  startTick: Tick;
+  endTick: Tick;
+  path?: RouteRef;
+}
+export interface FieldworkJob {
+  parcelIds: ParcelId[];
+  operation: OperationId;
+  tractorId: MachineId;
+  implementId?: MachineId;
+  cropId?: CropId;
+  inputs: { commodity: CommodityId; amount: number }[]; // zarezerwowane przy starcie
+  passes: number;
+  laneOrder: number[];
+}
+
+// ── katalogi (data/*.json) ──
+export interface MachineDef {
+  id: string; // 'ursus-c330' — stały, niezależny od nazwy
+  nameKey: string; // klucz w names/*.json → marka + model
+  category:
+    | 'tractor'
+    | 'plough'
+    | 'disc'
+    | 'cultivator'
+    | 'seeder'
+    | 'spreader'
+    | 'sprayer'
+    | 'combine'
+    | 'mower'
+    | 'tedder'
+    | 'rake'
+    | 'baler'
+    | 'wrapper'
+    | 'trailer'
+    | 'loader'
+    | 'other';
+  tier: 'pl-classic' | 'eastern' | 'western-old' | 'western-new';
+  powerHp?: number;
+  requiredHp?: number;
+  workWidthM?: number;
+  workSpeedKmh?: number;
+  roadSpeedKmh?: number;
+  capacity?: { amount: number; unit: 't' | 'kg' | 'l' | 'bales' };
+  ageClass: 'old' | 'mid' | 'new';
+  fuelLph?: number;
+  price: number;
+  operations: OperationId[]; // jakie prace umie (np. 'plough', 'sow')
+  needsLoader?: boolean;
+  producesBale?: 'square' | 'round';
+  unlock?: { year?: number; level?: number };
+  icon: string; // id sprite'a w atlasie
+}
+export interface MachineInstance {
+  defId: string;
+  id: MachineId;
+  condition: number;
+  hours: number;
+  boughtTick: Tick;
+  location: 'garage' | { parcelId: ParcelId } | 'enroute';
+}
+
+export interface CropDef {
+  id: CropId;
+  name: string;
+  commodity: CommodityId;
+  sowWindow: [MonthDay, MonthDay];
+  harvestWindow: [MonthDay, MonthDay];
+  stages: { name: string; gdd: number }[]; // stopniodni, a nie stałe dni
+  baseYieldTph: number;
+  seedKgPerHa: number;
+  fertKgPerHa: number;
+  sprayLPerHa: number;
+  soilFactor: Record<SoilClass, number>;
+  winter: boolean;
+}
+```
+
+---
+
+## 4. Pipeline danych mapy (`tools/import-geo`)
+
+```
+npm run geo:import -- --obreb 060604_5.0002 --buffer 300 [--online|--offline ./geodata]
+```
+
+1. **Pobranie (tryb online):**
+   - granica obrębu: WFS EGiB (`ms:obreby`, jeśli serwis ją wystawia) albo otoczka wypukła działek obrębu z buforem;
+   - działki: WFS EGiB zapytaniem po **ID obrębu** (filtr `ID_DZIALKI LIKE '060604_5.0002.%'`)
+     plus osobne zapytanie o bufor 300 m po bbox, dzielony na kafle ok. 500 m.
+     Stronicowanie z deduplikacją po `ID_DZIALKI` i kontrolą liczebności (lekcja z obecnych plików);
+   - uzupełnianie pojedynczych braków: ULDK `GetParcelById`;
+   - BDOT10k (paczka powiatowa .gpkg albo WFS): drogi (SKDR/SKJZ), cieki i rowy (SWRS/SWKN/SWRM),
+     wody (PTWP), lasy (PTLZ), uprawy i łąki (PTTR), zabudowa (PTZB), budynki (BUBD).
+2. **Tryb offline:** to samo z plików w `/geodata`, rozpoznawanych po rozszerzeniu i nazwie warstwy.
+   Obecne `ms_*.gml` od razu trafiają do testów importera jako fixtury.
+3. **Przeliczenie współrzędnych:** zamiana osi GML (`N E` → `E N`), potem lokalne metry względem
+   środka obrębu: `x = E − E0`, `y = −(N − N0)` (oś Y ekranu w dół). WGS84 (proj4) tylko do wyświetlania.
+4. **Geometria:** powierzchnia liczona **przed** uproszczeniem; Douglas–Peucker z tolerancją
+   0,2 m (pasy mają 6 m szerokości, więc większa tolerancja zniekształci kształt);
+   kierunek dłuższego boku z minimalnego prostokąta otaczającego; sąsiedztwo działek
+   (wspólne krawędzie) potrzebne do scalania.
+5. **Graf dróg:** węzły na skrzyżowaniach i końcach linii BDOT10k, krawędzie z długością i klasą.
+   Każda działka dostaje „wjazd”: najbliższy punkt grafu od krótszego boku.
+   Gdy działka nie ma drogi w pobliżu (częste przy pasach), dojazd po miedzy:
+   odcinek prosty, jawnie oznaczony `access: 'balk'`.
+6. **Atrybuty działki:** `id`, `numer`, poligon, `areaHa`, `landUse` (z przecięcia z PTTR/PTLZ/PTZB/PTWP),
+   `soil` (patrz pytanie 4), `longAxisDeg`, `neighbors[]`, `access`.
+7. **Wynik:** `public/worlds/dworzyska.json` (geometria zaokrąglona do 0,1 m), plus `meta` ze
+   źródłami, datą pobrania i wersją importera. **Bez danych osobowych** (usługa ich nie podaje, a importer
+   i tak przepuszcza tylko listę dozwolonych pól).
+8. **Fallback:** dopóki nie ma pełnych danych Dworzysk, generator tworzy z `start_dworzyska.geojson`
+   sąsiednie pasy w tym samym kierunku i o podobnej szerokości (6–25 m), z flagą
+   `synthetic: true`. Na mapie są kreskowane, a karta działki ma dopisek „tymczasowa”.
+   Budynek startowy bierzemy już teraz z prawdziwego obrysu `060604_5.0002.2_BUD`.
+
+Stopka w grze: „Dane: GUGiK (geoportal.gov.pl), BDOT10k, EGiB”.
+
+---
+
+## 5. Grafika, animacje, dźwięk
+
+- **Styl:** stylizowany wektor z proceduralnymi teksturami (nie pixel-art). Prawdziwe kształty
+  działek przy płynnym zoomie wyglądają w wektorze czyściej. Ikony maszyn, budynków, upraw
+  i zwierząt rysuję w kodzie (canvas 2D lub SVG) i składam w atlas przy starcie,
+  z cache'em w IndexedDB.
+- **Paleta:** jedna, z wariantami pór roku: wiosna (świeża zieleń), lato (złoto zbóż),
+  jesień (brąz roli), zima (biel). Kolory warstw informacyjnych są niezależne od motywu UI.
+- **Pole:** poligon wypełniony teksturą stanu (ściernisko, bruzdy, uprawione, zasiane, wschody,
+  fazy 1–5, dojrzałe, pokos, wały, bele), nakładaną maską pasów wzdłuż dłuższego boku.
+  Za maszyną pas zmienia teksturę na bieżąco (`progressMask`).
+- **Maszyny:** sprite'y z kilku klatek (koła, dym z rury). Jadą po grafie dróg, a na polu
+  wahadłowo pasami. Kombajn rozładowuje się na przyczepę; prasa „wypluwa” bele;
+  owijarka obraca belę (tween).
+- **Budowa:** plac → rusztowanie → budynek (3 sprite'y + cząsteczki pyłu).
+- **Dzień i noc:** filtr koloru całej sceny według godziny gry; nocą zapalają się okna budynków (sprite'y emisyjne).
+- **Pogoda:** cząsteczki (deszcz, śnieg), nakładka mgły, błyski burzy, wiatr przechylający cząsteczki i trawę.
+- **UI:** monety lecące do licznika, pływające teksty (+1 240 zł), tween liczników, panele
+  i modale z animacją CSS, toasty, tooltipy, podświetlenie pod kursorem.
+- **Wydajność:** statyczne warstwy (granice, drogi, las) wypiekane do `RenderTexture` w kaflach
+  512 m; culling kafli poza widokiem; poziomy szczegółowości (LOD): z daleka pole to jednolity
+  kolor, z bliska tekstura i pasy; maszyny batchowane z jednego atlasu.
+- **Dźwięk:** Web Audio z proceduralnymi efektami (silnik, kliknięcia, monety, deszcz, burza)
+  i mapą `zdarzenie → dźwięk`. Każdy efekt można podmienić na plik w `public/audio/`.
+
+---
+
+## 6. Modele symulacji (kluczowe wzory; dokładne liczby w `data/`)
+
+- **Czas pracy:** `ha/h = szerokość[m] × prędkość[km/h] × sprawność / 10`. Do tego nawroty:
+  `liczba_pasów × czas_nawrotu`, gdzie `liczba_pasów = ceil(szerokość_działki / szerokość_robocza)`.
+  Przy wąskich pasach nawroty mają duży udział, co w naturalny sposób nagradza scalanie.
+  Dojazd: `odległość_po_grafie / prędkość_drogowa` ciągnika, ograniczona maszyną (np. kombajn Bizon).
+- **Wymagana moc:** `requiredHp` maszyny ≤ `powerHp` ciągnika. Zapas mocy daje premię do prędkości roboczej (do +15%).
+- **Wzrost:** stopniodni (GDD) z temperatury dnia (pogoda wg miesiąca). Uprawy ozime
+  przechodzą spoczynek zimowy. Siew poza oknem daje karę do potencjału plonu.
+- **Plon:** `bazowy[t/ha] × gleba[klasa] × zabiegi(nawożenie, oprysk, terminowość) × pogoda_sezonu ×
+zdrowie × N(1; 0,05)` z RNG z ziarnem. Brak nawożenia lub oprysku obniża plon, a nigdy go nie podnosi.
+- **Ceny skupu:** dla każdego towaru błądzenie losowe powracające do średniej + składnik sezonowy
+  (spadek w żniwa) + losowe szoki. Historia dzienna z 2 lat do wykresu.
+- **Ceny ziemi:** `bazowa[zł/ha] × klasa_gleby × współczynnik_powierzchni × dojazd × indeks_rynku`.
+  Działki sąsiadujące z polami gracza są częściej wystawiane (zachęta do scalania).
+- **Materiały:** siew zużywa nasiona (kg/ha), nawożenie nawóz (kg/ha), oprysk środek (l/ha).
+  Bez materiału w magazynie komenda się nie wykona, a komunikat powie, czego i ile brakuje.
+
+---
+
+## 7. Kamienie milowe
+
+Każdy kończy się tak: `npm run dev` działa, `npm test` i `npm run lint` przechodzą, a ja
+piszę krótkie podsumowanie (co zrobione, co zostało, jak przetestować).
+
+### M1 — Pionowy przekrój (zaakceptowany zakres pierwszego kamienia)
+
+M1 = skrócone M0 + M1 + M2 + M3 poniżej: szkielet, minimalny rdzeń, mapa Dworzysk (działki z ULDK +
+budynki EGiB + drogi BDOT10k), jeden ciągnik z zestawem, cykl orka → siew → zbiór → skup, zapis,
+testy rdzenia, wirtualny host Apache `local.farmsimulator.pl`. Kolejne kamienie rozwijają wszerz
+(numeracja poniżej przesunie się po zamknięciu M1).
+
+### M0 — Szkielet projektu
+
+- **Zakres:** Vite + TS strict + Pixi + Preact + Vitest + ESLint + Prettier; pusta scena Pixi
+  z HUD-em; motywy kolorystyczne; `git init`; README (szkic).
+- **Akceptacja:** `npm run dev` pokazuje ciemny ekran z siatką i paskiem górnym; test-przykład przechodzi; lint czysty.
+
+### M1 — Rdzeń symulacji (bez grafiki)
+
+- **Zakres:** zegar i kalendarz, pory roku, RNG z ziarnem, `GameState` + `newGame()`, komendy i zdarzenia,
+  kolejka zadań, katalogi `crops/machines/jobs/market/balance.json` (pierwszy rzut, z naprawionymi
+  duplikatami), wzrost, plon, ceny, finanse, `LocalStorageSaveRepository` (lz-string, sloty, autozapis,
+  eksport/import), migracja `v0_prototype → v1`.
+- **Akceptacja:** testy: wzrost wg pory roku, plon zależny od gleby i zabiegów, determinizm
+  (to samo ziarno daje ten sam wynik), kolejka zadań przetrwa serializację, import zapisu z prototypu.
+- **Do zobaczenia:** panel debug w przeglądarce (stan JSON, przyciski komend, przewijanie dni).
+
+### M2 — Mapa Dworzysk
+
+- **Zakres:** `tools/import-geo` (offline: GML z `startFiles/`, GeoJSON startowy; online, jeśli
+  się zgodzisz); `public/worlds/dworzyska.json` (prawdziwe dane albo fallback z oznaczeniem);
+  renderer: działki, drogi, budynki, las, woda, zoom i przesuwanie, minimapa, warstwy
+  (własność / gleba / uprawy / stan prac / ceny ziemi), podświetlenie, karta działki.
+- **Akceptacja:** kamera startuje na siedlisku; widać 227/234/240 z poprawnymi powierzchniami;
+  60 FPS przy całym obrębie (pomiar w devtools); testy importera (zamiana osi, powierzchnia,
+  kierunek, deduplikacja).
+
+### M3 — Pierwsza grywalna pętla
+
+- **Zakres:** kreator nowej gry (nick, tryb, C-330 lub drugi ciągnik + sprzęt startowy); garaż
+  w budynku startowym; podczepianie; wysyłanie zestawu (komenda → zadanie); animacja dojazdu
+  i pracy pasami ze zmianą tekstury; orka → (talerzowanie / kultywator) → siew z wyborem uprawy
+  i zużyciem nasion → nawożenie → oprysk → zbiór (silos albo sprzedaż); magazyn; skup;
+  prędkości i przewijanie dni.
+- **Akceptacja:** pełny sezon pszenicy na działce 227 od zera do sprzedaży, bez konsoli;
+  odświeżenie strony w trakcie pracy wznawia pracę w tym samym miejscu.
+
+### M4 — Ekonomia Etapu 1
+
+- **Zakres:** rynek ziemi (kupno, sprzedaż, dzierżawa, oferty sąsiadów); wszystkie uprawy
+  (pszenica, jęczmień, żyto, rzepak, kukurydza, buraki, ziemniaki, trawa); łańcuch łąkowy
+  z TUR-em i owijaniem; sklep z dostawą (zadania w kolejce) i płatnym przyspieszeniem; naprawy
+  i stan techniczny; pulpit; finanse z wykresami; wykres cen; tryb boga.
+- **Akceptacja:** testy zakupu ziemi i cen; rok gry rozegrany na ×10 bez błędów; zapis i odczyt w każdej chwili.
+
+### M5 — Oprawa i wygoda
+
+- **Zakres:** dzień i noc, pory roku (śnieg), pogoda cząsteczkowa, efekty UI (monety, pływające
+  teksty, tweeny), dźwięk, samouczek (budynek → pole 227), menu kontekstowe (PPM), zaznaczanie wielu
+  działek, przeciąganie zestawu na pole, skróty klawiszowe, ustawienia grafiki i dźwięku, poziomy trudności.
+- **Akceptacja:** samouczek przeprowadza nowego gracza przez pierwszy zasiew; brak spadków poniżej 60 FPS.
+
+### M6 — Windows (.exe)
+
+- **Zakres:** Electron (main, preload, IPC), `FileSaveRepository` (`%APPDATA%/PolskaFarma`),
+  wygenerowana ikona, electron-builder (NSIS + portable), `npm run dist:win`, workflow
+  GitHub Actions (`windows-latest`, wyzwalany tagiem `v*`), semver.
+- **Akceptacja:** instalator i wersja portable uruchamiają grę; zapisy lądują w `%APPDATA%`;
+  workflow publikuje artefakty po tagu.
+
+### M7+ — Etapy 2–4 (szczegółowy plan po M6)
+
+Etap 2: siedlisko z siatką budowy, zwierzęta, pracownicy, paliwo i awarie, rynek używanych
+maszyn, prognoza pogody. Etap 3: komasacja, NPC i przetargi, dopłaty, kredyty, płodozmian i pH,
+przetwórstwo, drzewko rozwoju, nowe obręby (Latyczów ma już dane w `startFiles`). Etap 4:
+`ApiSaveRepository`, konta, wspólny rynek. Architektura (komendy walidowane w core, repozytoria
+za interfejsami) jest od M1 przygotowana pod przeniesienie walidacji na serwer.
+
+---
+
+## 8. Ryzyka i ograniczanie
+
+| Ryzyko                                                                               | Ograniczenie                                                                                                                              |
+| ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Brak działek Dworzysk w obecnych GML; niestabilne stronicowanie WFS (208 duplikatów) | zapytanie po ID obrębu, kafle po ok. 500 m, deduplikacja i kontrola liczebności; uzupełnienia z ULDK; do tego czasu jawny fallback        |
+| EGiB w usłudze zbiorczej bez klasy gleby i użytku                                    | użytek z BDOT10k; klasa gleby z prawdziwego źródła, jeśli je wskażesz, inaczej szacunkowa z flagą `estimated`                             |
+| Usługi GUGiK niedostępne lub ograniczone                                             | tryb offline z plików; importer i gra działają bez sieci                                                                                  |
+| Bardzo wąskie pasy (6–13 m) słabo widoczne przy oddaleniu                            | LOD: kontur i etykieta z oddali, minimalna grubość linii w pikselach                                                                      |
+| Prawdziwe marki to znaki towarowe                                                    | nazwy tylko w `data/names/*.json`, przełącznik real/fikcyjne; logotypów nie odtwarzam (rysunki są generyczne, tylko kolory w stylu marki) |
+| Ogromny zakres                                                                       | twarde kamienie milowe; najpierw działająca pętla (M3), potem szerokość                                                                   |
+| Determinizm psuty przez czas rzeczywisty                                             | core nie zna `Date.now` ani `Math.random`; test „ziarno → identyczny stan po N dniach”                                                    |
+| Limit localStorage (ok. 5 MB)                                                        | geometria świata nie jest w zapisie (tylko stan dynamiczny); lz-string; ograniczone logi i historia cen                                   |
+| Budowa .exe z WSL/Linux wymaga Wine                                                  | `dist:win` uruchamiany na Windows albo w GitHub Actions; lokalnie z WSL tylko `--dir` do testu                                            |
+| Pixi v8 nie ma renderera Canvas2D (tylko WebGL/WebGPU)                               | wymagany WebGL; czytelny komunikat, gdy go brak                                                                                           |
+
+---
+
+## Decyzje użytkownika (2026-12-17)
+
+1. Pliki wejściowe: `startFiles/`.
+2. **Prawdziwe marki** (nakładka `names/real.json` domyślna; struktura pozwala podmienić nazwy).
+3. Ciągnik startowy: **Ursus C-330** (drugi do wyboru: Władimirec T-25, jak w prototypie).
+4. Kolejność sprzętu: polskie klasyki → blok wschodni → zachód (próg odblokowania: rok/poziom).
+5. Dane geo pobieram sam (ULDK, WFS EGiB, BDOT10k).
+6. Doba gry = 10 min realnych przy ×1; prędkości do **×100**; kalendarz **365 dni**.
+7. Grafika: **wektor**.
+8. M1 jako pionowy przekrój.
+9. Git: `git@github.com:kristopher1/polska-farma.pl.git`, gałąź `main`.
+10. Lokalnie: Apache na WSL, `local.farmsimulator.pl` → `dist/` (konfiguracja w `deploy/apache/`).
+
+## Zmiany planu
+
+- Specyfikacja mówiła o fikcyjnych markach; użytkownik zdecydował: prawdziwe marki.
+- Działki Dworzysk z ULDK zamiast WFS EGiB (usługa zbiorcza ich nie wydaje).

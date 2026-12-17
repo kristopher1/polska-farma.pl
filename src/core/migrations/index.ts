@@ -1,0 +1,31 @@
+import type { Content } from '../content/content';
+import type { GameState } from '../state';
+import { SCHEMA_VERSION } from '../state';
+import type { WorldIndex } from '../world';
+import { migratePrototype, isPrototypeSave } from './v0_prototype_to_v1';
+
+/**
+ * Łańcuch migracji: zapis z dowolnej wersji → bieżąca SCHEMA_VERSION.
+ * Kolejne kroki dopisujemy jako pliki vN_to_vN+1.ts i rejestrujemy w STEPS.
+ */
+type Step = (s: Record<string, unknown>) => Record<string, unknown>;
+const STEPS: Record<number, Step> = {
+  // 1: v1_to_v2,
+};
+
+export function migrate(raw: unknown, content: Content, world: WorldIndex): GameState {
+  if (!raw || typeof raw !== 'object') throw new Error('Nieprawidłowy plik zapisu.');
+  let s = raw as Record<string, unknown>;
+  if (isPrototypeSave(s)) return migratePrototype(s, content, world);
+  let v = Number(s.schemaVersion);
+  if (!Number.isInteger(v) || v < 1) throw new Error('Nieznana wersja zapisu.');
+  if (v > SCHEMA_VERSION) throw new Error('Zapis pochodzi z nowszej wersji gry.');
+  while (v < SCHEMA_VERSION) {
+    const step = STEPS[v];
+    if (!step) throw new Error(`Brak migracji z wersji ${v}.`);
+    s = step(s);
+    v++;
+    s.schemaVersion = v;
+  }
+  return s as unknown as GameState;
+}

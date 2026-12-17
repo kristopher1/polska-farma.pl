@@ -1,0 +1,39 @@
+{
+  "name": "polska-farma",
+  "productName": "Polska Farma",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Polska Farma – ekonomiczny symulator gospodarstwa na prawdziwej mapie wsi Dworzyska",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "typecheck": "tsc --noEmit",
+    "geo:import": "tsx tools/import-geo/index.ts"
+  },
+  "dependencies": {
+    "@preact/signals": "^2.12.0",
+    "lz-string": "^1.5.0",
+    "pixi.js": "^8.23.0",
+    "preact": "^11.3.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@preact/preset-vite": "^2.10.6",
+    "@types/node": "^26.6.12",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.76.0",
+    "vite": "^8.4.4",
+    "vitest": "^4.1.12"
+  }
+}

@@ -1,0 +1,167 @@
+{
+  "_opis": "Uprawy. Okna siewu/zbioru: [miesiąc 1-12, dzień]. gdd = suma stopniodni (temp. dobowa ponad baseTempC) do kolejnych faz. Plony w t/ha dla gleby klasy IIIb przy pełnych zabiegach.",
+  "crops": [
+    {
+      "id": "wheat-winter",
+      "name": "Pszenica ozima",
+      "commodity": "wheat",
+      "seed": "seed-wheat",
+      "winter": true,
+      "sowWindow": [
+        [9, 15],
+        [10, 31]
+      ],
+      "baseTempC": 0,
+      "stagesGdd": [150, 700, 1300, 1800, 2150],
+      "baseYieldTph": 6.0,
+      "seedKgPerHa": 220,
+      "fertKgPerHa": 350,
+      "sprayLPerHa": 3,
+      "color": "#d8b44a"
+    },
+    {
+      "id": "wheat-spring",
+      "name": "Pszenica jara",
+      "commodity": "wheat",
+      "seed": "seed-wheat",
+      "winter": false,
+      "sowWindow": [
+        [3, 10],
+        [4, 20]
+      ],
+      "baseTempC": 0,
+      "stagesGdd": [120, 500, 950, 1350, 1650],
+      "baseYieldTph": 4.8,
+      "seedKgPerHa": 230,
+      "fertKgPerHa": 280,
+      "sprayLPerHa": 3,
+      "color": "#e0bf5a"
+    },
+    {
+      "id": "barley-spring",
+      "name": "Jęczmień jary",
+      "commodity": "barley",
+      "seed": "seed-barley",
+      "winter": false,
+      "sowWindow": [
+        [3, 10],
+        [4, 20]
+      ],
+      "baseTempC": 0,
+      "stagesGdd": [110, 450, 850, 1200, 1450],
+      "baseYieldTph": 4.5,
+      "seedKgPerHa": 180,
+      "fertKgPerHa": 250,
+      "sprayLPerHa": 2.5,
+      "color": "#c9b26a"
+    },
+    {
+      "id": "rye-winter",
+      "name": "Żyto ozime",
+      "commodity": "rye",
+      "seed": "seed-rye",
+      "winter": true,
+      "sowWindow": [
+        [9, 10],
+        [10, 25]
+      ],
+      "baseTempC": 0,
+      "stagesGdd": [140, 650, 1200, 1650, 1950],
+      "baseYieldTph": 4.2,
+      "seedKgPerHa": 150,
+      "fertKgPerHa": 250,
+      "sprayLPerHa": 2,
+      "color": "#b8a060"
+    },
+    {
+      "id": "rapeseed-winter",
+      "name": "Rzepak ozimy",
+      "commodity": "rapeseed",
+      "seed": "seed-rapeseed",
+      "winter": true,
+      "sowWindow": [
+        [8, 10],
+        [9, 5]
+      ],
+      "baseTempC": 0,
+      "stagesGdd": [180, 800, 1400, 1900, 2250],
+      "baseYieldTph": 3.4,
+      "seedKgPerHa": 4,
+      "fertKgPerHa": 450,
+      "sprayLPerHa": 4,
+      "color": "#e8d23a"
+    },
+    {
+      "id": "corn",
+      "name": "Kukurydza na ziarno",
+      "commodity": "corn",
+      "seed": "seed-corn",
+      "winter": false,
+      "sowWindow": [
+        [4, 20],
+        [5, 20]
+      ],
+      "baseTempC": 8,
+      "stagesGdd": [100, 450, 900, 1250, 1500],
+      "baseYieldTph": 8.0,
+      "seedKgPerHa": 25,
+      "fertKgPerHa": 450,
+      "sprayLPerHa": 2,
+      "color": "#d9a640"
+    },
+    {
+      "id": "sugar-beet",
+      "name": "Buraki cukrowe",
+      "commodity": "sugar-beet",
+      "seed": "seed-sugar-beet",
+      "winter": false,
+      "sowWindow": [
+        [3, 25],
+        [4, 30]
+      ],
+      "baseTempC": 3,
+      "stagesGdd": [150, 700, 1500, 2200, 2700],
+      "baseYieldTph": 60.0,
+      "seedKgPerHa": 3,
+      "fertKgPerHa": 550,
+      "sprayLPerHa": 5,
+      "color": "#7fa54a"
+    },
+    {
+      "id": "potato",
+      "name": "Ziemniaki",
+      "commodity": "potato",
+      "seed": "seed-potato",
+      "winter": false,
+      "sowWindow": [
+        [4, 10],
+        [5, 15]
+      ],
+      "baseTempC": 5,
+      "stagesGdd": [150, 500, 900, 1250, 1500],
+      "baseYieldTph": 30.0,
+      "seedKgPerHa": 2500,
+      "fertKgPerHa": 500,
+      "sprayLPerHa": 6,
+      "color": "#8a9a4a"
+    },
+    {
+      "id": "grass",
+      "name": "Trawa (łąka)",
+      "commodity": "hay",
+      "seed": "seed-grass",
+      "winter": false,
+      "sowWindow": [
+        [4, 1],
+        [9, 15]
+      ],
+      "baseTempC": 5,
+      "stagesGdd": [100, 250, 400, 550, 650],
+      "baseYieldTph": 3.5,
+      "seedKgPerHa": 35,
+      "fertKgPerHa": 200,
+      "sprayLPerHa": 0,
+      "color": "#6fae55"
+    }
+  ]
+}

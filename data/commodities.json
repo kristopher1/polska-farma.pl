@@ -1,0 +1,167 @@
+{
+  "_opis": "Towary. basePrice w zł za jednostkę (t, kg, l). Zmienność dzienna (sigma) i spadek ceny w żniwa (harvestDip) sterują rynkiem.",
+  "commodities": [
+    {
+      "id": "wheat",
+      "name": "Pszenica",
+      "unit": "t",
+      "basePrice": 860,
+      "sigma": 0.012,
+      "harvestDip": 0.1,
+      "sellable": true
+    },
+    {
+      "id": "barley",
+      "name": "Jęczmień",
+      "unit": "t",
+      "basePrice": 760,
+      "sigma": 0.012,
+      "harvestDip": 0.1,
+      "sellable": true
+    },
+    {
+      "id": "rye",
+      "name": "Żyto",
+      "unit": "t",
+      "basePrice": 640,
+      "sigma": 0.013,
+      "harvestDip": 0.1,
+      "sellable": true
+    },
+    {
+      "id": "rapeseed",
+      "name": "Rzepak",
+      "unit": "t",
+      "basePrice": 1900,
+      "sigma": 0.015,
+      "harvestDip": 0.08,
+      "sellable": true
+    },
+    {
+      "id": "corn",
+      "name": "Kukurydza",
+      "unit": "t",
+      "basePrice": 780,
+      "sigma": 0.013,
+      "harvestDip": 0.12,
+      "sellable": true
+    },
+    {
+      "id": "sugar-beet",
+      "name": "Buraki cukrowe",
+      "unit": "t",
+      "basePrice": 190,
+      "sigma": 0.006,
+      "harvestDip": 0.03,
+      "sellable": true
+    },
+    {
+      "id": "potato",
+      "name": "Ziemniaki",
+      "unit": "t",
+      "basePrice": 650,
+      "sigma": 0.02,
+      "harvestDip": 0.2,
+      "sellable": true
+    },
+    {
+      "id": "hay",
+      "name": "Siano",
+      "unit": "t",
+      "basePrice": 420,
+      "sigma": 0.01,
+      "harvestDip": 0.15,
+      "sellable": true
+    },
+    {
+      "id": "seed-wheat",
+      "name": "Nasiona pszenicy",
+      "unit": "kg",
+      "basePrice": 2.4,
+      "sigma": 0,
+      "harvestDip": 0,
+      "sellable": false
+    },
+    {
+      "id": "seed-barley",
+      "name": "Nasiona jęczmienia",
+      "unit": "kg",
+      "basePrice": 2.2,
+      "sigma": 0,
+      "harvestDip": 0,
+      "sellable": false
+    },
+    {
+      "id": "seed-rye",
+      "name": "Nasiona żyta",
+      "unit": "kg",
+      "basePrice": 2.0,
+      "sigma": 0,
+      "harvestDip": 0,
+      "sellable": false
+    },
+    {
+      "id": "seed-rapeseed",
+      "name": "Nasiona rzepaku",
+      "unit": "kg",
+      "basePrice": 95,
+      "sigma": 0,
+      "harvestDip": 0,
+      "sellable": false
+    },
+    {
+      "id": "seed-corn",
+      "name": "Nasiona kukurydzy",
+      "unit": "kg",
+      "basePrice": 38,
+      "sigma": 0,
+      "harvestDip": 0,
+      "sellable": false
+    },
+    {
+      "id": "seed-sugar-beet",
+      "name": "Nasiona buraków",
+      "unit": "kg",
+      "basePrice": 260,
+      "sigma": 0,
+      "harvestDip": 0,
+      "sellable": false
+    },
+    {
+      "id": "seed-potato",
+      "name": "Sadzeniaki",
+      "unit": "kg",
+      "basePrice": 1.6,
+      "sigma": 0,
+      "harvestDip": 0,
+      "sellable": false
+    },
+    {
+      "id": "seed-grass",
+      "name": "Mieszanka traw",
+      "unit": "kg",
+      "basePrice": 14,
+      "sigma": 0,
+      "harvestDip": 0,
+      "sellable": false
+    },
+    {
+      "id": "fertilizer",
+      "name": "Nawóz NPK",
+      "unit": "kg",
+      "basePrice": 2.1,
+      "sigma": 0,
+      "harvestDip": 0,
+      "sellable": false
+    },
+    {
+      "id": "spray",
+      "name": "Środek ochrony roślin",
+      "unit": "l",
+      "basePrice": 48,
+      "sigma": 0,
+      "harvestDip": 0,
+      "sellable": false
+    }
+  ]
+}

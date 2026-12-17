@@ -1,0 +1,22 @@
+{
+  "_opis": "Nakładka nazw: fikcyjne marki (do publicznej dystrybucji).",
+  "names": {
+    "ursus-c330": { "brand": "Ursin", "model": "C-33" },
+    "vladimirec-t25": { "brand": "Włodar", "model": "W-25" },
+    "ursus-c360": { "brand": "Ursin", "model": "C-36" },
+    "ursus-3512": { "brand": "Ursin", "model": "35" },
+    "ursus-912": { "brand": "Ursin", "model": "91" },
+    "zetor-7211": { "brand": "Zator", "model": "72" },
+    "mtz-82": { "brand": "Białorus", "model": "82" },
+    "plough-2": { "brand": "Grudziądzka", "model": "Pług 2-skibowy" },
+    "plough-3": { "brand": "Grudziądzka", "model": "Pług 3-skibowy" },
+    "harrow-28": { "brand": "Grudziądzka", "model": "Brona polowa 2,8 m" },
+    "cultivator-25": { "brand": "Rolmax", "model": "Agregat uprawowy 2,5 m" },
+    "seeder-25": { "brand": "Poznańczyk", "model": "Siewnik zbożowy 2,5 m" },
+    "spreader-600": { "brand": "Grudziądzka", "model": "Rozsiewacz 600 kg" },
+    "sprayer-600": { "brand": "Pilnik", "model": "Opryskiwacz 600 l" },
+    "trailer-4t": { "brand": "Autowóz", "model": "D-4" },
+    "bizon-z056": { "brand": "Żubr", "model": "Super 56" },
+    "bizon-z110": { "brand": "Żubr", "model": "BS 110" }
+  }
+}

@@ -1,0 +1,14 @@
+node_modules/
+dist/
+dist-electron/
+release/
+coverage/
+*.log
+.env*
+# surowe dane geo (duże; odtwarzalne narzędziem tools/import-geo)
+geodata/
+startFiles/*.gml
+*:Zone.Identifier
+.idea/
+# prototyp ze zdjęciami lotniczymi o nieznanej licencji – poza repo do decyzji
+startFiles/PolskaFarma.html

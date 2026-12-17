@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Polska Farma – wkrótce</title>
+<meta name="description" content="Polska Farma – ekonomiczny symulator gospodarstwa na prawdziwej polskiej wsi. Gra w przygotowaniu.">
+<link rel="icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAACAUlEQVR4Xu3dPUoEQRCG4VW8gpE3MDEUTAVTAxMT77FH8B4mJsaCYCoYiYlewI32EG5sL0xR9M87g+9zAHdmPqqqu/fH1UqS9F8dzO3GN6+3vz2v6eTycVb3fNjzZhUzAJgBwI5Gv37U48/vXrpeUvT6o2eEFQAzAJgBwJqviaMe27vH13p/uJr8E61nhBUAMwCYAcCqZ0DZ83v3+K/Pt8lHdnp20fWRljOidiZYATADgBkALH0WNLrnz00548rnkZ0JVgDMAGAGAEvPgNais5fS9/N160tAWQEwA4AZACycAUtb92dnSu3ZVe2+wAqAGQDMAGDhDOgt24Of7o97X9JQVgDMAGAGANt7T3j0uj+7bv/ZfEw+spv1Fn6kf0XvIVsBMAOAGQAM3we0lp0p2X1Ia1YAzABgBgDDZ0C2B3sWpKZsQTADgOEzILtuj86CsjOFZgXADABmADB8BrSWnSn0zLACYAYAMwAYPgOyPdizIDVlC4IZAGxvBpTfcx39OaFa2ZnSWvQ5oJIVADMAmAHADABmADADgBkALDwLWvq+oLfsut99wMzYgmAGADMAmAHADABmALDF/XY0rXbd7z5gZmxBMAOAVc+Akv9DJscKgBkAzABgzWdAhJ4R0fcHsr//X8sKgBkAzABgw2dAJJoRtUb3+IgVADMAmAFIkgTZAezGgn3KqFwIAAAAAElFTkSuQmCC">
+<style>
+:root{
+  --bg:#12100a;--panel:#1c1a12;--panel2:#252218;--line:#3a3520;
+  --text:#f2ebd8;--muted:#a89a78;--accent:#e5bd58;--accent2:#c9a227;
+  --green:#7dce96;--red:#e46d63;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 "Segoe UI",Inter,Arial,sans-serif;overflow-x:hidden}
+a{color:var(--accent)}
+img.px{image-rendering:pixelated}
+
+/* ---------- HERO ---------- */
+.hero{position:relative;height:100vh;min-height:620px;overflow:hidden}
+#scene{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hero-content{position:relative;z-index:2;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 20px 18vh}
+.logo{width:88px;height:88px;margin-bottom:10px;filter:drop-shadow(0 6px 18px #000a);animation:bob 4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-8px)}}
+.badge{display:inline-flex;gap:8px;align-items:center;background:#0009;border:1px solid var(--accent);color:var(--accent);padding:6px 14px;border-radius:30px;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;backdrop-filter:blur(4px)}
+.badge .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);animation:pulse 1.6s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 #e5bd58aa}100%{box-shadow:0 0 0 12px #e5bd5800}}
+h1{font-size:clamp(44px,9vw,104px);line-height:1;margin:18px 0 10px;letter-spacing:-.02em;text-shadow:0 4px 0 #3a2a0a,0 10px 40px #000c}
+h1 span{color:var(--accent)}
+.tagline{font-size:clamp(17px,2.3vw,23px);max-width:720px;margin:0 0 26px;text-shadow:0 2px 12px #000}
+.cta{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.btn{cursor:pointer;border:2px solid var(--accent);background:var(--accent);color:#1a1405;padding:12px 22px;border-radius:10px;font-weight:800;font-size:15px;text-decoration:none;transition:transform .15s,box-shadow .15s,background .15s}
+.btn:hover{transform:translateY(-2px);box-shadow:0 8px 24px #e5bd5855}
+.btn.ghost{background:#0008;color:var(--text);border-color:#ffffff55}
+.btn.ghost:hover{border-color:var(--accent)}
+.time-toggle{position:absolute;z-index:3;right:18px;top:18px;background:#0009;border:1px solid #ffffff33;color:var(--text);border-radius:30px;padding:8px 14px;cursor:pointer;font-size:13px}
+.time-toggle:hover{border-color:var(--accent)}
+.scroll-hint{position:absolute;z-index:3;left:50%;bottom:16px;transform:translateX(-50%);color:#fff9;font-size:12px;animation:bob 2s infinite}
+
+/* ---------- SEKCJE ---------- */
+section.block{max-width:1180px;margin:0 auto;padding:90px 22px}
+.kicker{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:13px}
+h2{font-size:clamp(28px,4vw,42px);margin:6px 0 14px;line-height:1.15}
+.lead{color:var(--muted);max-width:760px;font-size:18px}
+.reveal{opacity:0;transform:translateY(30px);transition:opacity .7s ease,transform .7s ease}
+.reveal.in{opacity:1;transform:none}
+
+.features{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:34px}
+.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:14px;padding:22px;transition:transform .2s,border-color .2s,box-shadow .2s}
+.card:hover{transform:translateY(-5px) rotate(-.3deg);border-color:var(--accent);box-shadow:0 14px 40px #0008}
+.card svg{width:46px;height:46px;margin-bottom:10px}
+.card h3{margin:0 0 6px;font-size:19px}
+.card p{margin:0;color:var(--muted);font-size:15px}
+
+/* mapa */
+.map-wrap{display:grid;grid-template-columns:1.6fr 1fr;gap:22px;margin-top:30px;align-items:stretch}
+.map-box{position:relative;background:#16201a;border:1px solid #34543b;border-radius:14px;overflow:hidden}
+.map-box svg{display:block;width:100%;height:auto}
+.parcel-fake{fill:#2a3a2c;stroke:#4d6a50;stroke-width:.6;transition:fill .2s}
+.parcel-fake:hover{fill:#34503a}
+.parcel{stroke:#fff;stroke-width:1.2;cursor:pointer;transition:filter .2s;animation:glow 3s ease-in-out infinite}
+.parcel:hover,.parcel.active{filter:brightness(1.3) drop-shadow(0 0 4px #fff)}
+@keyframes glow{50%{filter:brightness(1.15)}}
+.map-legend{position:absolute;left:12px;bottom:10px;font-size:11px;color:#cfe3d3;background:#0b120dcc;padding:5px 9px;border-radius:6px}
+.tip{position:absolute;pointer-events:none;background:#0e1812f0;border:1px solid var(--accent);border-radius:8px;padding:8px 11px;font-size:13px;opacity:0;transition:opacity .15s;white-space:nowrap;z-index:5}
+.info{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px}
+.info h3{margin:0 0 10px}
+.info dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0 0 14px;font-size:15px}
+.info dt{color:var(--muted)}
+.info dd{margin:0;font-weight:600}
+.plist{list-style:none;padding:0;margin:0}
+.plist li{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;cursor:pointer;transition:background .15s}
+.plist li:hover,.plist li.active{background:var(--panel2)}
+.sw{width:14px;height:14px;border-radius:3px;flex:none}
+.plist b{margin-left:auto}
+.barn-row{display:flex;align-items:center;gap:12px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line);color:var(--muted);font-size:14px}
+.barn-row img{width:66px}
+
+/* roadmapa */
+.roadmap{margin-top:34px;display:grid;gap:14px}
+.stage{display:grid;grid-template-columns:120px 1fr;gap:18px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+.stage .num{font-weight:900;font-size:13px;letter-spacing:.1em;color:var(--accent);text-transform:uppercase}
+.stage h3{margin:0 0 4px;font-size:18px}
+.status{display:inline-block;font-size:12px;font-weight:700;padding:3px 10px;border-radius:20px;background:#29352c;color:var(--muted)}
+.status.now{background:#e5bd5822;color:var(--accent);border:1px solid var(--accent)}
+.stage p{margin:0 0 10px;color:var(--muted);font-size:14px}
+.bar{height:8px;background:#29352c;border-radius:20px;overflow:hidden}
+.bar span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent2),var(--accent));border-radius:20px;transition:width 1.6s cubic-bezier(.2,.8,.2,1)}
+
+/* stopka */
+footer{border-top:1px solid var(--line);padding:34px 22px;text-align:center;color:var(--muted);font-size:13px}
+footer .tractor-run{height:52px;position:relative;overflow:hidden;margin-bottom:14px}
+footer .tractor-run img{position:absolute;bottom:0;width:68px;animation:drive 14s linear infinite}
+@keyframes drive{from{left:-90px}to{left:100%}}
+
+/* konfetti / monety */
+.coin{position:fixed;width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3b0,#e5bd58 45%,#9a7414);pointer-events:none;z-index:999;box-shadow:0 0 6px #e5bd58aa}
+
+@media(max-width:900px){
+  .features{grid-template-columns:1fr 1fr}
+  .map-wrap{grid-template-columns:1fr}
+  .stage{grid-template-columns:1fr;gap:6px}
+}
+@media(max-width:560px){.features{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ================= HERO ================= -->
+<header class="hero" id="top">
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <button class="time-toggle" id="timeToggle" title="Zmień porę dnia">🌅 Pora dnia</button>
+  <div class="hero-content">
+    <img class="logo px" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAACAUlEQVR4Xu3dPUoEQRCG4VW8gpE3MDEUTAVTAxMT77FH8B4mJsaCYCoYiYlewI32EG5sL0xR9M87g+9zAHdmPqqqu/fH1UqS9F8dzO3GN6+3vz2v6eTycVb3fNjzZhUzAJgBwI5Gv37U48/vXrpeUvT6o2eEFQAzAJgBwJqviaMe27vH13p/uJr8E61nhBUAMwCYAcCqZ0DZ83v3+K/Pt8lHdnp20fWRljOidiZYATADgBkALH0WNLrnz00548rnkZ0JVgDMAGAGAEvPgNais5fS9/N160tAWQEwA4AZACycAUtb92dnSu3ZVe2+wAqAGQDMAGDhDOgt24Of7o97X9JQVgDMAGAGANt7T3j0uj+7bv/ZfEw+spv1Fn6kf0XvIVsBMAOAGQAM3we0lp0p2X1Ia1YAzABgBgDDZ0C2B3sWpKZsQTADgOEzILtuj86CsjOFZgXADABmADB8BrSWnSn0zLACYAYAMwAYPgOyPdizIDVlC4IZAGxvBpTfcx39OaFa2ZnSWvQ5oJIVADMAmAHADABmADADgBkALDwLWvq+oLfsut99wMzYgmAGADMAmAHADABmALDF/XY0rXbd7z5gZmxBMAOAVc+Akv9DJscKgBkAzABgzWdAhJ4R0fcHsr//X8sKgBkAzABgw2dAJJoRtUb3+IgVADMAmAFIkgTZAezGgn3KqFwIAAAAAElFTkSuQmCC" alt="Logo Polska Farma">
+    <div class="badge"><span class="dot"></span>Gra w przygotowaniu · Windows</div>
+    <h1>Polska <span>Farma</span></h1>
+    <p class="tagline">Ekonomiczny symulator gospodarstwa na <b>prawdziwej polskiej wsi</b>. Zacznij od trzech wąskich pasów ziemi w Dworzyskach i zbuduj własne gospodarstwo.</p>
+    <div class="cta">
+      <a class="btn" href="#co-bedzie" id="coinBtn">Co będzie w grze?</a>
+      <a class="btn ghost" href="#mapa">Zobacz mapę startową</a>
+    </div>
+  </div>
+  <div class="scroll-hint">▼ przewiń</div>
+</header>
+
+<!-- ================= FUNKCJE ================= -->
+<section class="block" id="co-bedzie">
+  <div class="reveal">
+    <div class="kicker">Tutaj powstaje gra</div>
+    <h2>Gospodarstwo od pierwszej skiby</h2>
+    <p class="lead">Polska Farma to gra ekonomiczna o prowadzeniu gospodarstwa rolnego. Kupujesz ziemię, uprawiasz pola, rozbudowujesz siedlisko i budujesz park maszyn – na mapie zbudowanej z prawdziwych danych Geoportalu.</p>
+  </div>
+  <div class="features">
+    <div class="card reveal">
+      <svg viewBox="0 0 48 48"><rect x="4" y="8" width="40" height="32" rx="4" fill="#1e3a28"/><path d="M8 34 L40 22 L40 26 L8 38Z" fill="#c9a227"/><path d="M8 28 L40 16 L40 20 L8 32Z" fill="#7dce96"/><path d="M8 22 L40 10 L40 14 L8 26Z" fill="#a0522d"/><circle cx="34" cy="31" r="4" fill="#e46d63" stroke="#fff"/></svg>
+      <h3>Prawdziwa mapa</h3>
+      <p>Działki, drogi i budynki z danych GUGiK – powiat krasnostawski, gmina Izbica. Prawdziwe kształty pól, nie kwadraty.</p>
+    </div>
+    <div class="card reveal">
+      <svg viewBox="0 0 48 48"><rect x="6" y="20" width="36" height="20" rx="3" fill="#7dce96"/><path d="M6 20 L24 8 L42 20" fill="none" stroke="#e5bd58" stroke-width="3"/><text x="24" y="35" font-size="13" text-anchor="middle" fill="#12100a" font-weight="900">zł</text></svg>
+      <h3>Kupuj i dzierżaw ziemię</h3>
+      <p>Rynek ziemi z cenami zależnymi od klasy gleby, dojazdu i koniunktury. Scalaj sąsiednie pasy w większe pola.</p>
+    </div>
+    <div class="card reveal">
+      <svg viewBox="0 0 48 48"><path d="M6 22 L24 8 L42 22Z" fill="#5a3a2a"/><rect x="10" y="22" width="28" height="18" fill="#a0522d"/><rect x="20" y="28" width="8" height="12" fill="#6b3a22"/><rect x="34" y="12" width="8" height="28" rx="4" fill="#9aa6a8"/></svg>
+      <h3>Rozbudowa siedliska</h3>
+      <p>Garaż, silos, obora, kurnik, wiata, suszarnia. Każdy budynek stawiasz na mapie i rozwijasz do kolejnych poziomów.</p>
+    </div>
+    <div class="card reveal">
+      <svg viewBox="0 0 48 48"><rect x="16" y="16" width="20" height="10" fill="#c0392b"/><rect x="8" y="12" width="10" height="14" fill="#8e2a1f"/><circle cx="14" cy="32" r="8" fill="#222"/><circle cx="14" cy="32" r="4" fill="#e5bd58"/><circle cx="34" cy="34" r="5" fill="#222"/><circle cx="34" cy="34" r="2.5" fill="#e5bd58"/></svg>
+      <h3>Park maszyn</h3>
+      <p>Od klasyka 30 KM po potężne ciągniki. Pługi, siewniki, kombajny, prasy, owijarki – każda maszyna widoczna w pracy na polu.</p>
+    </div>
+    <div class="card reveal">
+      <svg viewBox="0 0 48 48"><ellipse cx="24" cy="26" rx="16" ry="10" fill="#f2ebd8"/><circle cx="18" cy="24" r="3" fill="#222"/><circle cx="30" cy="28" r="4" fill="#222"/><rect x="12" y="34" width="4" height="8" fill="#f2ebd8"/><rect x="32" y="34" width="4" height="8" fill="#f2ebd8"/><circle cx="40" cy="20" r="5" fill="#f2ebd8"/></svg>
+      <h3>Hodowla</h3>
+      <p>Krowy, kury i świnie karmione paszą z własnych pól. Mleko, jaja, obornik wracający na pola jako nawóz.</p>
+    </div>
+    <div class="card reveal">
+      <svg viewBox="0 0 48 48"><rect x="6" y="6" width="36" height="36" rx="4" fill="#1c1a12" stroke="#3a3520"/><polyline points="10,34 18,26 24,30 32,16 38,20" fill="none" stroke="#e5bd58" stroke-width="3"/><circle cx="32" cy="16" r="3" fill="#7dce96"/></svg>
+      <h3>Rynek i finanse</h3>
+      <p>Zmienne ceny w skupie, kontrakty, kredyty, dopłaty od hektara i pogoda, która potrafi zepsuć najlepszy plan.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= MAPA ================= -->
+<section class="block" id="mapa">
+  <div class="reveal">
+    <div class="kicker">Punkt startowy</div>
+    <h2>Dworzyska, gmina Izbica</h2>
+    <p class="lead">Tu zaczyna się gra: trzy prawdziwe działki z ewidencji gruntów, razem niecały hektar. Najedź na pas ziemi, żeby zobaczyć szczegóły.</p>
+  </div>
+  <div class="map-wrap reveal">
+    <div class="map-box" id="mapBox">
+      <svg viewBox="-5 -109 498 375" id="mapSvg" role="img" aria-label="Mapa działek startowych w Dworzyskach">
+        <defs>
+          <pattern id="rows" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-12.5)">
+            <rect width="6" height="6" fill="transparent"/><rect width="6" height="1.4" fill="#0002"/>
+          </pattern>
+        </defs>
+        <rect x="-50" y="-200" width="700" height="600" fill="#16201a"/>
+        <g id="fakeG"><path class="parcel-fake" d="M18.4,25.4 L474,127.4 L474,136.4 L18.4,34.4Z"/><path class="parcel-fake" d="M11.4,15.6 L474,119.2 L474,128.2 L11.4,24.6Z"/><path class="parcel-fake" d="M10.4,-1.2 L473,102.4 L473,118.4 L10.4,14.8Z"/><path class="parcel-fake" d="M7.4,-22.0 L481,84.1 L481,104.1 L7.4,-2.0Z"/><path class="parcel-fake" d="M12.4,-33.8 L479,70.7 L479,81.7 L12.4,-22.8Z"/><path class="parcel-fake" d="M22.4,-54.6 L474,46.5 L474,66.5 L22.4,-34.6Z"/><path class="parcel-fake" d="M10.4,-66.4 L473,37.2 L473,48.2 L10.4,-55.4Z"/><path class="parcel-fake" d="M10.4,-76.2 L478,28.5 L478,37.5 L10.4,-67.2Z"/><path class="parcel-fake" d="M10.4,-97.0 L478,7.7 L478,27.7 L10.4,-77.0Z"/><path class="parcel-fake" d="M21.3,48.2 L254.0,100.3 L254.0,111.3 L21.3,59.1Z"/><path class="parcel-fake" d="M21.3,59.9 L254.0,112.1 L254.0,125.5 L21.3,73.4Z"/><path class="parcel-fake" d="M16.3,75.0 L477,178.1 L477,184.1 L16.3,81.0Z"/><path class="parcel-fake" d="M17.3,81.8 L478,184.9 L478,192.9 L17.3,89.8Z"/><path class="parcel-fake" d="M7.3,90.6 L477,195.7 L477,210.7 L7.3,105.6Z"/><path class="parcel-fake" d="M16.3,106.4 L476,209.3 L476,217.3 L16.3,114.4Z"/><path class="parcel-fake" d="M19.3,115.2 L471,216.3 L471,222.3 L19.3,121.2Z"/><path class="parcel-fake" d="M15.3,122.0 L476,225.1 L476,231.1 L15.3,128.0Z"/><path class="parcel-fake" d="M8.3,128.8 L475,233.3 L475,243.3 L8.3,138.8Z"/><path class="parcel-fake" d="M12.3,139.6 L477,243.6 L477,253.6 L12.3,149.6Z"/></g>
+        <g id="realG"><path class="parcel" data-nr="227" d="M23.4,35.4 L102.8,55.3 L254.1,95.4 L253.6,97.8 L380.8,121.2 L475.8,136.7 L474.8,150.0 L260.0,113.2 L260.6,111.0 L99.6,67.9 L21.3,47.4 L23.4,35.4Z"/><path d="M23.4,35.4 L102.8,55.3 L254.1,95.4 L253.6,97.8 L380.8,121.2 L475.8,136.7 L474.8,150.0 L260.0,113.2 L260.6,111.0 L99.6,67.9 L21.3,47.4 L23.4,35.4Z" fill="url(#rows)" pointer-events="none"/><path class="parcel" data-nr="234" d="M259.1,116.7 L260.0,113.2 L474.8,150.0 L474.2,157.0 L258.2,120.4 L259.1,116.7Z"/><path d="M259.1,116.7 L260.0,113.2 L474.8,150.0 L474.2,157.0 L258.2,120.4 L259.1,116.7Z" fill="url(#rows)" pointer-events="none"/><path class="parcel" data-nr="240" d="M257.7,122.4 L258.2,120.4 L474.2,157.0 L474.2,158.0 L473.9,163.0 L357.0,143.3 L256.6,126.8 L257.7,122.4Z"/><path d="M257.7,122.4 L258.2,120.4 L474.2,157.0 L474.2,158.0 L473.9,163.0 L357.0,143.3 L256.6,126.8 L257.7,122.4Z" fill="url(#rows)" pointer-events="none"/></g>
+        <g id="bldG" transform="translate(445.8,142.0)">
+          <circle r="16" fill="#e5bd5833"><animate attributeName="r" values="8;18;8" dur="2.4s" repeatCount="indefinite"/></circle>
+          <image href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALAAAACICAYAAABHnmGeAAADGUlEQVR4Xu3cv2pUQRwF4EQFCyGNIClinUo7y7TB2jfwFQSLFFttYSH4CnZ5hmAb8AEshNSmEMEmnYWsrTtFhmH23rvn3u/rNn82s/cefpwdZnNwAAAAAADAnB3O+cXtg7PTk83/67i+uXXNd+jBDp8LRifARBNgouljncqOW3r+9GjrSz9+3937F3XkNiYw0QSYaAJMNB24orXj9tKR25jARBNgogkw0XTgQtl5y33cqZUdeen7xiYw0QSYaAJMtMV14LH3dYe29H1jE5hoAkw0ASba7Drw3Dpur7l3ZBOYaAJMNAEmWnwHHvvswsf1y0Fv+PvVt0Gfv5R+tsIEJpoAE02AifZo31dvX3dY5Xnn2vXet/PHJjDRBJhoAky0yTtwrXPt22fS5q52vWv3a+yObAITTYCJJsBEG70Dj312gd1q7chDd2ITmGgCTDQBJtrOzwPX9glrHYp5GfozeSYw0QSYaAJMtOYOrOOyS70d2QQmmgATTYCJVu3ArWcXzo8fbl2QX3d/th4/O3rcdMH8fvb1K335+bfp/tf+b4UJTDQBJpoAE616Hrj1POf5mxeb6CvCoC6/fq++72phAhNNgIkmwEQTYKIJMNEEmGgCTDQBJpoAE02AiSbARBNgogkw0QSYaAJMtOp54Ll7/WEd/RKvLlbR6+9lAhNNgIkmwERbfAdev323dQNXnz9tPS6/P7bael4dPxl7SXvFBCaaABNNgIm2+A5cmroT1zov20xgogkw0QSYaDpwxdCdWOftYwITTYCJJsBEE2CiCTDRBJhoAkw0+8CNeveF7fvulglMNAEmmgATTQfuVOvEpak/Yzc3JjDRBJhoAkw0ASaaABNNgIkmwESzD9yp9WxD689zPxOYaAJMNAEmmg7cqLfD1s5OOCvRxgQmmgATTYCJJsBEE2CiCTDRBJho9oErevd9a+wL9zGBiSbARBNgounAhaE7b41O3MYEJpoAE02Aibb4Dlx23lonnlq53quL1dRLmpQJTDQBJpoAE+2wd/Vnpyeb3udgua5vbrsyaAITTYCJJsBE+wevUcZBzcxKuQAAAABJRU5ErkJggg==" x="-11" y="-17" width="22" height="17" style="image-rendering:pixelated"/>
+        </g>
+      </svg>
+      <div class="map-legend">Szare pasy – ilustracja sąsiednich działek · Dane działek startowych: GUGiK (ULDK)</div>
+      <div class="tip" id="tip"></div>
+    </div>
+    <aside class="info">
+      <h3>Twoje gospodarstwo na start</h3>
+      <dl>
+        <dt>Obręb</dt><dd>Dworzyska (060604_5.0002)</dd>
+        <dt>Gmina</dt><dd>Izbica, pow. krasnostawski</dd>
+        <dt>Areał</dt><dd><span id="haTotal">0</span> ha</dd>
+      </dl>
+      <ul class="plist" id="plist"></ul>
+      <div class="barn-row">
+        <img class="px" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALAAAACICAYAAABHnmGeAAADGUlEQVR4Xu3cv2pUQRwF4EQFCyGNIClinUo7y7TB2jfwFQSLFFttYSH4CnZ5hmAb8AEshNSmEMEmnYWsrTtFhmH23rvn3u/rNn82s/cefpwdZnNwAAAAAADAnB3O+cXtg7PTk83/67i+uXXNd+jBDp8LRifARBNgouljncqOW3r+9GjrSz9+3937F3XkNiYw0QSYaAJMNB24orXj9tKR25jARBNgogkw0XTgQtl5y33cqZUdeen7xiYw0QSYaAJMtMV14LH3dYe29H1jE5hoAkw0ASba7Drw3Dpur7l3ZBOYaAJMNAEmWnwHHvvswsf1y0Fv+PvVt0Gfv5R+tsIEJpoAE02AifZo31dvX3dY5Xnn2vXet/PHJjDRBJhoAky0yTtwrXPt22fS5q52vWv3a+yObAITTYCJJsBEG70Dj312gd1q7chDd2ITmGgCTDQBJtrOzwPX9glrHYp5GfozeSYw0QSYaAJMtOYOrOOyS70d2QQmmgATTYCJVu3ArWcXzo8fbl2QX3d/th4/O3rcdMH8fvb1K335+bfp/tf+b4UJTDQBJpoAE616Hrj1POf5mxeb6CvCoC6/fq++72phAhNNgIkmwEQTYKIJMNEEmGgCTDQBJpoAE02AiSbARBNgogkw0QSYaAJMtOp54Ll7/WEd/RKvLlbR6+9lAhNNgIkmwERbfAdev323dQNXnz9tPS6/P7bael4dPxl7SXvFBCaaABNNgIm2+A5cmroT1zov20xgogkw0QSYaDpwxdCdWOftYwITTYCJJsBEE2CiCTDRBJhoAkw0+8CNeveF7fvulglMNAEmmgATTQfuVOvEpak/Yzc3JjDRBJhoAkw0ASaaABNNgIkmwESzD9yp9WxD689zPxOYaAJMNAEmmg7cqLfD1s5OOCvRxgQmmgATTYCJJsBEE2CiCTDRBJho9oErevd9a+wL9zGBiSbARBNgounAhaE7b41O3MYEJpoAE02Aibb4Dlx23lonnlq53quL1dRLmpQJTDQBJpoAE+2wd/Vnpyeb3udgua5vbrsyaAITTYCJJsBE+wevUcZBzcxKuQAAAABJRU5ErkJggg==" alt="Budynek gospodarczy">
+        <div><b style="color:var(--text)">Budynek gospodarczy</b><br>Siedlisko na wschodnim końcu działki 227 – na początek garaż i mały magazyn.</div>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<!-- ================= ROADMAPA ================= -->
+<section class="block" id="plan">
+  <div class="reveal">
+    <div class="kicker">Plan prac</div>
+    <h2>Jak będzie rosła gra</h2>
+    <p class="lead">Gra powstaje etapami. Pierwsza grywalna wersja trafi na Windows jako plik .exe.</p>
+  </div>
+  <div class="roadmap">
+    <div class="stage reveal"><div class="num">Etap 1</div><div><h3>Fundament</h3><p>Mapa Dworzysk, rynek ziemi, pełny cykl upraw, animowane maszyny, skup i finanse, zapis gry.</p><span class="status now">W planowaniu – start prac</span></div></div>
+    <div class="stage reveal"><div class="num">Etap 2</div><div><h3>Rozbudowa gospodarstwa</h3><p>Budynki na siedlisku, zwierzęta, pracownicy, paliwo i awarie, pogoda z prognozą.</p><span class="status">Następny</span></div></div>
+    <div class="stage reveal"><div class="num">Etap 3</div><div><h3>Polska wieś na serio</h3><p>Scalanie działek, sąsiedzi licytujący ziemię, dopłaty i kredyty, przetwórstwo, nowe obręby.</p><span class="status">Później</span></div></div>
+    <div class="stage reveal"><div class="num">Etap 4</div><div><h3>Online</h3><p>Zapisy w chmurze, wspólny rynek ziemi i płodów, rankingi gospodarstw.</p><span class="status">Później</span></div></div>
+  </div>
+</section>
+
+<footer>
+  <div class="tractor-run"><img class="px" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIgAAABgCAYAAADGrTq9AAACq0lEQVR4Xu3dPWsUURgG0EStDQHLiDaCqLWSRVCwEksJQhD8D+mt7PMfBBsJlmKrIBu0z2IZSdBGCLEVUcRqr3Bv7tfOBM+pZ+dzeebZd2eTpSUAAAAAAAB6We61Yv7a2Nj4FTsXOzs7o74GZ1xIYrxB8Aah3Lnyl3ISs9nsJIuNllsMbjGUkyBEVXeQt+vXo5/zx+7u7t6o5xBDkyDoIJSTIEgQykkQJAjlJAh95yDhHGH72qW5ucjqy91BL8HRo/W57W/NPpt7ZJAg6CCUkyD07SC5JhdXs14yPTjKWp62JAg6COUkCOPqIEPbf3hnoc+vPPj0LXrItftz+dW7rnMdCYIOQjkJgg4ypNdXL1RtfvPrj+jrJ5PJXKeaTqdNO4kEQQehnARhXB3k3o0rTS/Jszcfs9a3/yU+lxid5ZVBd0mCoINQToIwbAd5ev9m10sQrn/r/Nmu2/vfSBB0EMpJEBbbQba//8w65R+e385a/taT99Hlw+3rJHUkCDoI5SQIfTvI2tpa9BnP3I6Rklpf2FHCTvJi2K82Th0Jgg5COQlC2w6S6hxj9/jgeG4XV1aGLSXHx/P786/4/u7t9f07rxIEHYRyEoSo7N9QpDpIak6REs4xWq8v1LuDpDtGW4eHh9nXNEaC4A1COQlCVPX/i6mVer6jdScJ9Z4jtO5sqfPVmgRBB6GcBGHcHSScc/TuHL3Vdo7U8afOV7j92rmIBEEHoZwEYbEdJHUPTen93cvYpOYateezlgRBB6GcBKFtBwk/V6c+949N7VygtdRco7aT1ZIg6CCUkyBENX1+8Y/cTpJ7j03NDUJDd47U+Wh9/K2PV4Kgg1BOgrDYDhJK3YNba30PrnXaj1+CoINQToIwbAfp3UnG1jly5XaURR+vBEEHoZwEIeo3qkmn4wD0+S4AAAAASUVORK5CYII=" alt=""></div>
+  <p><b style="color:var(--text)">Polska Farma</b> · gra w przygotowaniu · wersja na Windows i przeglądarkę</p>
+  <p>Granice działek startowych: GUGiK – Usługa Lokalizacji Działek Katastralnych (uldk.gugik.gov.pl). Grafiki wygenerowane na potrzeby gry.</p>
+</footer>
+
+<script>
+/* ====== dane osadzone ====== */
+const SPRITES = { tractor: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIgAAABgCAYAAADGrTq9AAACq0lEQVR4Xu3dPWsUURgG0EStDQHLiDaCqLWSRVCwEksJQhD8D+mt7PMfBBsJlmKrIBu0z2IZSdBGCLEVUcRqr3Bv7tfOBM+pZ+dzeebZd2eTpSUAAAAAAAB6We61Yv7a2Nj4FTsXOzs7o74GZ1xIYrxB8Aah3Lnyl3ISs9nsJIuNllsMbjGUkyBEVXeQt+vXo5/zx+7u7t6o5xBDkyDoIJSTIEgQykkQJAjlJAh95yDhHGH72qW5ucjqy91BL8HRo/W57W/NPpt7ZJAg6CCUkyD07SC5JhdXs14yPTjKWp62JAg6COUkCOPqIEPbf3hnoc+vPPj0LXrItftz+dW7rnMdCYIOQjkJgg4ypNdXL1RtfvPrj+jrJ5PJXKeaTqdNO4kEQQehnARhXB3k3o0rTS/Jszcfs9a3/yU+lxid5ZVBd0mCoINQToIwbAd5ev9m10sQrn/r/Nmu2/vfSBB0EMpJEBbbQba//8w65R+e385a/taT99Hlw+3rJHUkCDoI5SQIfTvI2tpa9BnP3I6Rklpf2FHCTvJi2K82Th0Jgg5COQlC2w6S6hxj9/jgeG4XV1aGLSXHx/P786/4/u7t9f07rxIEHYRyEoSo7N9QpDpIak6REs4xWq8v1LuDpDtGW4eHh9nXNEaC4A1COQlCVPX/i6mVer6jdScJ9Z4jtO5sqfPVmgRBB6GcBGHcHSScc/TuHL3Vdo7U8afOV7j92rmIBEEHoZwEYbEdJHUPTen93cvYpOYateezlgRBB6GcBKFtBwk/V6c+949N7VygtdRco7aT1ZIg6CCUkyBENX1+8Y/cTpJ7j03NDUJDd47U+Wh9/K2PV4Kgg1BOgrDYDhJK3YNba30PrnXaj1+CoINQToIwbAfp3UnG1jly5XaURR+vBEEHoZwEIeo3qkmn4wD0+S4AAAAASUVORK5CYII=", plough: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADgAAAAoCAYAAACrUDmFAAAAhUlEQVR4Xu3W0Q2AIAyEYTBO5wqO4AYM0LX1nQcbAoLX/N8AkOY8akoAAADAGvk6j3vN1XNsc65ZhwHVkaA6ElSXvQFKKb/ek2b2OgOfqLrwCe5fJ1R3pLfTXudq4RNkQHXuHqx5HWrtyOjz6GA0PDLqSFBd+AS7/0Vb955n9HnhE2RAdQ/eqRcC47/ZVAAAAABJRU5ErkJggg==", barn: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALAAAACICAYAAABHnmGeAAADGUlEQVR4Xu3cv2pUQRwF4EQFCyGNIClinUo7y7TB2jfwFQSLFFttYSH4CnZ5hmAb8AEshNSmEMEmnYWsrTtFhmH23rvn3u/rNn82s/cefpwdZnNwAAAAAADAnB3O+cXtg7PTk83/67i+uXXNd+jBDp8LRifARBNgouljncqOW3r+9GjrSz9+3937F3XkNiYw0QSYaAJMNB24orXj9tKR25jARBNgogkw0XTgQtl5y33cqZUdeen7xiYw0QSYaAJMtMV14LH3dYe29H1jE5hoAkw0ASba7Drw3Dpur7l3ZBOYaAJMNAEmWnwHHvvswsf1y0Fv+PvVt0Gfv5R+tsIEJpoAE02AifZo31dvX3dY5Xnn2vXet/PHJjDRBJhoAky0yTtwrXPt22fS5q52vWv3a+yObAITTYCJJsBEG70Dj312gd1q7chDd2ITmGgCTDQBJtrOzwPX9glrHYp5GfozeSYw0QSYaAJMtOYOrOOyS70d2QQmmgATTYCJVu3ArWcXzo8fbl2QX3d/th4/O3rcdMH8fvb1K335+bfp/tf+b4UJTDQBJpoAE616Hrj1POf5mxeb6CvCoC6/fq++72phAhNNgIkmwEQTYKIJMNEEmGgCTDQBJpoAE02AiSbARBNgogkw0QSYaAJMtOp54Ll7/WEd/RKvLlbR6+9lAhNNgIkmwERbfAdev323dQNXnz9tPS6/P7bael4dPxl7SXvFBCaaABNNgIm2+A5cmroT1zov20xgogkw0QSYaDpwxdCdWOftYwITTYCJJsBEE2CiCTDRBJhoAkw0+8CNeveF7fvulglMNAEmmgATTQfuVOvEpak/Yzc3JjDRBJhoAkw0ASaaABNNgIkmwESzD9yp9WxD689zPxOYaAJMNAEmmg7cqLfD1s5OOCvRxgQmmgATTYCJJsBEE2CiCTDRBJho9oErevd9a+wL9zGBiSbARBNgounAhaE7b41O3MYEJpoAE02Aibb4Dlx23lonnlq53quL1dRLmpQJTDQBJpoAE+2wd/Vnpyeb3udgua5vbrsyaAITTYCJJsBE+wevUcZBzcxKuQAAAABJRU5ErkJggg==" };
+const PARCELS = [{"nr": "227", "ha": 0.6039}, {"nr": "234", "ha": 0.1574}, {"nr": "240", "ha": 0.1351}];
+
+/* ====== SCENA HERO (canvas) ====== */
+(() => {
+  const cv = document.getElementById("scene"), ctx = cv.getContext("2d");
+  const img = {}; let loaded = 0;
+  for (const k in SPRITES) { img[k] = new Image(); img[k].onload = () => loaded++; img[k].src = SPRITES[k]; }
+  let W, H, dpr, furrow, fctx;
+  const times = [
+    { name: "🌅 Świt",   sky: ["#f6b36b", "#f3d9a1", "#8fb7c9"], sun: "#ffd27a", light: 0.85 },
+    { name: "☀️ Dzień",  sky: ["#5aa9e6", "#9fd0ef", "#e1f2fa"], sun: "#fff3c4", light: 1 },
+    { name: "🌇 Zachód", sky: ["#3b2b5a", "#c4553e", "#f2a65a"], sun: "#ff8c42", light: 0.7 },
+    { name: "🌙 Noc",    sky: ["#060914", "#121a33", "#24305a"], sun: "#e8eefc", light: 0.35 }
+  ];
+  let ti = 1, tBlend = 1, prevTi = 1;
+  const btn = document.getElementById("timeToggle");
+  btn.textContent = times[ti].name;
+  btn.onclick = () => { prevTi = ti; ti = (ti + 1) % times.length; tBlend = 0; btn.textContent = times[ti].name; };
+
+  const clouds = Array.from({ length: 7 }, () => ({ x: Math.random(), y: 0.05 + Math.random() * 0.25, s: 0.6 + Math.random() * 0.9, v: 0.004 + Math.random() * 0.008 }));
+  const stars = Array.from({ length: 90 }, () => ({ x: Math.random(), y: Math.random() * 0.45, r: Math.random() * 1.4 + 0.3, p: Math.random() * 6 }));
+  const dust = [];
+  const birds = Array.from({ length: 5 }, (_, i) => ({ x: -0.1 - i * 0.04, y: 0.2 + Math.random() * 0.08, ph: Math.random() * 6 }));
+
+  // pasy pola (perspektywa: kilka pasów w różnych kolorach upraw)
+  const strips = ["#c9a227", "#6fa35a", "#a0522d", "#d9b54a", "#4f8a43", "#b98a3a", "#7cae5f"];
+  let tractorX = -200, groundY;
+
+  function resize() {
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    W = cv.clientWidth; H = cv.clientHeight;
+    cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    groundY = H * 0.78;
+    furrow = document.createElement("canvas"); furrow.width = W; furrow.height = 40; fctx = furrow.getContext("2d");
+    tractorX = -200;
+  }
+  window.addEventListener("resize", resize); resize();
+
+  const lerp = (a, b, t) => a + (b - a) * t;
+  function mix(c1, c2, t) {
+    const p = c => [1, 3, 5].map(i => parseInt(c.substr(i, 2), 16));
+    const a = p(c1), b = p(c2);
+    return "rgb(" + a.map((v, i) => Math.round(lerp(v, b[i], t))).join(",") + ")";
+  }
+  function shade(hex, k) { const n = parseInt(hex.slice(1), 16); const r = (n >> 16) * k, g = (n >> 8 & 255) * k, b = (n & 255) * k; return `rgb(${r | 0},${g | 0},${b | 0})`; }
+
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    tBlend = Math.min(1, tBlend + dt * 0.8);
+    const A = times[prevTi], B = times[ti], t = tBlend;
+    const light = lerp(A.light, B.light, t);
+
+    // niebo
+    const g = ctx.createLinearGradient(0, 0, 0, H * 0.7);
+    g.addColorStop(0, mix(A.sky[0], B.sky[0], t)); g.addColorStop(0.55, mix(A.sky[1], B.sky[1], t)); g.addColorStop(1, mix(A.sky[2], B.sky[2], t));
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+    // gwiazdy (noc)
+    const night = (ti === 3 ? t : 0) + (prevTi === 3 ? 1 - t : 0);
+    if (night > 0.01) for (const s of stars) {
+      ctx.globalAlpha = night * (0.5 + 0.5 * Math.sin(now / 600 + s.p));
+      ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(s.x * W, s.y * H, s.r, 0, 7); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // słońce / księżyc
+    const sunY = H * (ti === 1 ? 0.18 : ti === 3 ? 0.16 : 0.42);
+    const sx = W * 0.78, sc = mix(A.sun, B.sun, t);
+    const sg = ctx.createRadialGradient(sx, sunY, 10, sx, sunY, 140);
+    sg.addColorStop(0, sc); sg.addColorStop(0.25, sc); sg.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.globalAlpha = 0.55; ctx.fillStyle = sg; ctx.fillRect(sx - 150, sunY - 150, 300, 300); ctx.globalAlpha = 1;
+    ctx.fillStyle = sc; ctx.beginPath(); ctx.arc(sx, sunY, 34, 0, 7); ctx.fill();
+
+    // chmury
+    for (const c of clouds) {
+      c.x += c.v * dt; if (c.x > 1.2) c.x = -0.25;
+      const cx = c.x * W, cy = c.y * H, s = c.s * 40;
+      ctx.fillStyle = `rgba(255,255,255,${0.25 + 0.5 * light})`;
+      for (const [ox, oy, r] of [[0, 0, 1], [0.9, 0.2, 0.8], [-0.9, 0.25, 0.75], [0.35, -0.45, 0.8]]) {
+        ctx.beginPath(); ctx.arc(cx + ox * s, cy + oy * s, r * s, 0, 7); ctx.fill();
+      }
+    }
+
+    // ptaki
+    ctx.strokeStyle = `rgba(30,30,30,${0.4 * light + 0.2})`; ctx.lineWidth = 2;
+    for (const b of birds) {
+      b.x += dt * 0.03; if (b.x > 1.15) { b.x = -0.1; b.y = 0.15 + Math.random() * 0.15; }
+      const f = Math.sin(now / 150 + b.ph) * 5, x = b.x * W, y = b.y * H + Math.sin(now / 900 + b.ph) * 6;
+      ctx.beginPath(); ctx.moveTo(x - 9, y - f); ctx.quadraticCurveTo(x - 4, y - 2, x, y); ctx.quadraticCurveTo(x + 4, y - 2, x + 9, y - f); ctx.stroke();
+    }
+
+    // wzgórza w tle
+    for (let layer = 0; layer < 3; layer++) {
+      const base = H * (0.55 + layer * 0.06), amp = 30 - layer * 6;
+      ctx.fillStyle = shade(["#5b7f55", "#4c7046", "#3f6139"][layer], light * 0.9 + 0.1);
+      ctx.beginPath(); ctx.moveTo(0, H);
+      for (let x = 0; x <= W; x += 20) ctx.lineTo(x, base - Math.sin(x / (180 + layer * 60) + layer) * amp - Math.sin(x / 70 + layer * 3) * 6);
+      ctx.lineTo(W, H); ctx.fill();
+    }
+    // linia drzew i domy na horyzoncie
+    for (let i = 0; i < W / 26; i++) {
+      const x = i * 26 + (i * 37 % 13), y = H * 0.69 - (i * 53 % 17);
+      ctx.fillStyle = shade("#2f4d2c", light * 0.8 + 0.2);
+      ctx.beginPath(); ctx.arc(x, y, 10 + (i * 7 % 6), 0, 7); ctx.fill();
+    }
+    if (img.barn.complete) {
+      ctx.imageSmoothingEnabled = false;
+      ctx.globalAlpha = 0.6 + 0.4 * light;
+      ctx.drawImage(img.barn, W * 0.12, H * 0.69 - 60, 80, 62);
+      ctx.drawImage(img.barn, W * 0.86, H * 0.70 - 46, 60, 46);
+      ctx.globalAlpha = 1;
+      if (light < 0.5) { // światło w okienku
+        ctx.fillStyle = "rgba(255,210,110,.85)"; ctx.fillRect(W * 0.12 + 34, H * 0.69 - 46, 12, 8);
+        ctx.fillStyle = "rgba(255,210,110,.25)"; ctx.beginPath(); ctx.arc(W * 0.12 + 40, H * 0.69 - 42, 26, 0, 7); ctx.fill();
+      }
+    }
+
+    // pasy pól (perspektywa)
+    const top = H * 0.7;
+    for (let i = 0; i < strips.length; i++) {
+      const y0 = lerp(top, groundY, i / strips.length), y1 = lerp(top, groundY, (i + 1) / strips.length);
+      ctx.fillStyle = shade(strips[i], light * 0.85 + 0.15); ctx.fillRect(0, y0, W, y1 - y0 + 1);
+      ctx.fillStyle = "rgba(0,0,0,.08)";
+      for (let x = (i % 2) * 12; x < W; x += 24) ctx.fillRect(x, y0, 2, y1 - y0);
+    }
+    // pas roboczy – ściernisko, które ciągnik zaorze
+    ctx.fillStyle = shade("#d8bb5a", light * 0.85 + 0.15); ctx.fillRect(0, groundY, W, H - groundY);
+    ctx.fillStyle = "rgba(120,90,30,.35)";
+    for (let x = 0; x < W; x += 9) ctx.fillRect(x, groundY + 6 + (x * 7 % 5), 2, 6);
+    ctx.drawImage(furrow, 0, groundY);
+    ctx.fillStyle = shade("#3d2a18", light * 0.8 + 0.2); ctx.fillRect(0, groundY + 40, W, H - groundY - 40);
+
+    // ciągnik z pługiem
+    const speed = 70;
+    tractorX += speed * dt;
+    if (tractorX > W + 160) { tractorX = -220; fctx.clearRect(0, 0, W, 40); }
+    const bump = Math.sin(now / 90) * 1.2;
+    const tw = 102, th = 72, ty = groundY - th + 30 + bump;
+    // bruzdy za pługiem
+    const fx = tractorX - 30;
+    if (fx > 0) {
+      fctx.fillStyle = "#6b4a2a"; fctx.fillRect(fx, 4, speed * dt + 2, 34);
+      fctx.fillStyle = "#4e3520"; for (let k = 0; k < 4; k++) fctx.fillRect(fx, 8 + k * 8, speed * dt + 2, 3);
+    }
+    if (img.tractor.complete && img.plough.complete) {
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(img.plough, tractorX - 52, groundY + 2 + bump * 0.5, 56, 40);
+      ctx.drawImage(img.tractor, tractorX, ty, tw, th);
+      if (light < 0.5) { // reflektor
+        const lg = ctx.createLinearGradient(tractorX + tw, 0, tractorX + tw + 160, 0);
+        lg.addColorStop(0, "rgba(255,240,180,.55)"); lg.addColorStop(1, "rgba(255,240,180,0)");
+        ctx.fillStyle = lg; ctx.beginPath(); ctx.moveTo(tractorX + tw - 6, ty + 34); ctx.lineTo(tractorX + tw + 160, ty + 10); ctx.lineTo(tractorX + tw + 160, ty + 80); ctx.fill();
+      }
+    }
+    // dym z wydechu i kurz
+    if (Math.random() < 0.5) dust.push({ x: tractorX + 66, y: ty + 10, vx: -10 - Math.random() * 10, vy: -25 - Math.random() * 15, life: 1.4, r: 3, c: "120,120,120" });
+    if (Math.random() < 0.9) dust.push({ x: tractorX - 30, y: groundY + 22, vx: -20 - Math.random() * 30, vy: -10 - Math.random() * 20, life: 1, r: 2, c: "150,110,60" });
+    for (let i = dust.length - 1; i >= 0; i--) {
+      const p = dust[i]; p.life -= dt; if (p.life <= 0) { dust.splice(i, 1); continue; }
+      p.x += p.vx * dt; p.y += p.vy * dt; p.r += dt * 6;
+      ctx.fillStyle = `rgba(${p.c},${p.life * 0.35})`; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill();
+    }
+
+    // przyciemnienie nocą + winieta pod tekst
+    if (light < 1) { ctx.fillStyle = `rgba(5,10,30,${(1 - light) * 0.45})`; ctx.fillRect(0, 0, W, H); }
+    const v = ctx.createRadialGradient(W / 2, H * 0.42, 50, W / 2, H * 0.42, Math.max(W, H) * 0.7);
+    v.addColorStop(0, "rgba(0,0,0,.35)"); v.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+
+/* ====== MAPA DZIAŁEK ====== */
+(() => {
+  const colors = { "227": "#c9a227", "234": "#7dce96", "240": "#5b9bd5" };
+  const realG = document.getElementById("realG"), tip = document.getElementById("tip"), box = document.getElementById("mapBox");
+  const list = document.getElementById("plist");
+  const fmt = n => n.toLocaleString("pl-PL", { minimumFractionDigits: 4, maximumFractionDigits: 4 });
+  let total = 0;
+  PARCELS.forEach(p => {
+    total += p.ha;
+    const path = realG.querySelector(`[data-nr="${p.nr}"]`);
+    path.setAttribute("fill", colors[p.nr]);
+    const li = document.createElement("li");
+    li.dataset.nr = p.nr;
+    li.innerHTML = `<span class="sw" style="background:${colors[p.nr]}"></span>Działka ${p.nr}<b>${fmt(p.ha)} ha</b>`;
+    list.append(li);
+    const on = () => { path.classList.add("active"); li.classList.add("active"); };
+    const off = () => { path.classList.remove("active"); li.classList.remove("active"); tip.style.opacity = 0; };
+    li.addEventListener("mouseenter", on); li.addEventListener("mouseleave", off);
+    path.addEventListener("mouseenter", on); path.addEventListener("mouseleave", off);
+    path.addEventListener("mousemove", e => {
+      const r = box.getBoundingClientRect();
+      tip.innerHTML = `<b>Działka ${p.nr}</b> · Dworzyska<br>${fmt(p.ha)} ha · id 060604_5.0002.${p.nr}`;
+      tip.style.opacity = 1;
+      const x = e.clientX - r.left + 14, w = tip.offsetWidth;
+      tip.style.left = (x + w > r.width - 8 ? e.clientX - r.left - w - 14 : x) + "px";
+      tip.style.top = (e.clientY - r.top + 14) + "px";
+      tip.style.opacity = 1;
+    });
+  });
+  // licznik hektarów z animacją
+  const el = document.getElementById("haTotal");
+  let shown = false;
+  new IntersectionObserver(es => {
+    if (!es[0].isIntersecting || shown) return; shown = true;
+    const t0 = performance.now();
+    (function step(n) {
+      const k = Math.min(1, (n - t0) / 1400), e = 1 - Math.pow(1 - k, 3);
+      el.textContent = (total * e).toLocaleString("pl-PL", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      if (k < 1) requestAnimationFrame(step);
+    })(t0);
+  }, { threshold: .4 }).observe(el);
+})();
+
+/* ====== ANIMACJE PRZY PRZEWIJANIU ====== */
+(() => {
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting) return;
+    e.target.classList.add("in");
+    e.target.querySelectorAll(".bar span").forEach(s => s.style.width = s.dataset.w + "%");
+    io.unobserve(e.target);
+  }), { threshold: .15 });
+  document.querySelectorAll(".reveal").forEach((el, i) => { el.style.transitionDelay = (i % 3) * 90 + "ms"; io.observe(el); });
+})();
+
+/* ====== MONETY ZA KLIKNIĘCIE ====== */
+document.getElementById("coinBtn").addEventListener("click", e => {
+  for (let i = 0; i < 16; i++) {
+    const c = document.createElement("div"); c.className = "coin";
+    c.style.left = e.clientX + "px"; c.style.top = e.clientY + "px"; document.body.append(c);
+    const a = Math.random() * Math.PI * 2, d = 60 + Math.random() * 90;
+    c.animate([{ transform: "translate(0,0) scale(1)", opacity: 1 },
+               { transform: `translate(${Math.cos(a) * d}px,${Math.sin(a) * d - 60}px) scale(.4)`, opacity: 0 }],
+              { duration: 800 + Math.random() * 400, easing: "cubic-bezier(.2,.8,.3,1)" }).onfinish = () => c.remove();
+  }
+});
+</script>
+</body>
+</html>

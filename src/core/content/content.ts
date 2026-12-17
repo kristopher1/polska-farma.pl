@@ -1,0 +1,51 @@
+import { ContentSchema, type ContentData, type CropDef, type CommodityDef, type MachineDef } from './schema';
+
+/** Katalogi gry z indeksami po id. Tworzone raz przy starcie (walidacja zod). */
+export interface Content extends ContentData {
+  crop(id: string): CropDef;
+  commodity(id: string): CommodityDef;
+  machine(id: string): MachineDef;
+  machineName(id: string): string;
+  brandModel(id: string): { brand: string; model: string };
+  /** Wybór nakładki nazw (prawdziwe / fikcyjne marki). */
+  setNameSet(set: 'real' | 'fictional'): void;
+}
+
+export function buildContent(raw: unknown): Content {
+  const data = ContentSchema.parse(raw);
+  const crops = new Map(data.crops.map((c) => [c.id, c]));
+  const commodities = new Map(data.commodities.map((c) => [c.id, c]));
+  const machines = new Map(data.machines.map((m) => [m.id, m]));
+  if (machines.size !== data.machines.length) throw new Error('Zdublowane id maszyn w data/machines.json');
+  for (const c of data.crops) {
+    if (!commodities.has(c.commodity)) throw new Error(`Uprawa ${c.id}: nieznany towar ${c.commodity}`);
+    if (!commodities.has(c.seed)) throw new Error(`Uprawa ${c.id}: nieznany materiał siewny ${c.seed}`);
+  }
+  for (const id of [...data.starter.tractorChoices, ...data.starter.equipment]) {
+    if (!machines.has(id)) throw new Error(`Zestaw startowy: nieznana maszyna ${id}`);
+  }
+  const get =
+    <T>(m: Map<string, T>, kind: string) =>
+    (id: string): T => {
+      const v = m.get(id);
+      if (!v) throw new Error(`Nieznany ${kind}: ${id}`);
+      return v;
+    };
+  let active: 'real' | 'fictional' = 'real';
+  const brandModel = (id: string) =>
+    data.nameSets[active][id] ?? data.nameSets.real[id] ?? { brand: '', model: id };
+  return {
+    ...data,
+    brandModel,
+    setNameSet: (set) => {
+      active = set;
+    },
+    crop: get(crops, 'uprawa'),
+    commodity: get(commodities, 'towar'),
+    machine: get(machines, 'maszyna'),
+    machineName: (id) => {
+      const n = brandModel(id);
+      return `${n.brand} ${n.model}`.trim();
+    },
+  };
+}

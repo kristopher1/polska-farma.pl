@@ -1,0 +1,142 @@
+import { z } from 'zod';
+
+/** Klasy bonitacyjne gleb (polska klasyfikacja gruntów ornych). */
+export const SOIL_CLASSES = ['I', 'II', 'IIIa', 'IIIb', 'IVa', 'IVb', 'V', 'VI'] as const;
+export const SoilClassSchema = z.enum(SOIL_CLASSES);
+export type SoilClass = z.infer<typeof SoilClassSchema>;
+
+const MonthDay = z.tuple([z.number().int().min(1).max(12), z.number().int().min(1).max(31)]);
+const soilMap = z.record(SoilClassSchema, z.number());
+
+export const CropDefSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  commodity: z.string(),
+  seed: z.string(),
+  winter: z.boolean(),
+  sowWindow: z.tuple([MonthDay, MonthDay]),
+  baseTempC: z.number(),
+  stagesGdd: z.array(z.number().positive()).length(5),
+  baseYieldTph: z.number().positive(),
+  seedKgPerHa: z.number().nonnegative(),
+  fertKgPerHa: z.number().nonnegative(),
+  sprayLPerHa: z.number().nonnegative(),
+  color: z.string(),
+});
+export type CropDef = z.infer<typeof CropDefSchema>;
+
+export const CommodityDefSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  unit: z.enum(['t', 'kg', 'l', 'szt']),
+  basePrice: z.number().positive(),
+  sigma: z.number().nonnegative(),
+  harvestDip: z.number().nonnegative(),
+  sellable: z.boolean(),
+});
+export type CommodityDef = z.infer<typeof CommodityDefSchema>;
+
+export const OPERATIONS = [
+  'plough',
+  'cultivate',
+  'sow',
+  'fertilize',
+  'spray',
+  'harvest',
+  'transport',
+] as const;
+export const OperationSchema = z.enum(OPERATIONS);
+export type Operation = z.infer<typeof OperationSchema>;
+
+export const MachineDefSchema = z.object({
+  id: z.string(),
+  category: z.enum([
+    'tractor',
+    'plough',
+    'cultivator',
+    'seeder',
+    'spreader',
+    'sprayer',
+    'combine',
+    'trailer',
+    'loader',
+    'mower',
+    'tedder',
+    'rake',
+    'baler',
+    'wrapper',
+    'other',
+  ]),
+  tier: z.enum(['pl-classic', 'eastern', 'western-old', 'western-new']),
+  ageClass: z.enum(['old', 'mid', 'new']),
+  powerHp: z.number().positive().optional(),
+  requiredHp: z.number().positive().optional(),
+  workWidthM: z.number().positive().optional(),
+  workSpeedKmh: z.number().positive().optional(),
+  roadSpeedKmh: z.number().positive().optional(),
+  fuelLph: z.number().nonnegative().optional(),
+  capacity: z.object({ amount: z.number().positive(), unit: z.enum(['t', 'kg', 'l', 'bales']) }).optional(),
+  selfPropelled: z.boolean().optional(),
+  price: z.number().positive(),
+  operations: z.array(OperationSchema),
+  icon: z.string(),
+  color: z.string(),
+});
+export type MachineDef = z.infer<typeof MachineDefSchema>;
+
+export const NameSetSchema = z.object({
+  names: z.record(z.string(), z.object({ brand: z.string(), model: z.string() })),
+});
+
+export const BalanceSchema = z.object({
+  startCash: z.object({ normal: z.number(), god: z.number() }),
+  startDate: z.object({ month: z.number(), day: z.number(), hour: z.number() }),
+  climate: z.object({
+    meanTempC: z.array(z.number()).length(12),
+    tempNoiseC: z.number(),
+    rainChance: z.array(z.number()).length(12),
+  }),
+  soilYieldFactor: soilMap,
+  yield: z.object({
+    noFertilizer: z.number(),
+    noSpray: z.number(),
+    noCultivation: z.number(),
+    lateSowPerDay: z.number(),
+    noise: z.number(),
+  }),
+  work: z.object({
+    efficiency: z.number(),
+    turnMinutes: z.object({ old: z.number(), mid: z.number(), new: z.number() }),
+    roadFactor: z.number(),
+    hpReserveBonusMax: z.number(),
+  }),
+  wear: z.object({ conditionPerWorkHour: z.number(), repairCostPerPointPerHp: z.number() }),
+  delivery: z.object({
+    materialsHours: z.number(),
+    machineHours: z.number(),
+    speedUpZlPerGameHour: z.number(),
+  }),
+  fuelPricePerL: z.number(),
+  starterInventory: z.record(z.string(), z.number()),
+  godInventory: z.record(z.string(), z.number()),
+  land: z.object({
+    pricePerHa: soilMap,
+    forSaleChance: z.number(),
+    neighborForSaleChance: z.number(),
+    sellToNpcFactor: z.number(),
+  }),
+});
+export type Balance = z.infer<typeof BalanceSchema>;
+
+export const ContentSchema = z.object({
+  crops: z.array(CropDefSchema),
+  commodities: z.array(CommodityDefSchema),
+  machines: z.array(MachineDefSchema),
+  starter: z.object({ tractorChoices: z.array(z.string()), equipment: z.array(z.string()) }),
+  nameSets: z.object({
+    real: z.record(z.string(), z.object({ brand: z.string(), model: z.string() })),
+    fictional: z.record(z.string(), z.object({ brand: z.string(), model: z.string() })),
+  }),
+  balance: BalanceSchema,
+});
+export type ContentData = z.infer<typeof ContentSchema>;

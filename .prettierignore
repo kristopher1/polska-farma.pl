@@ -1,0 +1,6 @@
+dist
+node_modules
+startFiles
+geodata
+public/worlds
+package-lock.json

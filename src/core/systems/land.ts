@@ -1,0 +1,38 @@
+import type { Ctx } from '../ctx';
+import { rngNext, rngRange } from '../rng';
+
+/** Wycena działki: powierzchnia × cena ha dla klasy gleby × korekta za małą powierzchnię × szum rynku. */
+export function landValue(ctx: Ctx, parcelId: string, noise = 1): number {
+  const p = ctx.world.parcel(parcelId);
+  const perHa = ctx.content.balance.land.pricePerHa[p.soil] ?? 50000;
+  const smallFactor = p.areaHa < 0.3 ? 1.15 : p.areaHa < 1 ? 1.05 : 1; // małe działki droższe za ha
+  const base = p.landUse === 'arable' || p.landUse === 'meadow' ? perHa : perHa * 0.6;
+  return Math.max(1500, Math.round((p.areaHa * base * smallFactor * noise) / 50) * 50);
+}
+
+/** Czy działka sąsiaduje z ziemią gracza. */
+export function isNeighborOfPlayer(ctx: Ctx, parcelId: string): boolean {
+  return ctx.world.parcel(parcelId).neighbors.some((n) => ctx.state.parcels[n]?.owner === 'player');
+}
+
+/** Wystawianie działek NPC na sprzedaż. Sąsiedzi gracza częściej (zachęta do scalania). */
+export function refreshListings(ctx: Ctx, initial: boolean): void {
+  const b = ctx.content.balance.land;
+  for (const [id, st] of Object.entries(ctx.state.parcels)) {
+    if (st.owner !== 'npc') continue;
+    const wp = ctx.world.parcel(id);
+    if (wp.landUse !== 'arable' && wp.landUse !== 'meadow') continue;
+    const chance = isNeighborOfPlayer(ctx, id) ? b.neighborForSaleChance : b.forSaleChance;
+    if (initial) {
+      st.forSale = rngNext(ctx.state.rng) < chance;
+    } else if (st.forSale) {
+      if (rngNext(ctx.state.rng) < 0.03) st.forSale = false; // ktoś inny kupił / wycofano
+    } else if (rngNext(ctx.state.rng) < chance * 0.04) {
+      st.forSale = true;
+    }
+    if (st.forSale && (initial || st.askPrice === 0)) {
+      st.askPrice = landValue(ctx, id, rngRange(ctx.state.rng, 0.92, 1.12));
+    }
+    if (!st.forSale) st.askPrice = 0;
+  }
+}

@@ -1,0 +1,69 @@
+import type { Content } from './content/content';
+import { execute, type Command } from './commands';
+import type { Ctx, Result } from './ctx';
+import { EventBus, type DomainEvent } from './events';
+import type { GameState } from './state';
+import { growCrops } from './systems/crops';
+import { processJobs } from './systems/jobs';
+import { refreshListings } from './systems/land';
+import { updatePrices } from './systems/market';
+import { npcDaily } from './systems/npc';
+import { rollWeather } from './systems/weather';
+import { TICKS_PER_DAY } from './time';
+import type { WorldIndex } from './world';
+
+/**
+ * Fasada symulacji. Jedyne wejścia: execute(komenda) i advance(ticki).
+ * Wyjście: zdarzenia na EventBus + stan do odczytu.
+ */
+export class Simulation {
+  readonly bus = new EventBus();
+  constructor(
+    public state: GameState,
+    readonly content: Content,
+    readonly world: WorldIndex,
+  ) {}
+
+  private ctx(): Ctx {
+    return { state: this.state, content: this.content, world: this.world, events: [] };
+  }
+
+  execute(cmd: Command): Result {
+    const ctx = this.ctx();
+    const r = execute(ctx, cmd);
+    this.bus.emit(ctx.events);
+    return r;
+  }
+
+  /** Przesuwa czas o `ticks` (np. 1 tick przy normalnej grze, 144×7 przy „+7 dni”). */
+  advance(ticks: number): DomainEvent[] {
+    const ctx = this.ctx();
+    advanceCtx(ctx, ticks);
+    this.bus.emit(ctx.events);
+    return ctx.events;
+  }
+}
+
+/** Czysta funkcja kroku symulacji (używana też w testach bez EventBus). */
+export function advanceCtx(ctx: Ctx, ticks: number): void {
+  const s = ctx.state;
+  for (let i = 0; i < ticks; i++) {
+    s.clock.tick++;
+    if (s.clock.tick % TICKS_PER_DAY === 0) dailyUpdate(ctx);
+    processJobs(ctx);
+  }
+}
+
+/** Zmiana doby: pogoda → wzrost → sąsiedzi → ceny → oferty ziemi. Kolejność ma znaczenie dla determinizmu. */
+function dailyUpdate(ctx: Ctx): void {
+  const day = Math.floor(ctx.state.clock.tick / TICKS_PER_DAY);
+  ctx.state.weather = rollWeather(ctx, day, ctx.state.weather);
+  growCrops(ctx);
+  npcDaily(ctx);
+  updatePrices(ctx, day);
+  refreshListings(ctx, false);
+  ctx.events.push({ type: 'DayStarted', dayIndex: day });
+}
+
+export type { Command } from './commands';
+export type { Result } from './ctx';

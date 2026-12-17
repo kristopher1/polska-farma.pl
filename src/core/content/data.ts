@@ -1,0 +1,19 @@
+import crops from '../../../data/crops.json';
+import commodities from '../../../data/commodities.json';
+import machines from '../../../data/machines.json';
+import balance from '../../../data/balance.json';
+import namesReal from '../../../data/names/real.json';
+import namesFictional from '../../../data/names/fictional.json';
+import { buildContent, type Content } from './content';
+
+/** Składa katalogi z /data/*.json i waliduje je schematem. */
+export function loadBundledContent(): Content {
+  return buildContent({
+    crops: crops.crops,
+    commodities: commodities.commodities,
+    machines: machines.machines,
+    starter: machines.starter,
+    nameSets: { real: namesReal.names, fictional: namesFictional.names },
+    balance,
+  });
+}

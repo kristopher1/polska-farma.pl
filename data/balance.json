@@ -1,0 +1,85 @@
+{
+  "_opis": "Balans ogólny. Temperatury: średnie miesięczne dla Lubelszczyzny (°C), opady: prawdopodobieństwo dnia z opadem.",
+  "startCash": {
+    "normal": 15000,
+    "god": 5000000
+  },
+  "startDate": {
+    "month": 3,
+    "day": 1,
+    "hour": 6
+  },
+  "climate": {
+    "meanTempC": [-3, -2, 2, 8, 14, 17, 19, 18, 13, 8, 3, -1],
+    "tempNoiseC": 3,
+    "rainChance": [0.35, 0.33, 0.33, 0.35, 0.4, 0.42, 0.42, 0.38, 0.33, 0.33, 0.38, 0.38]
+  },
+  "soilYieldFactor": {
+    "I": 1.25,
+    "II": 1.15,
+    "IIIa": 1.05,
+    "IIIb": 1.0,
+    "IVa": 0.9,
+    "IVb": 0.82,
+    "V": 0.7,
+    "VI": 0.55
+  },
+  "yield": {
+    "noFertilizer": 0.78,
+    "noSpray": 0.88,
+    "noCultivation": 0.95,
+    "lateSowPerDay": 0.006,
+    "noise": 0.05
+  },
+  "work": {
+    "efficiency": 0.85,
+    "turnMinutes": {
+      "old": 1.2,
+      "mid": 0.9,
+      "new": 0.6
+    },
+    "roadFactor": 1.35,
+    "hpReserveBonusMax": 0.15
+  },
+  "wear": {
+    "conditionPerWorkHour": 0.4,
+    "repairCostPerPointPerHp": 6
+  },
+  "delivery": {
+    "materialsHours": 4,
+    "machineHours": 24,
+    "speedUpZlPerGameHour": 120
+  },
+  "land": {
+    "pricePerHa": {
+      "I": 90000,
+      "II": 82000,
+      "IIIa": 72000,
+      "IIIb": 64000,
+      "IVa": 54000,
+      "IVb": 46000,
+      "V": 36000,
+      "VI": 26000
+    },
+    "forSaleChance": 0.12,
+    "neighborForSaleChance": 0.5,
+    "sellToNpcFactor": 0.9
+  },
+  "fuelPricePerL": 6.4,
+  "starterInventory": {
+    "seed-wheat": 250,
+    "fertilizer": 300,
+    "spray": 3
+  },
+  "godInventory": {
+    "seed-wheat": 5000,
+    "seed-barley": 3000,
+    "seed-rye": 3000,
+    "seed-rapeseed": 200,
+    "seed-corn": 500,
+    "seed-sugar-beet": 100,
+    "seed-potato": 20000,
+    "fertilizer": 20000,
+    "spray": 500
+  }
+}

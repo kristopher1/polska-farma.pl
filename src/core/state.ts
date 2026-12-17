@@ -1,0 +1,139 @@
+import type { Tick, Speed } from './time';
+import type { RngState } from './rng';
+import type { Operation, SoilClass } from './content/schema';
+
+export const SCHEMA_VERSION = 1;
+
+export type Surface = 'stubble' | 'ploughed' | 'cultivated' | 'sown' | 'grass';
+
+export interface CropState {
+  cropId: string;
+  sownTick: Tick;
+  gdd: number; // zgromadzone stopniodni
+  stage: number; // 0 = wschody … 5 = dojrzałe
+  /** Mnożniki plonu zebrane w trakcie sezonu (gleba, terminowość, uprawa). */
+  sowFactor: number;
+  fertilized: boolean;
+  sprayed: boolean;
+  rainDays: number;
+  growDays: number;
+}
+
+export interface ParcelState {
+  owner: 'player' | 'npc';
+  forSale: boolean;
+  /** Cena wystawienia (zł) – liczona przy wystawieniu, zmienia się z rynkiem. */
+  askPrice: number;
+  surface: Surface;
+  crop: CropState | null;
+  busyJobId: string | null;
+  /** Ostatnie wykonane zabiegi (do karty działki). */
+  lastOps: { op: Operation; tick: Tick }[];
+}
+
+export interface MachineInstance {
+  id: string;
+  defId: string;
+  condition: number; // 0-100
+  hours: number; // motogodziny
+  busyJobId: string | null;
+  boughtTick: Tick;
+}
+
+export interface JobPhase {
+  type: 'travel' | 'work' | 'return' | 'wait';
+  start: Tick;
+  end: Tick;
+}
+
+export interface FieldJobData {
+  kind: 'field';
+  parcelId: string;
+  op: Operation;
+  tractorId: string | null; // null dla maszyn samojezdnych (kombajn)
+  implementId: string | null;
+  cropId: string | null;
+  consumed: { commodity: string; amount: number }[];
+  passes: number;
+  destination: 'store' | 'sell';
+}
+
+export interface DeliveryJobData {
+  kind: 'delivery';
+  items: { commodity: string; amount: number }[];
+  machineDefId: string | null;
+  label: string;
+}
+
+export interface Job {
+  id: string;
+  createdTick: Tick;
+  start: Tick;
+  end: Tick;
+  phases: JobPhase[];
+  data: FieldJobData | DeliveryJobData;
+  /** Czy skutek pracy (np. zasiew) został już naniesiony na działkę. */
+  effectApplied?: boolean;
+}
+
+export type LedgerCategory =
+  | 'sale'
+  | 'purchase-materials'
+  | 'purchase-machine'
+  | 'land-buy'
+  | 'land-sell'
+  | 'repair'
+  | 'speedup'
+  | 'fuel'
+  | 'start'
+  | 'other';
+
+export interface LedgerEntry {
+  tick: Tick;
+  amount: number; // + przychód, − koszt
+  category: LedgerCategory;
+  note: string;
+}
+
+export interface LogEntry {
+  tick: Tick;
+  text: string;
+  kind: 'info' | 'good' | 'bad';
+}
+
+export interface Weather {
+  dayIndex: number;
+  tempC: number;
+  rain: boolean;
+  kind: 'sunny' | 'cloudy' | 'rain' | 'snow' | 'fog' | 'storm';
+}
+
+export interface GameState {
+  schemaVersion: number;
+  meta: {
+    farmName: string;
+    mode: 'normal' | 'god';
+    seed: number;
+    worldId: string;
+    startTick: Tick;
+  };
+  clock: { tick: Tick; speed: Speed };
+  rng: RngState;
+  nextId: number;
+  cash: number;
+  ledger: LedgerEntry[];
+  inventory: Record<string, number>;
+  parcels: Record<string, ParcelState>;
+  machines: Record<string, MachineInstance>;
+  jobs: Job[];
+  market: {
+    prices: Record<string, number>;
+    /** Historia cen dziennych: [dayIndex, cena]. Ograniczona do 2 lat. */
+    history: Record<string, [number, number][]>;
+  };
+  weather: Weather;
+  log: LogEntry[];
+  settings: { theme: 'yellow' | 'green' | 'red' | 'blue'; nameSet: 'real' | 'fictional' };
+}
+
+export type SoilClassT = SoilClass;

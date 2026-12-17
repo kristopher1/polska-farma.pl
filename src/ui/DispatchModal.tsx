@@ -1,0 +1,182 @@
+import { useState } from 'preact/hooks';
+import { env, ui, useGameVersion } from '../app/store';
+import { run } from '../app/session';
+import { previewFieldWork } from '../core/commands';
+import { OP_NAMES } from '../core/systems/jobs';
+import { inWindow, tickToDate, MONTH_NAMES_GEN } from '../core/time';
+import { fmtAmount, fmtHa, fmtHours, fmtMoney } from './format';
+
+/** Wysłanie zestawu (ciągnik + maszyna) na działkę z podglądem czasu, paliwa i materiałów. */
+export function DispatchModal() {
+  useGameVersion();
+  const d = ui.dispatch.value;
+  const g = env.game;
+  if (!d || !g) return null;
+  return <Inner key={`${d.parcelId}|${d.op}`} parcelId={d.parcelId} op={d.op} />;
+}
+
+function Inner({ parcelId, op }: { parcelId: string; op: NonNullable<typeof ui.dispatch.value>['op'] }) {
+  const sim = env.game!.sim;
+  const c = sim.content;
+  const machines = Object.values(sim.state.machines);
+  const implementsFor = machines.filter((m) => c.machine(m.defId).operations.includes(op));
+  const tractors = machines.filter((m) => c.machine(m.defId).category === 'tractor');
+  const free = <T extends { busyJobId: string | null }>(xs: T[]) => xs.find((x) => !x.busyJobId) ?? xs[0];
+  const [implId, setImpl] = useState(free(implementsFor)?.id ?? '');
+  const iDef = implId ? c.machine(sim.state.machines[implId]!.defId) : null;
+  const okTractors = tractors.filter((t) => (c.machine(t.defId).powerHp ?? 0) >= (iDef?.requiredHp ?? 0));
+  const [trId, setTr] = useState(free(okTractors)?.id ?? free(tractors)?.id ?? '');
+  const doy = tickToDate(sim.state.clock.tick).dayOfYear;
+  const crops = c.crops.filter((x) => x.id !== 'grass');
+  const [cropId, setCrop] = useState(
+    crops.find((x) => inWindow(doy, x.sowWindow[0], x.sowWindow[1]))?.id ?? crops[0]!.id,
+  );
+  const [dest, setDest] = useState<'store' | 'sell'>('store');
+  const cmd = {
+    type: 'DispatchFieldWork' as const,
+    parcelId,
+    op,
+    tractorId: iDef?.selfPropelled ? null : trId || null,
+    implementId: implId || null,
+    cropId,
+    destination: dest,
+  };
+  const pv = previewFieldWork({ state: sim.state, content: c, world: sim.world, events: [] }, cmd);
+  const close = () => (ui.dispatch.value = null);
+  const go = () => {
+    if (run(cmd)) close();
+  };
+  const wp = sim.world.parcel(parcelId);
+  const mname = (id: string) => c.machineName(sim.state.machines[id]!.defId);
+  const win = (w: [number, number]) => `${w[1]} ${MONTH_NAMES_GEN[w[0] - 1]}`;
+  return (
+    <div class="modal-bg" onClick={(e) => e.target === e.currentTarget && close()}>
+      <div class="modal">
+        <h2>
+          {OP_NAMES[op]} · działka {wp.nr}
+        </h2>
+        <p class="muted small">
+          {fmtHa(wp.areaHa)} · {wp.lengthM.toFixed(0)} ×{' '}
+          {wp.widthM.toLocaleString('pl-PL', { maximumFractionDigits: 1 })} m · dojazd{' '}
+          {(wp.distanceToFarmM / 1000).toLocaleString('pl-PL', { maximumFractionDigits: 2 })} km
+        </p>
+        {implementsFor.length === 0 ? (
+          <p class="notice bad">Nie masz maszyny do tego zabiegu – kup ją w sklepie.</p>
+        ) : (
+          <label class="field">
+            <span>Maszyna</span>
+            <select value={implId} onChange={(e) => setImpl((e.target as HTMLSelectElement).value)}>
+              {implementsFor.map((m) => {
+                const md = c.machine(m.defId);
+                return (
+                  <option key={m.id} value={m.id}>
+                    {mname(m.id)} · {md.workWidthM ?? '–'} m
+                    {md.requiredHp ? ` · min ${md.requiredHp} KM` : ''}
+                    {m.busyJobId ? ' (zajęta)' : ''}
+                  </option>
+                );
+              })}
+            </select>
+          </label>
+        )}
+        {iDef && !iDef.selfPropelled && (
+          <label class="field">
+            <span>Ciągnik</span>
+            <select value={trId} onChange={(e) => setTr((e.target as HTMLSelectElement).value)}>
+              {tractors.map((t) => {
+                const td = c.machine(t.defId);
+                const weak = (td.powerHp ?? 0) < (iDef.requiredHp ?? 0);
+                return (
+                  <option key={t.id} value={t.id} disabled={weak}>
+                    {mname(t.id)} · {td.powerHp} KM · stan {Math.round(t.condition)}%
+                    {weak ? ' (za słaby)' : ''}
+                    {t.busyJobId ? ' (zajęty)' : ''}
+                  </option>
+                );
+              })}
+            </select>
+          </label>
+        )}
+        {op === 'sow' && (
+          <label class="field">
+            <span>Uprawa</span>
+            <select value={cropId} onChange={(e) => setCrop((e.target as HTMLSelectElement).value)}>
+              {crops.map((x) => {
+                const ok = inWindow(doy, x.sowWindow[0], x.sowWindow[1]);
+                return (
+                  <option key={x.id} value={x.id}>
+                    {x.name} · siew {win(x.sowWindow[0])} – {win(x.sowWindow[1])}
+                    {ok ? ' ✓ teraz' : ''}
+                  </option>
+                );
+              })}
+            </select>
+          </label>
+        )}
+        {op === 'harvest' && (
+          <div class="choice-row">
+            <button class={`choice ${dest === 'store' ? 'active' : ''}`} onClick={() => setDest('store')}>
+              <b>🏚 Do magazynu</b>
+              <span>sprzedasz później w skupie</span>
+            </button>
+            <button class={`choice ${dest === 'sell' ? 'active' : ''}`} onClick={() => setDest('sell')}>
+              <b>💰 Od razu do skupu</b>
+              <span>po dzisiejszej cenie</span>
+            </button>
+          </div>
+        )}
+        {pv.ok ? (
+          <table class="kv plan">
+            <tbody>
+              <tr>
+                <td>Przejazdy</td>
+                <td>
+                  {pv.plan.passes} × {wp.lengthM.toFixed(0)} m
+                </td>
+              </tr>
+              <tr>
+                <td>Dojazd</td>
+                <td>{fmtHours(pv.plan.travelH)} w jedną stronę</td>
+              </tr>
+              <tr>
+                <td>Praca</td>
+                <td>
+                  {fmtHours(pv.plan.workH)}
+                  {pv.plan.refillH > 0 ? ` + ${fmtHours(pv.plan.refillH)} (uzupełnianie / rozładunek)` : ''}
+                </td>
+              </tr>
+              <tr>
+                <td>Paliwo</td>
+                <td>
+                  {pv.plan.fuelL} l · {fmtMoney(pv.plan.fuelCost)}
+                </td>
+              </tr>
+              {pv.plan.inputs.map((i) => {
+                const cd = c.commodity(i.commodity);
+                return (
+                  <tr key={i.commodity}>
+                    <td>Zużycie</td>
+                    <td>
+                      {cd.name}: {fmtAmount(i.amount, cd.unit)}{' '}
+                      <span class="muted">
+                        (masz {fmtAmount(sim.state.inventory[i.commodity] ?? 0, cd.unit)})
+                      </span>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        ) : (
+          <p class="notice bad">{pv.error}</p>
+        )}
+        <div class="actions">
+          <button onClick={close}>Anuluj</button>
+          <button class="primary" disabled={!pv.ok} onClick={go}>
+            Wyślij zestaw
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

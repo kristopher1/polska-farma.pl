@@ -1,0 +1,376 @@
+import type { Operation } from './content/schema';
+import {
+  type Ctx,
+  type Result,
+  addCash,
+  addInventory,
+  fail,
+  fmtAmount,
+  fmtMoney,
+  log,
+  newId,
+  ok,
+} from './ctx';
+import {
+  buildFieldJob,
+  finishJobNow,
+  OP_NAMES,
+  planFieldWork,
+  rigDefs,
+  speedUpCost,
+  type FieldPlan,
+} from './systems/jobs';
+import type { MachineInstance } from './state';
+import { buyPrice } from './systems/market';
+import { landValue } from './systems/land';
+import { hoursToTicks, type Speed, SPEEDS } from './time';
+
+/** Komendy gracza. Każda jest walidowana w rdzeniu; UI tylko je wysyła. */
+export type Command =
+  | { type: 'SetSpeed'; speed: Speed }
+  | {
+      type: 'DispatchFieldWork';
+      parcelId: string;
+      op: Operation;
+      tractorId: string | null;
+      implementId: string | null;
+      cropId?: string | null;
+      destination?: 'store' | 'sell';
+    }
+  | { type: 'SpeedUpJob'; jobId: string }
+  | { type: 'CancelJob'; jobId: string }
+  | { type: 'OrderMaterials'; commodity: string; amount: number }
+  | { type: 'BuyMachine'; defId: string }
+  | { type: 'SellCommodity'; commodity: string; amount: number }
+  | { type: 'BuyParcel'; parcelId: string }
+  | { type: 'SellParcel'; parcelId: string }
+  | { type: 'RepairMachine'; machineId: string }
+  | { type: 'RenameFarm'; name: string }
+  | { type: 'SetTheme'; theme: 'yellow' | 'green' | 'red' | 'blue' }
+  | { type: 'SetNameSet'; nameSet: 'real' | 'fictional' };
+
+/** Jaki stan działki dopuszcza dany zabieg. Zwraca komunikat błędu albo null. */
+export function fieldOpBlocker(ctx: Ctx, parcelId: string, op: Operation): string | null {
+  const st = ctx.state.parcels[parcelId];
+  if (!st) return 'Nieznana działka.';
+  const wp = ctx.world.parcel(parcelId);
+  if (st.owner !== 'player') return 'To nie jest Twoja działka.';
+  if (wp.landUse !== 'arable') return 'Na tej działce nie ma gruntu ornego.';
+  if (st.busyJobId) return 'Na działce trwa już praca.';
+  const c = st.crop;
+  switch (op) {
+    case 'plough':
+      return c ? 'Na działce rośnie uprawa – najpierw zbiór.' : null;
+    case 'cultivate':
+      return c
+        ? 'Na działce rośnie uprawa.'
+        : st.surface === 'cultivated'
+          ? 'Działka jest już uprawiona.'
+          : null;
+    case 'sow':
+      if (c) return 'Działka jest już obsiana.';
+      return st.surface === 'ploughed' || st.surface === 'cultivated'
+        ? null
+        : 'Przed siewem trzeba zaorać działkę.';
+    case 'fertilize':
+      if (!c || c.stage >= 5) return 'Nawozi się rosnącą uprawę.';
+      return c.fertilized ? 'Uprawa jest już nawieziona w tym sezonie.' : null;
+    case 'spray':
+      if (!c || c.stage >= 5) return 'Oprysk wykonuje się na rosnącej uprawie.';
+      return c.sprayed ? 'Uprawa jest już opryskana w tym sezonie.' : null;
+    case 'harvest':
+      return c && c.stage >= 5 ? null : 'Uprawa nie jest jeszcze dojrzała.';
+    default:
+      return 'Ten zabieg nie jest jeszcze dostępny.';
+  }
+}
+
+export type DispatchCmd = Extract<Command, { type: 'DispatchFieldWork' }>;
+
+/**
+ * Walidacja i plan wysyłki zestawu – bez zmiany stanu. Używane przez komendę
+ * oraz przez UI (podgląd czasu, paliwa i materiałów przed zatwierdzeniem).
+ */
+export function previewFieldWork(
+  ctx: Ctx,
+  c: DispatchCmd,
+):
+  | {
+      ok: true;
+      plan: FieldPlan;
+      tractor: MachineInstance | null;
+      implement: MachineInstance;
+      cropId: string | null;
+    }
+  | { ok: false; error: string } {
+  const block = fieldOpBlocker(ctx, c.parcelId, c.op);
+  if (block) return { ok: false, error: block };
+  const s = ctx.state;
+  const implement = c.implementId ? (s.machines[c.implementId] ?? null) : null;
+  if (c.implementId && !implement) return { ok: false, error: 'Nie masz takiej maszyny.' };
+  const iDef = implement ? ctx.content.machine(implement.defId) : null;
+  if (!implement || !iDef || !iDef.operations.includes(c.op)) {
+    return { ok: false, error: `Wybierz maszynę do zabiegu: ${OP_NAMES[c.op].toLowerCase()}.` };
+  }
+  const selfPropelled = !!iDef.selfPropelled;
+  const tractor = !selfPropelled && c.tractorId ? (s.machines[c.tractorId] ?? null) : null;
+  if (!selfPropelled) {
+    if (!tractor) return { ok: false, error: 'Wybierz ciągnik.' };
+    const tDef = ctx.content.machine(tractor.defId);
+    if (tDef.category !== 'tractor') return { ok: false, error: 'To nie jest ciągnik.' };
+    if ((iDef.requiredHp ?? 0) > (tDef.powerHp ?? 0)) {
+      return {
+        ok: false,
+        error:
+          `Za mało mocy: ${ctx.content.machineName(iDef.id)} wymaga ${iDef.requiredHp} KM, ` +
+          `a ${ctx.content.machineName(tDef.id)} ma ${tDef.powerHp} KM.`,
+      };
+    }
+  }
+  for (const m of [tractor, implement]) {
+    if (!m) continue;
+    if (m.busyJobId)
+      return { ok: false, error: `${ctx.content.machineName(m.defId)} jest zajęty innym zadaniem.` };
+    if (m.condition < 5) return { ok: false, error: `${ctx.content.machineName(m.defId)} wymaga naprawy.` };
+  }
+  let cropId: string | null = null;
+  if (c.op === 'sow') {
+    cropId = c.cropId ?? null;
+    if (!cropId || cropId === 'grass') return { ok: false, error: 'Wybierz uprawę do siewu.' };
+    ctx.content.crop(cropId);
+  }
+  const { tDef, mover, worker } = rigDefs(ctx, tractor, implement);
+  const plan = planFieldWork(
+    ctx,
+    c.parcelId,
+    c.op,
+    worker!,
+    mover!,
+    tDef?.powerHp ?? iDef.powerHp ?? 0,
+    cropId,
+  );
+  for (const inp of plan.inputs) {
+    const have = s.inventory[inp.commodity] ?? 0;
+    if (have + 1e-9 < inp.amount) {
+      const cd = ctx.content.commodity(inp.commodity);
+      return {
+        ok: false,
+        error: `Brakuje: ${cd.name} – potrzeba ${fmtAmount(inp.amount, cd.unit)}, w magazynie ${fmtAmount(have, cd.unit)}.`,
+      };
+    }
+  }
+  if (s.cash < plan.fuelCost)
+    return { ok: false, error: `Brak pieniędzy na paliwo (${fmtMoney(plan.fuelCost)}).` };
+  return { ok: true, plan, tractor, implement, cropId };
+}
+
+function dispatchFieldWork(ctx: Ctx, c: DispatchCmd): Result {
+  const pv = previewFieldWork(ctx, c);
+  if (!pv.ok) return fail(pv.error);
+  const { plan, tractor, implement, cropId } = pv;
+  const s = ctx.state;
+  for (const inp of plan.inputs) addInventory(ctx, inp.commodity, -inp.amount);
+  addCash(ctx, -plan.fuelCost, 'fuel', `Paliwo: ${plan.fuelL} l`);
+  const id = newId(ctx, 'j');
+  const job = buildFieldJob(
+    ctx,
+    id,
+    {
+      kind: 'field',
+      parcelId: c.parcelId,
+      op: c.op,
+      tractorId: tractor?.id ?? null,
+      implementId: implement.id,
+      cropId,
+      consumed: plan.inputs,
+      passes: plan.passes,
+      destination: c.destination ?? 'store',
+    },
+    plan,
+  );
+  s.jobs.push(job);
+  s.parcels[c.parcelId]!.busyJobId = id;
+  if (tractor) tractor.busyJobId = id;
+  implement.busyJobId = id;
+  ctx.events.push({ type: 'JobStarted', jobId: id });
+  const wp = ctx.world.parcel(c.parcelId);
+  log(
+    ctx,
+    `Wysłano: ${OP_NAMES[c.op].toLowerCase()} na działce ${wp.nr} (${plan.passes} przejazdów, ` +
+      `dojazd ${(plan.distanceM / 1000).toFixed(1)} km).`,
+  );
+  return ok();
+}
+
+function orderDelivery(
+  ctx: Ctx,
+  label: string,
+  items: { commodity: string; amount: number }[],
+  machineDefId: string | null,
+  cost: number,
+  hours: number,
+  category: 'purchase-materials' | 'purchase-machine',
+): Result {
+  if (ctx.state.cash < cost) return fail(`Za mało pieniędzy: potrzeba ${fmtMoney(cost)}.`);
+  addCash(ctx, -cost, category, `Zamówienie: ${label}`);
+  const now = ctx.state.clock.tick;
+  const end = now + hoursToTicks(hours);
+  const id = newId(ctx, 'd');
+  ctx.state.jobs.push({
+    id,
+    createdTick: now,
+    start: now,
+    end,
+    phases: [{ type: 'wait', start: now, end }],
+    data: { kind: 'delivery', items, machineDefId, label },
+  });
+  ctx.events.push({ type: 'JobStarted', jobId: id });
+  log(ctx, `Zamówiono: ${label} (${fmtMoney(cost)}), dostawa za ${hours} h.`);
+  return ok();
+}
+
+export function execute(ctx: Ctx, c: Command): Result {
+  const s = ctx.state;
+  switch (c.type) {
+    case 'SetSpeed':
+      if (!SPEEDS.includes(c.speed)) return fail('Niedozwolona prędkość.');
+      s.clock.speed = c.speed;
+      return ok();
+    case 'DispatchFieldWork':
+      return dispatchFieldWork(ctx, c);
+    case 'SpeedUpJob': {
+      const job = s.jobs.find((j) => j.id === c.jobId);
+      if (!job) return fail('Nie ma takiego zadania.');
+      const cost = speedUpCost(ctx, job);
+      if (s.cash < cost) return fail(`Przyspieszenie kosztuje ${fmtMoney(cost)}.`);
+      addCash(ctx, -cost, 'speedup', 'Przyspieszenie zadania');
+      finishJobNow(ctx, job);
+      return ok();
+    }
+    case 'CancelJob': {
+      const job = s.jobs.find((j) => j.id === c.jobId);
+      if (!job) return fail('Nie ma takiego zadania.');
+      if (job.data.kind !== 'field') return fail('Zamówienia nie można anulować.');
+      if (s.clock.tick >= job.phases[0]!.end)
+        return fail('Zestaw jest już na polu – można tylko przyspieszyć.');
+      for (const inp of job.data.consumed) addInventory(ctx, inp.commodity, inp.amount);
+      s.parcels[job.data.parcelId]!.busyJobId = null;
+      for (const id of [job.data.tractorId, job.data.implementId])
+        if (id && s.machines[id]) s.machines[id]!.busyJobId = null;
+      s.jobs = s.jobs.filter((j) => j !== job);
+      ctx.events.push({ type: 'JobCancelled', jobId: job.id });
+      log(ctx, 'Anulowano zadanie – materiały wróciły do magazynu.');
+      return ok();
+    }
+    case 'OrderMaterials': {
+      const cd = ctx.content.commodity(c.commodity);
+      if (cd.sellable) return fail('Tego towaru nie kupuje się w sklepie.');
+      if (!(c.amount > 0)) return fail('Podaj ilość.');
+      const cost = Math.round(c.amount * buyPrice(ctx, c.commodity) * 100) / 100;
+      return orderDelivery(
+        ctx,
+        `${cd.name} ${fmtAmount(c.amount, cd.unit)}`,
+        [{ commodity: c.commodity, amount: c.amount }],
+        null,
+        cost,
+        ctx.content.balance.delivery.materialsHours,
+        'purchase-materials',
+      );
+    }
+    case 'BuyMachine': {
+      const def = ctx.content.machine(c.defId);
+      return orderDelivery(
+        ctx,
+        ctx.content.machineName(def.id),
+        [],
+        def.id,
+        def.price,
+        ctx.content.balance.delivery.machineHours,
+        'purchase-machine',
+      );
+    }
+    case 'SellCommodity': {
+      const cd = ctx.content.commodity(c.commodity);
+      const have = s.inventory[c.commodity] ?? 0;
+      if (!cd.sellable) return fail('Tego nie skupujemy.');
+      const amount = Math.min(have, c.amount);
+      if (!(amount > 0)) return fail('Brak towaru w magazynie.');
+      const price = s.market.prices[c.commodity] ?? cd.basePrice;
+      const value = Math.round(amount * price);
+      addInventory(ctx, c.commodity, -amount);
+      addCash(ctx, value, 'sale', `Skup: ${cd.name} ${fmtAmount(amount, cd.unit)}`);
+      ctx.events.push({ type: 'CommoditySold', commodity: c.commodity, amount, value });
+      log(
+        ctx,
+        `Sprzedano ${cd.name.toLowerCase()} ${fmtAmount(amount, cd.unit)} za ${fmtMoney(value)}.`,
+        'good',
+      );
+      return ok();
+    }
+    case 'BuyParcel': {
+      const st = s.parcels[c.parcelId];
+      if (!st) return fail('Nieznana działka.');
+      if (st.owner === 'player') return fail('To już Twoja działka.');
+      if (!st.forSale) return fail('Ta działka nie jest na sprzedaż.');
+      if (s.cash < st.askPrice) return fail(`Za mało pieniędzy: działka kosztuje ${fmtMoney(st.askPrice)}.`);
+      const price = st.askPrice;
+      addCash(ctx, -price, 'land-buy', `Zakup działki ${ctx.world.parcel(c.parcelId).nr}`);
+      st.owner = 'player';
+      st.forSale = false;
+      st.askPrice = 0;
+      ctx.events.push({ type: 'ParcelBought', parcelId: c.parcelId, price });
+      log(
+        ctx,
+        `Kupiono działkę ${ctx.world.parcel(c.parcelId).nr} (${ctx.world.parcel(c.parcelId).areaHa.toFixed(4)} ha) za ${fmtMoney(price)}.`,
+        'good',
+      );
+      return ok();
+    }
+    case 'SellParcel': {
+      const st = s.parcels[c.parcelId];
+      if (!st || st.owner !== 'player') return fail('To nie jest Twoja działka.');
+      if (st.busyJobId) return fail('Na działce trwa praca.');
+      if (
+        ctx.world.world.startParcels.includes(c.parcelId) &&
+        c.parcelId === ctx.world.world.startParcels[0]
+      ) {
+        return fail('Na tej działce stoi Twoje siedlisko – nie można jej sprzedać.');
+      }
+      const price = Math.round(landValue(ctx, c.parcelId) * ctx.content.balance.land.sellToNpcFactor);
+      addCash(ctx, price, 'land-sell', `Sprzedaż działki ${ctx.world.parcel(c.parcelId).nr}`);
+      st.owner = 'npc';
+      ctx.events.push({ type: 'ParcelSold', parcelId: c.parcelId, price });
+      log(ctx, `Sprzedano działkę ${ctx.world.parcel(c.parcelId).nr} za ${fmtMoney(price)}.`);
+      return ok();
+    }
+    case 'RepairMachine': {
+      const m = s.machines[c.machineId];
+      if (!m) return fail('Nie masz takiej maszyny.');
+      if (m.busyJobId) return fail('Maszyna pracuje.');
+      const cost = repairCost(ctx, m.id);
+      if (cost <= 0) return fail('Maszyna jest sprawna.');
+      if (s.cash < cost) return fail(`Naprawa kosztuje ${fmtMoney(cost)}.`);
+      addCash(ctx, -cost, 'repair', `Naprawa: ${ctx.content.machineName(m.defId)}`);
+      m.condition = 100;
+      ctx.events.push({ type: 'MachineRepaired', machineId: m.id, cost });
+      return ok();
+    }
+    case 'RenameFarm':
+      if (c.name.trim().length < 2) return fail('Nazwa musi mieć co najmniej 2 znaki.');
+      s.meta.farmName = c.name.trim().slice(0, 40);
+      return ok();
+    case 'SetTheme':
+      s.settings.theme = c.theme;
+      return ok();
+    case 'SetNameSet':
+      s.settings.nameSet = c.nameSet;
+      return ok();
+  }
+}
+
+export function repairCost(ctx: Ctx, machineId: string): number {
+  const m = ctx.state.machines[machineId]!;
+  const def = ctx.content.machine(m.defId);
+  const hp = def.powerHp ?? def.requiredHp ?? 20;
+  return Math.round((100 - m.condition) * hp * ctx.content.balance.wear.repairCostPerPointPerHp);
+}

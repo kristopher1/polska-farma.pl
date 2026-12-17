@@ -1,0 +1,288 @@
+import type { Operation, MachineDef } from '../content/schema';
+import type { Ctx } from '../ctx';
+import { addCash, addInventory, fmtAmount, fmtMoney, log } from '../ctx';
+import type { FieldJobData, Job, JobPhase, MachineInstance } from '../state';
+import { hoursToTicks } from '../time';
+import { sowTimingFactor, yieldPerHa } from './crops';
+
+export const OP_NAMES: Record<Operation, string> = {
+  plough: 'Orka',
+  cultivate: 'Uprawa (brona / kultywator)',
+  sow: 'Siew',
+  fertilize: 'Nawożenie',
+  spray: 'Oprysk',
+  harvest: 'Zbiór',
+  transport: 'Transport',
+};
+
+export interface FieldPlan {
+  travelH: number;
+  workH: number;
+  refillH: number;
+  passes: number;
+  distanceM: number;
+  inputs: { commodity: string; amount: number }[];
+  fuelL: number;
+  fuelCost: number;
+  roadSpeedKmh: number;
+}
+
+/** Pojazd, który jedzie po drodze (ciągnik albo maszyna samojezdna) i maszyna, która pracuje. */
+export function rigDefs(ctx: Ctx, tractor: MachineInstance | null, implement: MachineInstance | null) {
+  const tDef = tractor ? ctx.content.machine(tractor.defId) : null;
+  const iDef = implement ? ctx.content.machine(implement.defId) : null;
+  const mover = tDef ?? iDef;
+  const worker = iDef ?? tDef;
+  return { tDef, iDef, mover, worker };
+}
+
+/** Materiał potrzebny do zabiegu (nasiona, nawóz, środek ochrony). */
+export function inputsFor(ctx: Ctx, op: Operation, parcelId: string, cropId: string | null) {
+  const area = ctx.world.parcel(parcelId).areaHa;
+  const st = ctx.state.parcels[parcelId]!;
+  const cid = op === 'sow' ? cropId : (st.crop?.cropId ?? null);
+  if (!cid) return [];
+  const crop = ctx.content.crop(cid);
+  const r = (x: number) => Math.ceil(x * 10) / 10;
+  if (op === 'sow') return [{ commodity: crop.seed, amount: r(crop.seedKgPerHa * area) }];
+  if (op === 'fertilize') return [{ commodity: 'fertilizer', amount: r(crop.fertKgPerHa * area) }];
+  if (op === 'spray')
+    return crop.sprayLPerHa > 0 ? [{ commodity: 'spray', amount: r(crop.sprayLPerHa * area) }] : [];
+  return [];
+}
+
+/**
+ * Czas pracy na działce. Kluczowe dla polskich pasów: liczba przejazdów = szerokość działki /
+ * szerokość robocza, a każdy przejazd kończy się nawrotem. Na wąskim pasie nawroty i dojazdy
+ * zajmują dużą część czasu – większe (scalone) pole pracuje się efektywniej.
+ */
+export function planFieldWork(
+  ctx: Ctx,
+  parcelId: string,
+  op: Operation,
+  worker: MachineDef,
+  mover: MachineDef,
+  tractorHp: number,
+  cropId: string | null,
+): FieldPlan {
+  const b = ctx.content.balance;
+  const wp = ctx.world.parcel(parcelId);
+  const width = worker.workWidthM ?? 2;
+  const passes = Math.max(1, Math.ceil(wp.widthM / width));
+  const reserve = worker.requiredHp ? Math.max(0, tractorHp / worker.requiredHp - 1) : 0;
+  const speed = (worker.workSpeedKmh ?? 6) * (1 + Math.min(b.work.hpReserveBonusMax, reserve * 0.3));
+  const driveH = (passes * wp.lengthM) / 1000 / speed / b.work.efficiency;
+  const turnH = (passes * b.work.turnMinutes[worker.ageClass]) / 60;
+  const workH = driveH + turnH;
+  const distanceM = wp.distanceToFarmM * b.work.roadFactor;
+  const roadSpeedKmh = mover.roadSpeedKmh ?? 20;
+  const travelH = distanceM / 1000 / roadSpeedKmh;
+  const inputs = inputsFor(ctx, op, parcelId, cropId);
+  // uzupełnianie zbiornika: każdy dodatkowy kurs to dojazd tam i z powrotem + 15 min załadunku
+  let refillH = 0;
+  const cap = worker.capacity;
+  if (cap && inputs[0] && (cap.unit === 'kg' || cap.unit === 'l')) {
+    const trips = Math.ceil(inputs[0].amount / cap.amount);
+    refillH = Math.max(0, trips - 1) * (2 * travelH + 0.25);
+  }
+  if (op === 'harvest' && cap && cap.unit === 't') {
+    const crop = ctx.state.parcels[parcelId]?.crop;
+    if (crop) {
+      const est = ctx.content.crop(crop.cropId).baseYieldTph * wp.areaHa;
+      refillH = Math.ceil(est / cap.amount) * (10 / 60); // rozładunek zbiornika na przyczepę
+    }
+  }
+  const totalH = 2 * travelH + workH + refillH;
+  const fuelL = Math.round((mover.fuelLph ?? 5) * totalH * 10) / 10;
+  return {
+    travelH,
+    workH,
+    refillH,
+    passes,
+    distanceM,
+    inputs,
+    fuelL,
+    fuelCost: fuelL * b.fuelPricePerL,
+    roadSpeedKmh,
+  };
+}
+
+export function buildFieldJob(ctx: Ctx, id: string, data: FieldJobData, plan: FieldPlan): Job {
+  const now = ctx.state.clock.tick;
+  const tTravel = hoursToTicks(plan.travelH);
+  const tWork = hoursToTicks(plan.workH + plan.refillH);
+  const phases: JobPhase[] = [
+    { type: 'travel', start: now, end: now + tTravel },
+    { type: 'work', start: now + tTravel, end: now + tTravel + tWork },
+    { type: 'return', start: now + tTravel + tWork, end: now + 2 * tTravel + tWork },
+  ];
+  return { id, createdTick: now, start: now, end: phases[2]!.end, phases, data };
+}
+
+/** Skutek zabiegu na działce – wywoływany w chwili zakończenia fazy pracy. */
+function applyFieldEffect(ctx: Ctx, job: Job, d: FieldJobData): void {
+  const st = ctx.state.parcels[d.parcelId]!;
+  const wp = ctx.world.parcel(d.parcelId);
+  const now = ctx.state.clock.tick;
+  st.lastOps.unshift({ op: d.op, tick: now });
+  st.lastOps.length = Math.min(st.lastOps.length, 8);
+  switch (d.op) {
+    case 'plough':
+      st.surface = 'ploughed';
+      st.crop = null;
+      break;
+    case 'cultivate':
+      st.surface = 'cultivated';
+      break;
+    case 'sow': {
+      const cropId = d.cropId!;
+      const prepared = st.surface === 'cultivated' ? 1 : ctx.content.balance.yield.noCultivation;
+      st.crop = {
+        cropId,
+        sownTick: now,
+        gdd: 0,
+        stage: 0,
+        sowFactor: prepared * sowTimingFactor(ctx, cropId, now),
+        fertilized: false,
+        sprayed: false,
+        rainDays: 0,
+        growDays: 0,
+      };
+      st.surface = 'sown';
+      ctx.events.push({ type: 'CropSown', parcelId: d.parcelId, cropId });
+      break;
+    }
+    case 'fertilize':
+      if (st.crop) st.crop.fertilized = true;
+      break;
+    case 'spray':
+      if (st.crop) st.crop.sprayed = true;
+      break;
+    case 'harvest': {
+      const c = st.crop;
+      if (!c) break;
+      const def = ctx.content.crop(c.cropId);
+      const amount = Math.round(yieldPerHa(ctx, d.parcelId, c) * wp.areaHa * 100) / 100;
+      const price = ctx.state.market.prices[def.commodity] ?? ctx.content.commodity(def.commodity).basePrice;
+      const sold = d.destination === 'sell';
+      const value = Math.round(amount * price);
+      if (sold) addCash(ctx, value, 'sale', `Sprzedaż z pola: ${def.name} ${fmtAmount(amount, 't')}`);
+      else addInventory(ctx, def.commodity, amount);
+      st.crop = null;
+      st.surface = 'stubble';
+      ctx.events.push({
+        type: 'CropHarvested',
+        parcelId: d.parcelId,
+        commodity: def.commodity,
+        amount,
+        sold,
+        value,
+      });
+      log(
+        ctx,
+        `Zebrano ${def.name.toLowerCase()} z działki ${wp.nr}: ${fmtAmount(amount, 't')} ` +
+          `(${(amount / wp.areaHa).toFixed(2)} t/ha)` +
+          (sold ? `, sprzedano za ${fmtMoney(value)}.` : ', do magazynu.'),
+        'good',
+      );
+      break;
+    }
+    case 'transport':
+      break;
+  }
+  ctx.events.push({ type: 'FieldOperationCompleted', parcelId: d.parcelId, op: d.op });
+  ctx.events.push({ type: 'JobPhaseChanged', jobId: job.id, phase: 'return' });
+}
+
+function wearMachines(ctx: Ctx, d: FieldJobData, hours: number): void {
+  for (const id of [d.tractorId, d.implementId]) {
+    if (!id) continue;
+    const m = ctx.state.machines[id];
+    if (!m) continue;
+    m.hours = Math.round((m.hours + hours) * 10) / 10;
+    m.condition = Math.max(
+      0,
+      Math.round((m.condition - hours * ctx.content.balance.wear.conditionPerWorkHour) * 10) / 10,
+    );
+    m.busyJobId = null;
+  }
+}
+
+function completeJob(ctx: Ctx, job: Job): void {
+  const d = job.data;
+  if (d.kind === 'field') {
+    const st = ctx.state.parcels[d.parcelId];
+    if (st) st.busyJobId = null;
+    const hours = ((job.end - job.start) * 10) / 60;
+    wearMachines(ctx, d, hours);
+    log(ctx, `Zestaw wrócił z działki ${ctx.world.parcel(d.parcelId).nr} (${OP_NAMES[d.op].toLowerCase()}).`);
+  } else {
+    for (const it of d.items) addInventory(ctx, it.commodity, it.amount);
+    if (d.machineDefId) {
+      const id = `m${ctx.state.nextId++}`;
+      ctx.state.machines[id] = {
+        id,
+        defId: d.machineDefId,
+        condition: 100,
+        hours: 0,
+        busyJobId: null,
+        boughtTick: ctx.state.clock.tick,
+      };
+    }
+    ctx.events.push({ type: 'DeliveryArrived', jobId: job.id, label: d.label });
+    log(ctx, `Dostawa: ${d.label}.`, 'good');
+  }
+  ctx.events.push({ type: 'JobCompleted', jobId: job.id });
+}
+
+/** Wywoływane co tick: przejścia faz, skutki zabiegów, zakończenia zadań. */
+export function processJobs(ctx: Ctx): void {
+  const now = ctx.state.clock.tick;
+  const done: Job[] = [];
+  for (const job of ctx.state.jobs) {
+    if (job.data.kind === 'field') {
+      const work = job.phases.find((p) => p.type === 'work')!;
+      if (!job.effectApplied && now >= work.end) {
+        job.effectApplied = true;
+        applyFieldEffect(ctx, job, job.data);
+      }
+      const travel = job.phases[0]!;
+      if (travel.end === now && travel.end !== work.end) {
+        ctx.events.push({ type: 'JobPhaseChanged', jobId: job.id, phase: 'work' });
+      }
+    }
+    if (job.end <= now) done.push(job);
+  }
+  if (done.length) {
+    ctx.state.jobs = ctx.state.jobs.filter((j) => !done.includes(j));
+    for (const j of done) completeJob(ctx, j);
+  }
+}
+
+/**
+ * Płatne przyspieszenie: wszystkie pozostałe fazy kończą się teraz.
+ * Koszt proporcjonalny do pozostałych godzin gry.
+ */
+export function speedUpCost(ctx: Ctx, job: Job): number {
+  const leftH = Math.max(0, ((job.end - ctx.state.clock.tick) * 10) / 60);
+  return Math.max(10, Math.ceil(leftH * ctx.content.balance.delivery.speedUpZlPerGameHour));
+}
+
+export function finishJobNow(ctx: Ctx, job: Job): void {
+  const now = ctx.state.clock.tick;
+  for (const ph of job.phases) {
+    ph.start = Math.min(ph.start, now);
+    ph.end = Math.min(ph.end, now);
+  }
+  job.end = now;
+  // skutek pracy zostanie zastosowany w processJobs (work.end === now)
+  processJobs(ctx);
+}
+
+export function jobLabel(ctx: Ctx, job: Job): string {
+  const d = job.data;
+  if (d.kind === 'delivery') return `Dostawa: ${d.label}`;
+  const machine = d.tractorId ?? d.implementId;
+  const name = machine ? ctx.content.machineName(ctx.state.machines[machine]!.defId) : '';
+  return `${OP_NAMES[d.op]} · działka ${ctx.world.parcel(d.parcelId).nr} · ${name}`;
+}
