@@ -1,3 +1,4 @@
+import { Forecast, WEATHER_ICON } from './Forecast';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { env, ui, useGameVersion } from '../app/store';
 import { run, saveNow } from '../app/session';
@@ -13,8 +14,6 @@ import {
 } from '../core/time';
 import { WEATHER_NAMES } from '../core/systems/weather';
 import { fmtMoney } from './format';
-
-const WEATHER_ICON = { sunny: '☀️', cloudy: '☁️', rain: '🌧️', snow: '🌨️', fog: '🌫️', storm: '⛈️' } as const;
 
 /** Licznik gotówki z płynną animacją (tween). */
 function CashCounter({ value }: { value: number }) {
@@ -43,6 +42,7 @@ export function TopBar() {
   const sim = env.game!.sim;
   const s = sim.state;
   const d = tickToDate(s.clock.tick);
+  const [wx, setWx] = useState(false);
   const setSpeed = (speed: Speed) => run({ type: 'SetSpeed', speed });
   const skip = (days: number) => {
     // przewijanie: N dób naprzód, lądujemy o 6:00 rano
@@ -56,8 +56,21 @@ export function TopBar() {
         <span title={SEASON_NAMES[seasonOf(d.month)]}>
           📅 <b>{formatDate(s.clock.tick)}</b> <span class="clock">{formatClock(s.clock.tick)}</span>
         </span>
-        <span title={WEATHER_NAMES[s.weather.kind]}>
-          {WEATHER_ICON[s.weather.kind]} {s.weather.tempC.toFixed(0)}°C
+        <span class="wx-wrap">
+          <button
+            class="wx"
+            title={`${WEATHER_NAMES[s.weather.kind]} – kliknij, aby zobaczyć prognozę`}
+            onClick={() => setWx(!wx)}
+          >
+            {WEATHER_ICON[s.weather.kind]} {s.weather.tempC.toFixed(0)}°C ▾
+          </button>
+          {wx && (
+            <div class="wx-pop card" onClick={() => setWx(false)}>
+              <b class="small">Prognoza pogody</b>
+              <Forecast />
+              <span class="small muted">Im dalej, tym mniej pewna.</span>
+            </div>
+          )}
         </span>
         <span>
           💰 <CashCounter value={s.cash} />

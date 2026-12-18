@@ -7,6 +7,8 @@ import { STAGE_NAMES } from '../core/systems/crops';
 import { formatDate, inWindow, MONTH_NAMES_GEN, tickToDate, TICKS_PER_DAY } from '../core/time';
 import { LineChart, MonthBars } from './Charts';
 import { fmtHa, fmtMoney } from './format';
+import { Forecast } from './Forecast';
+import { forecast } from '../core/systems/weather';
 
 const sim = () => env.game!.sim;
 const ctxOf = (s: Simulation) => ({ state: s.state, content: s.content, world: s.world, events: [] });
@@ -97,6 +99,25 @@ function todos(s: Simulation): Todo[] {
       out.push({ ico: '⛏', text: `Działka ${nr} czeka na orkę (trwa okres siewu)`, parcelId: id });
     }
   }
+  const tank = st.inventory.diesel ?? 0;
+  if (tank < s.content.balance.fuel.tankL * 0.15)
+    out.push({
+      ico: '⛽',
+      text: `Mało paliwa w zbiorniku (${Math.round(tank)} l) – zamów ON w sklepie, na stacji jest drożej`,
+    });
+  // pokos na łące, a w prognozie deszcz w ciągu 2 dni
+  const wet = forecast(ctx)
+    .slice(0, 2)
+    .find((f) => f.rainPct >= 60);
+  if (wet)
+    for (const [id, p] of Object.entries(st.parcels))
+      if (p.owner === 'player' && p.meadow?.swath)
+        out.push({
+          ico: '🌧',
+          text: `Deszcz w prognozie (${wet.rainPct}%) – pokos na łące ${s.world.parcel(id).nr} zmoknie, pospiesz się`,
+          parcelId: id,
+          urgent: true,
+        });
   for (const m of Object.values(st.machines))
     if (m.condition < 40 && !m.busyJobId)
       out.push({
@@ -147,6 +168,8 @@ export function Farm() {
       <p class="small muted">
         Ziemia {fmtMoney(worth.land)} · maszyny {fmtMoney(worth.machines)} · zapasy {fmtMoney(worth.stock)}
       </p>
+      <h3>Prognoza pogody</h3>
+      <Forecast />
       <h3>Do zrobienia</h3>
       {list.length ? (
         <ul class="todo">
@@ -259,6 +282,7 @@ const CATEGORY_NAMES: Record<string, string> = {
   sale: 'Sprzedaż płodów',
   'purchase-materials': 'Materiały',
   'purchase-machine': 'Maszyny',
+  'machine-sell': 'Sprzedaż maszyn',
   'land-buy': 'Zakup ziemi',
   'land-sell': 'Sprzedaż ziemi',
   repair: 'Naprawy',

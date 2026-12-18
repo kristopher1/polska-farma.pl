@@ -208,7 +208,20 @@ function Inner({
               <tr>
                 <td>Paliwo</td>
                 <td>
-                  {pv.plan.fuelL} l · {fmtMoney(pv.plan.fuelCost)}
+                  {pv.plan.fuelL} l{pv.plan.fuelFromTankL > 0 && ` · ze zbiornika ${pv.plan.fuelFromTankL} l`}
+                  {pv.plan.fuelFromStationL > 0 && (
+                    <span class="warn">
+                      {' '}
+                      · na stacji {pv.plan.fuelFromStationL} l za {fmtMoney(pv.plan.fuelCost)}
+                    </span>
+                  )}
+                </td>
+              </tr>
+              <tr>
+                <td>Awaria</td>
+                <td class={pv.breakdownRisk >= 0.15 ? 'warn' : ''}>
+                  ryzyko {Math.max(1, Math.round(pv.breakdownRisk * 100))}%
+                  <span class="muted"> (stan techniczny, wiek i przebieg zestawu)</span>
                 </td>
               </tr>
               {pv.plan.inputs.map((i) => {

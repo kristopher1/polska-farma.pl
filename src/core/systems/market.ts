@@ -19,7 +19,7 @@ export function updatePrices(ctx: Ctx, dayIndex: number): void {
   const doy = tickToDate(dayIndex * TICKS_PER_DAY).dayOfYear;
   const m = ctx.state.market;
   for (const c of ctx.content.commodities) {
-    if (!c.sellable) continue;
+    if (!c.sellable && !c.marketPrice) continue;
     const target = seasonalTarget(c.basePrice, c.harvestDip, doy);
     const prev = m.prices[c.id] ?? target;
     const logP =
@@ -32,9 +32,16 @@ export function updatePrices(ctx: Ctx, dayIndex: number): void {
   }
 }
 
-/** Cena zakupu materiałów (stała z katalogu w M1). */
+/** Cena zakupu materiałów: stała z katalogu albo dzienne notowanie (np. olej napędowy). */
 export function buyPrice(ctx: Ctx, commodity: string): number {
-  return ctx.content.commodity(commodity).basePrice;
+  const c = ctx.content.commodity(commodity);
+  return c.marketPrice ? (ctx.state.market.prices[commodity] ?? c.basePrice) : c.basePrice;
+}
+
+/** Cena oleju napędowego na stacji (z narzutem) – za paliwo, którego brakuje w zbiorniku. */
+export function stationFuelPrice(ctx: Ctx): number {
+  const p = buyPrice(ctx, 'diesel') * (1 + ctx.content.balance.fuel.stationPremium);
+  return Math.round(p * 100) / 100;
 }
 
 /** Cena skupu dla gracza: notowanie rynkowe × mnożnik poziomu trudności. */

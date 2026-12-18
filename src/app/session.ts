@@ -183,6 +183,14 @@ function wireEvents(sim: Simulation): void {
     if (e.stage === 5)
       toast(`Działka ${sim.world.parcel(e.parcelId).nr}: uprawa dojrzała – czas na zbiór!`, 'good');
   });
+  b.on('MachineBrokeDown', (e) => {
+    sound.play('error');
+    const m = sim.state.machines[e.machineId];
+    toast(
+      `Awaria: ${m ? sim.content.machineName(m.defId) : 'maszyna'} – przestój i naprawa ${fmtMoney(e.cost)}.`,
+      'bad',
+    );
+  });
   b.on('ParcelBought', () => env.game?.renderer?.select(ui.selected.value));
 }
 

@@ -1,5 +1,5 @@
 {
-  "_opis": "Towary. basePrice w zł za jednostkę (t, kg, l). Zmienność dzienna (sigma) i spadek ceny w żniwa (harvestDip) sterują rynkiem.",
+  "_opis": "Towary. basePrice w zł za jednostkę (t, kg, l). Zmienność dzienna (sigma) i spadek ceny w żniwa (harvestDip) sterują rynkiem. marketPrice: materiał o zmiennej cenie zakupu (notowanie dzienne, np. olej napędowy).",
   "commodities": [
     {
       "id": "wheat",
@@ -180,6 +180,16 @@
       "sigma": 0,
       "harvestDip": 0,
       "sellable": false
+    },
+    {
+      "id": "diesel",
+      "name": "Olej napędowy",
+      "unit": "l",
+      "basePrice": 6.4,
+      "sigma": 0.008,
+      "harvestDip": 0.03,
+      "sellable": false,
+      "marketPrice": true
     }
   ]
 }

@@ -81,7 +81,8 @@
     "seed-wheat": 250,
     "fertilizer": 300,
     "spray": 3,
-    "wrap-film": 0
+    "wrap-film": 0,
+    "diesel": 400
   },
   "godInventory": {
     "seed-wheat": 5000,
@@ -92,7 +93,8 @@
     "seed-sugar-beet": 100,
     "seed-potato": 20000,
     "fertilizer": 20000,
-    "spray": 500
+    "spray": 500,
+    "diesel": 2000
   },
   "meadow": {
     "_opis": "Łąki: przyrost suchej masy siana t/ha/dzień = max(0, temp - baseTempC) × growthPerDegree × gleba; koszenie od minMowTph.",
@@ -170,5 +172,36 @@
       "sellPrice": 0.94
     }
   },
-  "_opis_difficulty": "Poziomy trudności: gotówka startowa (tryb normalny), mnożnik plonów i cen skupu."
+  "_opis_difficulty": "Poziomy trudności: gotówka startowa (tryb normalny), mnożnik plonów i cen skupu.",
+  "fuel": {
+    "_opis": "Zbiornik ON na siedlisku (l). Brakujące paliwo kupowane na stacji drożej o stationPremium.",
+    "tankL": 2000,
+    "stationPremium": 0.15
+  },
+  "breakdown": {
+    "_opis": "Awarie: intensywność na motogodzinę wg wieku × (1 + ((100 − stan)/conditionScale)²) × (1 + mth/hoursScale). Przestój (h), koszt (zł/KM), utrata stanu (pkt).",
+    "perHour": {
+      "old": 0.012,
+      "mid": 0.007,
+      "new": 0.003
+    },
+    "conditionScale": 30,
+    "hoursScale": 10000,
+    "delayH": [2, 10],
+    "costPerHp": [10, 30],
+    "conditionLoss": [5, 15]
+  },
+  "usedMarket": {
+    "_opis": "Giełda maszyn używanych: oferty od handlarzy i sąsiadów, cena od wartości rynkowej ± szum. Handlarz odkupuje maszyny o dealerMargin taniej niż wartość rynkowa (|szum ceny| ≤ maxJitter < dealerMargin – brak arbitrażu).",
+    "maxListings": 7,
+    "newChancePerDay": 0.3,
+    "lifeDays": [10, 40],
+    "condition": [30, 92],
+    "hoursPerConditionPoint": 70,
+    "priceNoise": 0.06,
+    "deliveryHours": 12,
+    "maxJitter": 0.12,
+    "dealerMargin": 0.15
+  },
+  "forecastDays": 7
 }

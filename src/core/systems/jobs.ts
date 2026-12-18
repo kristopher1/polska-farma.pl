@@ -4,7 +4,8 @@ import { addCash, addInventory, fmtAmount, fmtMoney, log } from '../ctx';
 import type { FieldJobData, Job, JobPhase, MachineInstance } from '../state';
 import { hoursToTicks } from '../time';
 import { sowTimingFactor, yieldPerHa } from './crops';
-import { sellPrice } from './market';
+import { sellPrice, stationFuelPrice } from './market';
+import { applyBreakdown } from './breakdowns';
 import { applyMeadowEffect, isMeadowOp, meadowWorkOverride } from './meadow';
 
 export const OP_NAMES: Record<Operation, string> = {
@@ -31,6 +32,10 @@ export interface FieldPlan {
   distanceM: number;
   inputs: { commodity: string; amount: number }[];
   fuelL: number;
+  /** Paliwo ze zbiornika gospodarstwa (l) i dokupione na stacji (l). */
+  fuelFromTankL: number;
+  fuelFromStationL: number;
+  /** Koszt paliwa ze stacji (zł) – płacony przy wysyłce. */
   fuelCost: number;
   roadSpeedKmh: number;
 }
@@ -115,6 +120,9 @@ export function planFieldWork(
   }
   const totalH = 2 * travelH + workH + refillH;
   const fuelL = Math.round((mover.fuelLph ?? 5) * totalH * 10) / 10;
+  const tank = ctx.state.inventory.diesel ?? 0;
+  const fuelFromTankL = Math.round(Math.min(tank, fuelL) * 10) / 10;
+  const fuelFromStationL = Math.round((fuelL - fuelFromTankL) * 10) / 10;
   return {
     travelH,
     workH,
@@ -123,7 +131,9 @@ export function planFieldWork(
     distanceM,
     inputs,
     fuelL,
-    fuelCost: fuelL * b.fuelPricePerL,
+    fuelFromTankL,
+    fuelFromStationL,
+    fuelCost: Math.round(fuelFromStationL * stationFuelPrice(ctx) * 100) / 100,
     roadSpeedKmh,
   };
 }
@@ -254,8 +264,8 @@ function completeJob(ctx: Ctx, job: Job): void {
       ctx.state.machines[id] = {
         id,
         defId: d.machineDefId,
-        condition: 100,
-        hours: 0,
+        condition: d.machineState?.condition ?? 100,
+        hours: d.machineState?.hours ?? 0,
         busyJobId: null,
         boughtTick: ctx.state.clock.tick,
       };
@@ -273,6 +283,8 @@ export function processJobs(ctx: Ctx): void {
   for (const job of ctx.state.jobs) {
     if (job.data.kind === 'field') {
       const work = job.phases.find((p) => p.type === 'work')!;
+      const bd = job.data.breakdown;
+      if (bd && !bd.applied && now >= bd.at) applyBreakdown(ctx, job);
       if (!job.effectApplied && now >= work.end) {
         job.effectApplied = true;
         applyFieldEffect(ctx, job, job.data);
@@ -306,6 +318,9 @@ export function finishJobNow(ctx: Ctx, job: Job): void {
     ph.end = Math.min(ph.end, now);
   }
   job.end = now;
+  // awaria zaplanowana na później i tak się wydarzy (przyspieszenie nie naprawia maszyny)
+  if (job.data.kind === 'field' && job.data.breakdown && !job.data.breakdown.applied)
+    job.data.breakdown.at = Math.min(job.data.breakdown.at, now);
   // skutek pracy zostanie zastosowany w processJobs (work.end === now)
   processJobs(ctx);
 }

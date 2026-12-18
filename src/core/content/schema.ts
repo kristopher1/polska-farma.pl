@@ -7,6 +7,7 @@ export type SoilClass = z.infer<typeof SoilClassSchema>;
 
 const MonthDay = z.tuple([z.number().int().min(1).max(12), z.number().int().min(1).max(31)]);
 const soilMap = z.record(SoilClassSchema, z.number());
+const range = z.tuple([z.number(), z.number()]);
 
 export const CropDefSchema = z.object({
   id: z.string(),
@@ -33,6 +34,8 @@ export const CommodityDefSchema = z.object({
   sigma: z.number().nonnegative(),
   harvestDip: z.number().nonnegative(),
   sellable: z.boolean(),
+  /** Materiał o zmiennej cenie zakupu (notowanie dzienne), np. olej napędowy. */
+  marketPrice: z.boolean().optional(),
 });
 export type CommodityDef = z.infer<typeof CommodityDefSchema>;
 
@@ -128,6 +131,27 @@ export const BalanceSchema = z.object({
     speedUpZlPerGameHour: z.number(),
   }),
   fuelPricePerL: z.number(),
+  fuel: z.object({ tankL: z.number().positive(), stationPremium: z.number().nonnegative() }),
+  breakdown: z.object({
+    perHour: z.object({ old: z.number(), mid: z.number(), new: z.number() }),
+    conditionScale: z.number().positive(),
+    hoursScale: z.number().positive(),
+    delayH: range,
+    costPerHp: range,
+    conditionLoss: range,
+  }),
+  usedMarket: z.object({
+    maxListings: z.number().int().nonnegative(),
+    newChancePerDay: z.number(),
+    lifeDays: range,
+    condition: range,
+    hoursPerConditionPoint: z.number(),
+    priceNoise: z.number(),
+    maxJitter: z.number(),
+    dealerMargin: z.number(),
+    deliveryHours: z.number(),
+  }),
+  forecastDays: z.number().int().min(1).max(14),
   meadow: z.object({
     baseTempC: z.number(),
     growthPerDegree: z.number(),

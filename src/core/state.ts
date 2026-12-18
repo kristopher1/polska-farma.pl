@@ -2,7 +2,7 @@ import type { Tick, Speed } from './time';
 import type { RngState } from './rng';
 import type { Operation, SoilClass } from './content/schema';
 
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 export type Difficulty = 'easy' | 'normal' | 'hard';
 
@@ -100,12 +100,38 @@ export interface FieldJobData {
   consumed: { commodity: string; amount: number }[];
   passes: number;
   destination: 'store' | 'sell';
+  /** Olej napędowy pobrany ze zbiornika gospodarstwa (zwracany przy anulowaniu). */
+  fuelTankL?: number;
+  /** Wylosowana przy wysyłce awaria (przestój w trakcie pracy). */
+  breakdown?: Breakdown;
+}
+
+/** Awaria w trakcie pracy: maszyna staje na `delay` ticków, naprawa kosztuje `cost`. */
+export interface Breakdown {
+  machineId: string;
+  at: Tick;
+  delay: number;
+  cost: number;
+  conditionLoss: number;
+  applied: boolean;
+}
+
+/** Oferta na giełdzie maszyn używanych. */
+export interface UsedListing {
+  id: string;
+  defId: string;
+  condition: number;
+  hours: number;
+  price: number;
+  untilTick: Tick;
 }
 
 export interface DeliveryJobData {
   kind: 'delivery';
   items: { commodity: string; amount: number }[];
   machineDefId: string | null;
+  /** Maszyna używana: stan i motogodziny (nowa: 100% i 0 mth). */
+  machineState?: { condition: number; hours: number };
   label: string;
 }
 
@@ -124,6 +150,7 @@ export type LedgerCategory =
   | 'sale'
   | 'purchase-materials'
   | 'purchase-machine'
+  | 'machine-sell'
   | 'land-buy'
   | 'land-sell'
   | 'repair'
@@ -180,6 +207,10 @@ export interface GameState {
     history: Record<string, [number, number][]>;
   };
   weather: Weather;
+  /** Rzeczywista pogoda na kolejne dni (źródło prognozy; gracz widzi ją z błędem). */
+  weatherAhead: Weather[];
+  /** Giełda maszyn używanych. */
+  usedMachines: UsedListing[];
   economy: {
     /** Indeks cen ziemi (1 = poziom startowy) i jego historia [dayIndex, indeks]. */
     landIndex: number;

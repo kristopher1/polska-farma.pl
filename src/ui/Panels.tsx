@@ -2,8 +2,10 @@ import { useState } from 'preact/hooks';
 import { env, setGfx, ui, type PanelId, useGameVersion } from '../app/store';
 import { sound } from '../audio/sound';
 import { exportSave, quitToMenu, run, saveNow } from '../app/session';
-import { repairCost } from '../core/commands';
-import { sellPrice } from '../core/systems/market';
+import { fuelTankFree, repairCost } from '../core/commands';
+import { buyPrice, sellPrice, stationFuelPrice } from '../core/systems/market';
+import { breakdownRate, isBrokenDown } from '../core/systems/breakdowns';
+import { dealerOffer } from '../core/systems/usedMarket';
 import { jobLabel, speedUpCost, OP_NAMES } from '../core/systems/jobs';
 import { formatClock, formatDate } from '../core/time';
 import { fmtAmount, fmtMoney, fmtTicks } from './format';
@@ -80,7 +82,9 @@ function Machines() {
     <div class="mgrid">
       {Object.values(s.machines).map((m) => {
         const d = c.machine(m.defId);
-        const cost = repairCost({ state: s, content: c, world: sim().world, events: [] }, m.id);
+        const cost = repairCost(pctx(), m.id);
+        // awarie na 100 mth → szansa awarii w ciągu 10 h pracy
+        const risk10 = 1 - Math.exp(-breakdownRate(pctx(), m) * 10);
         return (
           <div key={m.id} class="mcard">
             <MachineIcon def={d} size={56} />
@@ -99,10 +103,31 @@ function Machines() {
             <span class="small">
               {m.busyJobId ? '⏳ w pracy' : '🏚 w garażu'} · {Math.round(m.hours)} mth
             </span>
-            {cost > 0 && !m.busyJobId && (
-              <button class="small" onClick={() => run({ type: 'RepairMachine', machineId: m.id })}>
-                Napraw ({fmtMoney(cost)})
-              </button>
+            <span
+              class={`small ${risk10 > 0.15 ? 'warn' : 'muted'}`}
+              title="Szansa awarii w ciągu 10 godzin pracy (rośnie z wiekiem, przebiegiem i zużyciem)"
+            >
+              Ryzyko awarii: {Math.round(risk10 * 100)}% / 10 h
+            </span>
+            {!m.busyJobId && (
+              <div class="actions">
+                {cost > 0 && (
+                  <button class="small" onClick={() => run({ type: 'RepairMachine', machineId: m.id })}>
+                    Napraw ({fmtMoney(cost)})
+                  </button>
+                )}
+                <button
+                  class="small"
+                  title="Handlarz płaci wartość rynkową minus marża"
+                  onClick={() => {
+                    const v = dealerOffer(pctx(), m.id);
+                    if (confirm(`Sprzedać ${c.machineName(d.id)} za ${fmtMoney(v)}?`))
+                      run({ type: 'SellMachine', machineId: m.id });
+                  }}
+                >
+                  Sprzedaj · {fmtMoney(dealerOffer(pctx(), m.id))}
+                </button>
+              </div>
             )}
           </div>
         );
@@ -112,10 +137,42 @@ function Machines() {
 }
 
 function Storage() {
+  const s = sim().state;
+  const items = Object.entries(s.inventory).filter(([k, v]) => v > 0 && k !== 'diesel');
+  return (
+    <>
+      <FuelTank />
+      {items.length ? <StorageTable items={items} /> : <p class="empty">Magazyn jest pusty.</p>}
+    </>
+  );
+}
+
+function FuelTank() {
   const s = sim().state,
-    c = sim().content;
-  const items = Object.entries(s.inventory).filter(([, v]) => v > 0);
-  if (!items.length) return <p class="empty">Magazyn jest pusty.</p>;
+    b = sim().content.balance.fuel;
+  const have = s.inventory.diesel ?? 0;
+  const pct = Math.min(100, (have / b.tankL) * 100);
+  return (
+    <div class="tank">
+      <div class="row">
+        <b class="small">⛽ Zbiornik ON</b>
+        <span class="small">
+          {fmtAmount(have, 'l')} / {fmtAmount(b.tankL, 'l')}
+        </span>
+      </div>
+      <div class="bar">
+        <span style={{ width: `${pct}%`, background: pct < 15 ? 'var(--red)' : undefined }} />
+      </div>
+      <span class="small muted">
+        Cena hurtowa {buyPrice(pctx(), 'diesel').toFixed(2)} zł/l · na stacji{' '}
+        {stationFuelPrice(pctx()).toFixed(2)} zł/l (gdy zbiornik pusty)
+      </span>
+    </div>
+  );
+}
+
+function StorageTable({ items }: { items: [string, number][] }) {
+  const c = sim().content;
   return (
     <table class="table">
       <thead>
@@ -208,70 +265,151 @@ function Shop() {
     c = sim().content;
   const mats = c.commodities.filter((x) => !x.sellable);
   const [qty, setQty] = useState<Record<string, number>>({});
-  const defaultQty = (unit: string) => (unit === 'l' ? 10 : unit === 'szt' ? 2 : 100);
+  const defaultQty = (id: string, unit: string) =>
+    id === 'diesel' ? 500 : unit === 'l' ? 10 : unit === 'szt' ? 2 : 100;
   const owned = new Set(Object.values(s.machines).map((m) => m.defId));
+  const [tab, setTab] = useState<'new' | 'used'>('new');
   return (
     <>
-      <h3>
-        Materiały <span class="small muted">· dostawa {c.balance.delivery.materialsHours} h</span>
-      </h3>
-      <table class="table">
-        <tbody>
-          {mats.map((m) => {
-            const q = qty[m.id] ?? defaultQty(m.unit);
-            return (
-              <tr key={m.id}>
-                <td>
-                  {m.name}
-                  <br />
-                  <span class="small muted">
-                    {fmtMoney(m.basePrice)}/{m.unit} · masz {fmtAmount(s.inventory[m.id] ?? 0, m.unit)}
-                  </span>
-                </td>
-                <td>
-                  <input
-                    type="number"
-                    min="1"
-                    value={q}
-                    style={{ width: '80px' }}
-                    onInput={(e) =>
-                      setQty({ ...qty, [m.id]: Math.max(0, +(e.target as HTMLInputElement).value) })
-                    }
-                  />{' '}
-                  {m.unit}
-                </td>
-                <td>
-                  <button
-                    class="small primary"
-                    onClick={() => run({ type: 'OrderMaterials', commodity: m.id, amount: q })}
-                  >
-                    {fmtMoney(q * m.basePrice)}
-                  </button>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-      <h3>
-        Maszyny <span class="small muted">· dostawa {c.balance.delivery.machineHours} h</span>
-      </h3>
-      <div class="mgrid">
-        {c.machines.map((d) => (
-          <div key={d.id} class="mcard">
-            <MachineIcon def={d} size={56} />
-            <b>{c.machineName(d.id)}</b>
-            <span class="small muted">
-              {d.powerHp ? `${d.powerHp} KM` : ''}
-              {d.workWidthM ? ` · ${d.workWidthM} m` : ''}
-              {d.requiredHp ? ` · min ${d.requiredHp} KM` : ''} ·{' '}
-              {d.ageClass === 'old' ? 'klasyk' : d.ageClass === 'mid' ? 'średnia' : 'nowa'}
-            </span>
-            <button class="small" onClick={() => run({ type: 'BuyMachine', defId: d.id })}>
-              {owned.has(d.id) ? 'Kup kolejną' : 'Kup'} · {fmtMoney(d.price)}
-            </button>
+      <div class="actions">
+        <button class={tab === 'new' ? 'primary small' : 'small'} onClick={() => setTab('new')}>
+          Sklep
+        </button>
+        <button class={tab === 'used' ? 'primary small' : 'small'} onClick={() => setTab('used')}>
+          Giełda używanych ({(s.usedMachines ?? []).length})
+        </button>
+      </div>
+      {tab === 'used' ? (
+        <UsedMarket />
+      ) : (
+        <>
+          <h3>
+            Materiały <span class="small muted">· dostawa {c.balance.delivery.materialsHours} h</span>
+          </h3>
+          <table class="table">
+            <tbody>
+              {mats.map((m) => {
+                const q = qty[m.id] ?? defaultQty(m.id, m.unit);
+                return (
+                  <tr key={m.id}>
+                    <td>
+                      {m.name}
+                      <br />
+                      <span class="small muted">
+                        {m.marketPrice
+                          ? `${buyPrice(pctx(), m.id).toFixed(2)} zł/${m.unit} (cena dnia)`
+                          : `${fmtMoney(m.basePrice)}/${m.unit}`}{' '}
+                        · masz {fmtAmount(s.inventory[m.id] ?? 0, m.unit)}
+                        {m.id === 'diesel'
+                          ? ` · wolne w zbiorniku ${fmtAmount(Math.max(0, fuelTankFree(pctx())), 'l')}`
+                          : ''}
+                      </span>
+                    </td>
+                    <td>
+                      <input
+                        type="number"
+                        min="1"
+                        value={q}
+                        style={{ width: '80px' }}
+                        onInput={(e) =>
+                          setQty({ ...qty, [m.id]: Math.max(0, +(e.target as HTMLInputElement).value) })
+                        }
+                      />{' '}
+                      {m.unit}
+                    </td>
+                    <td>
+                      <button
+                        class="small primary"
+                        onClick={() => run({ type: 'OrderMaterials', commodity: m.id, amount: q })}
+                      >
+                        {fmtMoney(q * buyPrice(pctx(), m.id))}
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          <h3>
+            Maszyny <span class="small muted">· dostawa {c.balance.delivery.machineHours} h</span>
+          </h3>
+          <div class="mgrid">
+            {c.machines.map((d) => (
+              <div key={d.id} class="mcard">
+                <MachineIcon def={d} size={56} />
+                <b>{c.machineName(d.id)}</b>
+                <span class="small muted">
+                  {d.powerHp ? `${d.powerHp} KM` : ''}
+                  {d.workWidthM ? ` · ${d.workWidthM} m` : ''}
+                  {d.requiredHp ? ` · min ${d.requiredHp} KM` : ''} ·{' '}
+                  {d.ageClass === 'old' ? 'klasyk' : d.ageClass === 'mid' ? 'średnia' : 'nowa'}
+                </span>
+                <button class="small" onClick={() => run({ type: 'BuyMachine', defId: d.id })}>
+                  {owned.has(d.id) ? 'Kup kolejną' : 'Kup'} · {fmtMoney(d.price)}
+                </button>
+              </div>
+            ))}
           </div>
-        ))}
+        </>
+      )}
+    </>
+  );
+}
+
+function UsedMarket() {
+  const s = sim().state,
+    c = sim().content;
+  const list = [...(s.usedMachines ?? [])].sort((a, b) => a.untilTick - b.untilTick);
+  if (!list.length)
+    return <p class="empty">Na giełdzie nie ma teraz ofert – nowe ogłoszenia pojawiają się co kilka dni.</p>;
+  return (
+    <>
+      <p class="small muted">
+        Maszyny od handlarzy i sąsiadów: taniej niż nowe, ale zużyte – częściej się psują. Dostawa{' '}
+        {c.balance.usedMarket.deliveryHours} h.
+      </p>
+      <div class="mgrid">
+        {list.map((l) => {
+          const d = c.machine(l.defId);
+          const fresh = {
+            id: '',
+            defId: l.defId,
+            condition: l.condition,
+            hours: l.hours,
+            busyJobId: null,
+            boughtTick: 0,
+          };
+          const risk10 = 1 - Math.exp(-breakdownRate(pctx(), fresh) * 10);
+          return (
+            <div key={l.id} class="mcard">
+              <MachineIcon def={d} size={56} />
+              <b>{c.machineName(d.id)}</b>
+              <span class="small muted">
+                {d.powerHp ? `${d.powerHp} KM` : ''}
+                {d.workWidthM ? ` · ${d.workWidthM} m` : ''}
+                {d.requiredHp ? ` · min ${d.requiredHp} KM` : ''}
+              </span>
+              <div class="bar" title={`Stan techniczny ${l.condition}%`}>
+                <span
+                  style={{
+                    width: `${l.condition}%`,
+                    background: l.condition < 40 ? 'var(--red)' : undefined,
+                  }}
+                />
+              </div>
+              <span class="small">
+                stan {l.condition}% · {l.hours.toLocaleString('pl-PL')} mth · awaria{' '}
+                {Math.round(risk10 * 100)}%/10 h
+              </span>
+              <span class="small muted">
+                nowa {fmtMoney(d.price)} · oferta do {formatDate(l.untilTick)}
+              </span>
+              <button class="small primary" onClick={() => run({ type: 'BuyUsedMachine', listingId: l.id })}>
+                Kup · {fmtMoney(l.price)}
+              </button>
+            </div>
+          );
+        })}
       </div>
     </>
   );
@@ -295,7 +433,9 @@ export function Jobs({ compact = false }: { compact?: boolean }) {
         const phase = j.phases.find((p) => s.clock.tick < p.end)?.type ?? 'return';
         const phaseName = queued
           ? `w kolejce, start za ${fmtTicks(j.start - s.clock.tick)}`
-          : { travel: 'dojazd', work: 'praca', return: 'powrót', wait: 'w drodze' }[phase];
+          : isBrokenDown(j, s.clock.tick)
+            ? '🔧 awaria – czeka na mechanika'
+            : { travel: 'dojazd', work: 'praca', return: 'powrót', wait: 'w drodze' }[phase];
         const cost = speedUpCost(ctx, j);
         return (
           <div key={j.id} class="job">

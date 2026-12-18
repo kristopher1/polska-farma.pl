@@ -1,6 +1,7 @@
 import type { Content } from './content/content';
 import type { Ctx } from './ctx';
-import { rollWeather } from './systems/weather';
+import { fillWeatherAhead, rollWeather } from './systems/weather';
+import { usedMarketDaily } from './systems/usedMarket';
 import { updatePrices, seasonalTarget } from './systems/market';
 import { refreshListings } from './systems/land';
 import { stageFor } from './systems/crops';
@@ -42,6 +43,8 @@ export function newGame(content: Content, world: WorldIndex, opts: NewGameOption
     jobs: [],
     market: { prices: {}, history: {} },
     weather: { dayIndex: 0, tempC: 0, rain: false, kind: 'sunny' },
+    weatherAhead: [],
+    usedMachines: [],
     economy: { landIndex: 1, landHistory: [], daily: [] },
     log: [],
     tutorial: opts.tutorial ? 0 : null,
@@ -121,13 +124,15 @@ export function newGame(content: Content, world: WorldIndex, opts: NewGameOption
   // rynek: ceny startowe + 180 dni historii do wykresu
   const startDay = Math.floor(startTick / TICKS_PER_DAY);
   for (const c of content.commodities) {
-    if (c.sellable)
+    if (c.sellable || c.marketPrice)
       state.market.prices[c.id] = seasonalTarget(c.basePrice, c.harvestDip, (startDay - 180 + 3650) % 365);
   }
   for (let d = startDay - 180; d <= startDay; d++) updatePrices(ctx, d);
 
   state.weather = rollWeather(ctx, startDay, null);
+  fillWeatherAhead(ctx);
   refreshListings(ctx, true);
+  usedMarketDaily(ctx, true);
   const d = tickToDate(startTick);
   state.log.unshift({
     tick: startTick,

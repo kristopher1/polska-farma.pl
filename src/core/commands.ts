@@ -26,6 +26,8 @@ import {
 import type { MachineInstance } from './state';
 import { buyPrice } from './systems/market';
 import { landValue } from './systems/land';
+import { breakdownRisk, rollBreakdown } from './systems/breakdowns';
+import { dealerOffer } from './systems/usedMarket';
 import { formatClock, formatDate, hoursToTicks, type Speed, SPEEDS, TICKS_PER_DAY } from './time';
 
 /** Komendy gracza. Każda jest walidowana w rdzeniu; UI tylko je wysyła. */
@@ -53,6 +55,8 @@ export type Command =
   | { type: 'SetTutorial'; step: number | null }
   | { type: 'EndLease'; parcelId: string }
   | { type: 'RepairMachine'; machineId: string }
+  | { type: 'BuyUsedMachine'; listingId: string }
+  | { type: 'SellMachine'; machineId: string }
   | { type: 'RenameFarm'; name: string }
   | { type: 'SetTheme'; theme: 'yellow' | 'green' | 'red' | 'blue' }
   | { type: 'SetNameSet'; nameSet: 'real' | 'fictional' };
@@ -133,6 +137,8 @@ export function previewFieldWork(
       cropId: string | null;
       /** Początek pracy: teraz albo po zwolnieniu maszyn (kolejka). */
       startAt: number;
+      /** Prawdopodobieństwo awarii zestawu w trakcie tej pracy (0–1). */
+      breakdownRisk: number;
     }
   | { ok: false; error: string } {
   const block = fieldOpBlocker(ctx, c.parcelId, c.op);
@@ -204,8 +210,9 @@ export function previewFieldWork(
     }
   }
   if (s.cash < plan.fuelCost)
-    return { ok: false, error: `Brak pieniędzy na paliwo (${fmtMoney(plan.fuelCost)}).` };
-  return { ok: true, plan, tractor, implement, cropId, startAt };
+    return { ok: false, error: `Brak pieniędzy na paliwo ze stacji (${fmtMoney(plan.fuelCost)}).` };
+  const risk = breakdownRisk(ctx, [tractor, implement], plan.workH + plan.refillH);
+  return { ok: true, plan, tractor, implement, cropId, startAt, breakdownRisk: risk };
 }
 
 function dispatchFieldWork(ctx: Ctx, c: DispatchCmd): Result {
@@ -214,7 +221,9 @@ function dispatchFieldWork(ctx: Ctx, c: DispatchCmd): Result {
   const { plan, tractor, implement, cropId, startAt } = pv;
   const s = ctx.state;
   for (const inp of plan.inputs) addInventory(ctx, inp.commodity, -inp.amount);
-  addCash(ctx, -plan.fuelCost, 'fuel', `Paliwo: ${plan.fuelL} l`);
+  if (plan.fuelFromTankL > 0) addInventory(ctx, 'diesel', -plan.fuelFromTankL);
+  if (plan.fuelFromStationL > 0)
+    addCash(ctx, -plan.fuelCost, 'fuel', `Paliwo na stacji: ${plan.fuelFromStationL} l`);
   const id = newId(ctx, 'j');
   const job = buildFieldJob(
     ctx,
@@ -229,10 +238,12 @@ function dispatchFieldWork(ctx: Ctx, c: DispatchCmd): Result {
       consumed: plan.inputs,
       passes: plan.passes,
       destination: c.destination ?? 'store',
+      fuelTankL: plan.fuelFromTankL,
     },
     plan,
     startAt,
   );
+  rollBreakdown(ctx, job, [tractor, implement]);
   s.jobs.push(job);
   s.parcels[c.parcelId]!.busyJobId = id;
   if (tractor) tractor.busyJobId = id;
@@ -256,6 +267,7 @@ function orderDelivery(
   cost: number,
   hours: number,
   category: 'purchase-materials' | 'purchase-machine',
+  machineState?: { condition: number; hours: number },
 ): Result {
   if (ctx.state.cash < cost) return fail(`Za mało pieniędzy: potrzeba ${fmtMoney(cost)}.`);
   addCash(ctx, -cost, category, `Zamówienie: ${label}`);
@@ -268,7 +280,7 @@ function orderDelivery(
     start: now,
     end,
     phases: [{ type: 'wait', start: now, end }],
-    data: { kind: 'delivery', items, machineDefId, label },
+    data: { kind: 'delivery', items, machineDefId, label, ...(machineState ? { machineState } : {}) },
   });
   ctx.events.push({ type: 'JobStarted', jobId: id });
   log(ctx, `Zamówiono: ${label} (${fmtMoney(cost)}), dostawa za ${hours} h.`);
@@ -313,6 +325,7 @@ export function execute(ctx: Ctx, c: Command): Result {
       if (later)
         return fail('Po tym zadaniu w kolejce są kolejne dla tych maszyn – anuluj najpierw późniejsze.');
       for (const inp of fd.consumed) addInventory(ctx, inp.commodity, inp.amount);
+      if (fd.fuelTankL) addInventory(ctx, 'diesel', fd.fuelTankL);
       s.parcels[fd.parcelId]!.busyJobId = null;
       s.jobs = s.jobs.filter((j) => j !== job);
       for (const id of machineIds) {
@@ -332,6 +345,13 @@ export function execute(ctx: Ctx, c: Command): Result {
       const cd = ctx.content.commodity(c.commodity);
       if (cd.sellable) return fail('Tego towaru nie kupuje się w sklepie.');
       if (!(c.amount > 0)) return fail('Podaj ilość.');
+      if (c.commodity === 'diesel') {
+        const free = fuelTankFree(ctx);
+        if (c.amount > free + 1e-9)
+          return fail(
+            `Zbiornik paliwa pomieści jeszcze ${fmtAmount(Math.max(0, free), 'l')} (pojemność ${fmtAmount(ctx.content.balance.fuel.tankL, 'l')}, z zamówieniami w drodze).`,
+          );
+      }
       const cost = Math.round(c.amount * buyPrice(ctx, c.commodity) * 100) / 100;
       return orderDelivery(
         ctx,
@@ -474,6 +494,34 @@ export function execute(ctx: Ctx, c: Command): Result {
       ctx.events.push({ type: 'MachineRepaired', machineId: m.id, cost });
       return ok();
     }
+    case 'BuyUsedMachine': {
+      const l = (s.usedMachines ?? []).find((x) => x.id === c.listingId);
+      if (!l) return fail('Ta oferta jest już nieaktualna.');
+      if (s.cash < l.price) return fail(`Za mało pieniędzy: maszyna kosztuje ${fmtMoney(l.price)}.`);
+      s.usedMachines = s.usedMachines.filter((x) => x !== l);
+      return orderDelivery(
+        ctx,
+        `${ctx.content.machineName(l.defId)} (używany, stan ${l.condition}%)`,
+        [],
+        l.defId,
+        l.price,
+        ctx.content.balance.usedMarket.deliveryHours,
+        'purchase-machine',
+        { condition: l.condition, hours: l.hours },
+      );
+    }
+    case 'SellMachine': {
+      const m = s.machines[c.machineId];
+      if (!m) return fail('Nie masz takiej maszyny.');
+      if (m.busyJobId) return fail('Maszyna ma zaplanowaną pracę – poczekaj, aż wróci.');
+      const price = dealerOffer(ctx, m.id);
+      const name = ctx.content.machineName(m.defId);
+      delete s.machines[m.id];
+      addCash(ctx, price, 'machine-sell', `Sprzedaż maszyny: ${name}`);
+      ctx.events.push({ type: 'MachineSold', machineId: m.id, price });
+      log(ctx, `Sprzedano maszynę ${name} za ${fmtMoney(price)}.`, 'good');
+      return ok();
+    }
     case 'RenameFarm':
       if (c.name.trim().length < 2) return fail('Nazwa musi mieć co najmniej 2 znaki.');
       s.meta.farmName = c.name.trim().slice(0, 40);
@@ -485,6 +533,15 @@ export function execute(ctx: Ctx, c: Command): Result {
       s.settings.nameSet = c.nameSet;
       return ok();
   }
+}
+
+/** Wolne miejsce w zbiorniku paliwa (z uwzględnieniem dostaw w drodze). */
+export function fuelTankFree(ctx: Ctx): number {
+  let pending = 0;
+  for (const j of ctx.state.jobs)
+    if (j.data.kind === 'delivery')
+      for (const it of j.data.items) if (it.commodity === 'diesel') pending += it.amount;
+  return ctx.content.balance.fuel.tankL - (ctx.state.inventory.diesel ?? 0) - pending;
 }
 
 export function repairCost(ctx: Ctx, machineId: string): number {

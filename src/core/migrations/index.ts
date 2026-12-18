@@ -5,6 +5,7 @@ import type { WorldIndex } from '../world';
 import { migratePrototype, isPrototypeSave } from './v0_prototype_to_v1';
 import { v1_to_v2 } from './v1_to_v2';
 import { v2_to_v3 } from './v2_to_v3';
+import { v3_to_v4 } from './v3_to_v4';
 
 /**
  * Łańcuch migracji: zapis z dowolnej wersji → bieżąca SCHEMA_VERSION.
@@ -14,6 +15,7 @@ type Step = (s: Record<string, unknown>) => Record<string, unknown>;
 const STEPS: Record<number, Step> = {
   1: v1_to_v2,
   2: v2_to_v3,
+  3: v3_to_v4,
 };
 
 export function migrate(raw: unknown, content: Content, world: WorldIndex): GameState {

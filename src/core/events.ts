@@ -26,6 +26,8 @@ export type DomainEvent =
   | { type: 'DeliveryArrived'; jobId: string; label: string }
   | { type: 'CommoditySold'; commodity: string; amount: number; value: number }
   | { type: 'MachineRepaired'; machineId: string; cost: number }
+  | { type: 'MachineBrokeDown'; machineId: string; jobId: string; cost: number }
+  | { type: 'MachineSold'; machineId: string; price: number }
   | { type: 'DayStarted'; dayIndex: number }
   | { type: 'Log'; text: string; kind: 'info' | 'good' | 'bad'; tick: Tick };
 

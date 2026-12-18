@@ -895,3 +895,48 @@ input[type='range'] {
   flex: 1;
   accent-color: var(--accent);
 }
+
+/* ── M6: prognoza pogody, zbiornik paliwa, giełda ── */
+.wx-wrap {
+  position: relative;
+}
+.wx {
+  background: transparent;
+  border: 1px solid transparent;
+  padding: 2px 6px;
+}
+.wx:hover {
+  border-color: var(--line);
+}
+.wx-pop {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  min-width: 360px;
+}
+.forecast {
+  display: flex;
+  gap: 4px;
+}
+.fday {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 2px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  min-width: 46px;
+}
+.fday .ficon {
+  font-size: 20px;
+}
+.tank {
+  margin: 4px 0 10px;
+}

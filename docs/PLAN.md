@@ -494,13 +494,59 @@ testy rdzenia, wirtualny host Apache `local.farmsimulator.pl`. Kolejne kamienie 
 - **Akceptacja:** instalator i wersja portable uruchamiają grę; zapisy lądują w `%APPDATA%`;
   workflow publikuje artefakty po tagu.
 
-### M7+ — Etapy 2–4 (szczegółowy plan po M6)
+### Etapy 2–4 (zarys; Etap 2 rozpisany niżej)
 
 Etap 2: siedlisko z siatką budowy, zwierzęta, pracownicy, paliwo i awarie, rynek używanych
 maszyn, prognoza pogody. Etap 3: komasacja, NPC i przetargi, dopłaty, kredyty, płodozmian i pH,
 przetwórstwo, drzewko rozwoju, nowe obręby (Latyczów ma już dane w `startFiles`). Etap 4:
 `ApiSaveRepository`, konta, wspólny rynek. Architektura (komendy walidowane w core, repozytoria
 za interfejsami) jest od M1 przygotowana pod przeniesienie walidacji na serwer.
+
+### Etap 2 — plan szczegółowy (2026-12-18)
+
+Kolejność: najpierw to, co rozszerza istniejącą pętlę polową (bez nowych widoków), potem siedlisko
+(nowy widok i pojemności), na nim zwierzęta, a na końcu pracownicy, którzy spinają to w całość.
+
+**M6 — Maszyny i pogoda** _(zrobione)_
+
+- Paliwo: olej napędowy jako materiał z dzienną ceną; zbiornik na siedlisku (2000 l). Praca pobiera
+  ON ze zbiornika, a brakującą część kupuje na stacji drożej (+15%). Anulowanie zwraca paliwo.
+- Awarie: intensywność na motogodzinę zależy od wieku konstrukcji, stanu (kwadratowo) i przebiegu.
+  Awaria jest losowana przy wysyłce (RNG gry) i ujawnia się w trakcie pracy: przestój 2–10 h,
+  koszt naprawy i utrata stanu. Zestaw stoi na polu, a ryzyko widać w oknie wysyłki.
+- Prognoza pogody na 7 dni: kolejka prawdziwej pogody, którą gracz widzi z błędem rosnącym
+  z odległością. Szum prognozy nie zużywa RNG gry. Pulpit ostrzega, gdy pokos zmoknie.
+- Giełda maszyn używanych: oferty pojawiają się i wygasają, a cena wynika ze stanu ± szum.
+  Sprzedaż własnych maszyn handlarzowi z marżą (brak arbitrażu).
+- Zapis v4 (migracja v3 → v4).
+
+**M7 — Siedlisko i budowa**
+
+- Osobny widok siedliska: siatka budowy (np. 2 × 2 m) na działce z zabudową; tryb budowy z podglądem
+  kolizji, obracanie, rozbiórka.
+- Budynki z katalogu `data/buildings.json`: garaż i wiata (miejsca na maszyny, a maszyny pod
+  dachem zużywają się wolniej), magazyn zbożowy i silosy (**limity magazynu**: koniec
+  nieograniczonego `inventory`), stodoła (siano, bele), zbiornik ON (zastępuje stałe 2000 l),
+  płyta obornikowa, budynki inwentarskie (dla M8).
+- Budowa jako zadanie w kolejce (materiały, czas, koszt); utrzymanie budynków w kosztach rocznych.
+- Migracja: istniejące zapisy dostają budynek startowy i pojemności, które nie obcinają zapasów.
+
+**M8 — Zwierzęta**
+
+- Kury nioski → tuczniki → bydło mleczne (odblokowanie budynkiem inwentarskim).
+- Dzienne żywienie z magazynu: zboże, siano, sianokiszonka, pasza z zakupu. Braki paszy obniżają
+  zdrowie i produkcję. Woda i ściółka uproszczone.
+- Produkty: jaja i mleko (odbiór przez skup co kilka dni, cena z rynku), żywiec. Obornik i gnojowica
+  jako nawóz naturalny (nowy zabieg: rozrzutnik), który zastępuje część nawozu mineralnego.
+- Zdrowie, przyrost stada, weterynarz (koszt), wykresy produkcji.
+
+**M9 — Pracownicy**
+
+- Gracz plus zatrudnieni: liczba równoczesnych zestawów w polu ograniczona liczbą kierowców.
+- Umowy stałe (pensja miesięczna) i sezonowe (żniwa, wykopki); umiejętności: szybkość pracy,
+  mniej awarii, obsługa zwierząt (automatyczne karmienie).
+- Czas pracy i dni wolne w uproszczeniu; koszty w finansach.
+- Wydanie 0.9 → domknięcie Etapu 2 (balans całego roku z botem, jak w M3).
 
 ---
 
@@ -555,5 +601,8 @@ za interfejsami) jest od M1 przygotowana pod przeniesienie walidacji na serwer.
     zapisów, FileSaveRepository → %APPDATA%\PolskaFarma\saves (zapis atomowy + .bak),
     ikona generowana kodem (tools/make-icon.ts), wersja 0.5.0 w menu, workflow
     „Wydanie Windows” po tagu v*._._ (windows-latest, wydanie z plikami .exe).
-  - Dalej: Etap 2 (siedlisko i budowa, zwierzęta, pracownicy, paliwo i awarie, prognoza pogody).
+  - **M6** (2026-12-18) – Etap 2, część 1: paliwo (zbiornik + stacja, cena dnia ON), awarie maszyn
+    (przestój, koszt, ryzyko w oknie wysyłki), prognoza pogody na 7 dni z niepewnością, giełda
+    maszyn używanych i sprzedaż maszyn, migracja v3→v4. Plan Etapu 2 rozpisany na M6–M9 (sekcja 7).
+  - Dalej: M7 – siedlisko i budowa (limity magazynu), potem M8 zwierzęta, M9 pracownicy.
 - Przy przejęciu działki (zakup, dzierżawa) uprawa sąsiada zostaje u niego – bez darmowych plonów.

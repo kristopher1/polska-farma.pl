@@ -488,7 +488,15 @@ export class MapRenderer {
       : null;
     const width = Math.max(0.7, iDef?.workWidthM ?? 2);
     const route = boustrophedon(this.stripes(wp, width));
-    const k = Math.max(0, Math.min(1, (t - work.start) / Math.max(1, work.end - work.start)));
+    // awaria: zestaw stoi w miejscu przez czas przestoju (praca wydłużona o `delay`)
+    const bd = d.breakdown;
+    let wt = t,
+      wEnd = work.end;
+    if (bd) {
+      wEnd -= bd.delay;
+      if (t >= bd.at) wt = Math.max(bd.at, t - bd.delay);
+    }
+    const k = Math.max(0, Math.min(1, (wt - work.start) / Math.max(1, wEnd - work.start)));
     const total = route.reduce((a, [p, q]) => a + Math.hypot(q[0] - p[0], q[1] - p[1]), 0);
     let left = k * total;
     const after = OP_AFTER_COLOR[d.op];

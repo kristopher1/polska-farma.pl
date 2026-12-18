@@ -10,7 +10,8 @@ import { processJobs } from './systems/jobs';
 import { refreshListings } from './systems/land';
 import { updatePrices } from './systems/market';
 import { npcDaily } from './systems/npc';
-import { rollWeather } from './systems/weather';
+import { fillWeatherAhead, nextDayWeather } from './systems/weather';
+import { usedMarketDaily } from './systems/usedMarket';
 import { TICKS_PER_DAY } from './time';
 import type { WorldIndex } from './world';
 
@@ -24,7 +25,10 @@ export class Simulation {
     public state: GameState,
     readonly content: Content,
     readonly world: WorldIndex,
-  ) {}
+  ) {
+    // zapisy sprzed M6: prognoza uzupełnia się przy wczytaniu
+    if ((state.weatherAhead?.length ?? 0) < content.balance.forecastDays) fillWeatherAhead(this.ctx());
+  }
 
   private ctx(): Ctx {
     return { state: this.state, content: this.content, world: this.world, events: [] };
@@ -56,15 +60,17 @@ export function advanceCtx(ctx: Ctx, ticks: number): void {
   }
 }
 
-/** Zmiana doby: pogoda → wzrost → sąsiedzi → ceny → oferty ziemi. Kolejność ma znaczenie dla determinizmu. */
+/** Zmiana doby: pogoda (z kolejki prognozy) → wzrost → sąsiedzi → ceny → oferty ziemi i maszyn. Kolejność ma znaczenie dla determinizmu. */
 function dailyUpdate(ctx: Ctx): void {
   const day = Math.floor(ctx.state.clock.tick / TICKS_PER_DAY);
-  ctx.state.weather = rollWeather(ctx, day, ctx.state.weather);
+  ctx.state.weather = nextDayWeather(ctx, day);
+  fillWeatherAhead(ctx);
   growCrops(ctx);
   meadowDaily(ctx);
   npcDaily(ctx);
   updatePrices(ctx, day);
   refreshListings(ctx, false);
+  usedMarketDaily(ctx, false);
   economyDaily(ctx, day);
   ctx.events.push({ type: 'DayStarted', dayIndex: day });
 }
