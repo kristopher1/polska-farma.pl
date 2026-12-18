@@ -45,6 +45,13 @@ jobs:
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
 
+      - name: Kopie o stałych nazwach (link „najnowsza wersja” na stronie gry)
+        shell: bash
+        run: |
+          v=$(node -p "require('./package.json').version")
+          cp "release/PolskaFarma-$v-instalator.exe" release/PolskaFarma-instalator.exe
+          cp "release/PolskaFarma-$v-przenosna.exe" release/PolskaFarma-przenosna.exe
+
       - uses: actions/upload-artifact@v4
         with:
           name: PolskaFarma-windows

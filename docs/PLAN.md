@@ -595,6 +595,73 @@ przetwórstwo z drzewkiem rozwoju, a na końcu nowy obręb.
   działki do kupienia za miedzą, dłuższe dojazdy; świat wieloobrębowy w danych i w zapisie.
 - Wydanie 1.0 – domknięcie Etapu 3.
 
+### Etap 4 — plan szczegółowy (2026-12-18)
+
+Cel: gra online bez utraty gry offline. Konto jest opcjonalne – bez logowania wszystko działa jak
+w 1.0 (zapis lokalny, plik w wersji Windows). Symulacja nadal biegnie u gracza (każdy ma własny
+czas gry i prędkość ×1–×100), serwer przechowuje zapisy, prowadzi wspólny rynek i rankingi.
+
+**Założenia i ograniczenia**
+
+- Każdy gracz ma własną kopię świata (Dworzyska + Latyczów) i własny kalendarz – nie ma wspólnej
+  mapy ani wspólnych działek. „Wspólny” jest rynek w czasie rzeczywistym, nie czas gry.
+- Stan gry powstaje u klienta, więc serwer nie może mu ufać bez weryfikacji. Do czasu M18
+  (odtwarzanie komend na serwerze) handel ma limity, a tryb boga jest z niego wyłączony.
+- Zapis waży ok. 0,8 MB JSON (60 KB po gzip) – localStorage (~5 MB) mieści tylko kilka slotów.
+  Przejście na IndexedDB z kompresją jest potrzebne niezależnie od kont (M15).
+
+**Decyzje do podjęcia przed M15** (wpływają na całą resztę)
+
+1. Technologia serwera na hostingu cPanel: **Node.js** (jeśli hosting ma „Setup Node.js App”)
+   albo **PHP 8 + MySQL** (dostępne zawsze). Node pozwala uruchomić na serwerze ten sam `core`
+   (walidacja i odtwarzanie komend w M18); przy PHP weryfikacja M18 wymaga osobnej usługi albo
+   zostaje uproszczona do limitów.
+2. Logowanie: e-mail + hasło (z potwierdzeniem e-mailem i resetem hasła) czy także logowanie
+   kontem Google.
+3. Zakres wspólnego rynku: tylko płody i materiały, czy także używane maszyny między graczami.
+
+**M15 — Fundament online: IndexedDB, serwer, konta**
+
+- Zapisy lokalne w IndexedDB z kompresją (CompressionStream / gzip), migracja z localStorage
+  przy pierwszym uruchomieniu; więcej slotów, autozapis bez ryzyka przekroczenia limitu.
+- Serwer API pod `/api` na tym samym hostingu (wybrana technologia), baza: użytkownicy, sesje,
+  zapisy, ogłoszenia, dziennik zdarzeń. Wdrożenie w tym samym workflow co `dist/`.
+- Konta: rejestracja, logowanie, wylogowanie, reset hasła, potwierdzenie e-maila; hasła
+  argon2id/bcrypt, sesja w ciasteczku HttpOnly + SameSite, ochrona CSRF, limity prób logowania.
+- RODO: polityka prywatności, eksport danych, usunięcie konta z zapisami; minimum danych
+  (e-mail, nazwa gospodarstwa).
+- UI: ekran konta w menu startowym, stan „offline / zalogowany” w górnym pasku.
+
+**M16 — Zapisy w chmurze**
+
+- `ApiSaveRepository` za istniejącym interfejsem `SaveRepository`; zapis lokalny zawsze
+  pierwszy, chmura synchronizowana w tle (offline-first, kolejka przy braku sieci).
+- Konflikty: wersja zapisu (ETag / licznik); gdy gra była zmieniona na dwóch urządzeniach –
+  wybór „ten komputer / chmura” z podglądem daty, gotówki i dnia gry.
+- Limit slotów na konto, historia kilku ostatnich wersji (przywracanie), kompresja w transporcie.
+- Wersja Windows: te same konta i zapisy (gra w przeglądarce i na Windows na jednym zapisie).
+
+**M17 — Wspólny rynek**
+
+- Tablica ogłoszeń między graczami w czasie rzeczywistym: sprzedaż płodów i materiałów (opcjonalnie
+  używanych maszyn) za złotówki gry. Wystawienie zdejmuje towar z zapisu (komenda w `core`,
+  potwierdzona przez serwer), zakup pobiera gotówkę; serwer jest powiernikiem (escrow).
+- Rozliczenie przez „skrzynkę” – dostawy i wpłaty trafiają do gry przy najbliższej synchronizacji
+  jako zdarzenia (z transportem: dzień gry na dostawę jak przy zamówieniach ze sklepu).
+- Ochrona przed nadużyciami do czasu M18: tylko gry w trybie normalnym, ceny w widełkach względem
+  skupu (np. 70–130%), dzienne limity obrotu, nowe konta z karencją.
+- Notowania wspólne (opcjonalnie): średnie ceny transakcji graczy jako dodatkowa informacja
+  rynkowa, bez wpływu na skup w grach offline.
+
+**M18 — Weryfikacja i rankingi**
+
+- Dziennik komend przy zapisie w chmurze; serwer odtwarza grę z ziarna i komend tym samym `core`
+  (deterministyczny – sfc32 w stanie, bez Math.random/Date.now) i porównuje wynik z zapisem.
+- Rankingi gier zweryfikowanych: majątek netto po roku / trzech latach, plon z hektara, gospodarstwo
+  na start 0,79 ha; sezonowe wyzwania (ten sam start i ziarno dla wszystkich).
+- Gry niezweryfikowane (edytowane, tryb boga) – oznaczone i bez rankingów i rynku.
+- Wydanie 2.0 – domknięcie Etapu 4.
+
 ---
 
 ## 8. Ryzyka i ograniczanie
@@ -717,5 +784,6 @@ przetwórstwo z drzewkiem rozwoju, a na końcu nowy obręb.
     3 MB. Zmiany planu: jeden świat z dwoma obrębami zamiast osobnej mapy; granica Latyczowa
     nieznana (brak w danych), klasy gleby szacunkowe (pole KLASOUZYTKI_EGIB w usłudze jest puste).
     Wersja 1.0.0.
-  - **Etap 3 zrealizowany (M10–M14), wydanie 1.0.** Dalej: Etap 4 – do rozpisania.
+  - **Etap 3 zrealizowany (M10–M14), wydanie 1.0.** Etap 4 rozpisany na M15–M18 (sekcja 7);
+    przed M15 decyzje: technologia serwera (Node / PHP), sposób logowania, zakres wspólnego rynku.
 - Przy przejęciu działki (zakup, dzierżawa) uprawa sąsiada zostaje u niego – bez darmowych plonów.

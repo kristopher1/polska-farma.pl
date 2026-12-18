@@ -6,6 +6,31 @@ import type { SaveMeta } from '../data-access/SaveRepository';
 import { formatDate } from '../core/time';
 import { fmtMoney } from './format';
 
+/** Wydania Windows na GitHubie – stałe nazwy plików wskazują zawsze najnowszą wersję. */
+const RELEASES = 'https://github.com/kristopher1/polska-farma.pl/releases';
+
+function DownloadWindows() {
+  return (
+    <div class="download-win">
+      <a class="btn" href={`${RELEASES}/latest/download/PolskaFarma-instalator.exe`} rel="noopener">
+        ⬇ Pobierz na Windows – graj offline
+      </a>
+      <p class="tiny muted">
+        Instalator ok. 100 MB ·{' '}
+        <a href={`${RELEASES}/latest/download/PolskaFarma-przenosna.exe`} rel="noopener">
+          wersja przenośna bez instalacji
+        </a>{' '}
+        ·{' '}
+        <a href={`${RELEASES}/latest`} target="_blank" rel="noopener">
+          lista zmian
+        </a>
+        . Zapis z przeglądarki przeniesiesz: Ustawienia → Eksportuj do pliku, a w wersji Windows „Wczytaj
+        zapis z pliku”.
+      </p>
+    </div>
+  );
+}
+
 export function StartMenu() {
   const [saves, setSaves] = useState<SaveMeta[]>([]);
   useEffect(() => {
@@ -50,6 +75,7 @@ export function StartMenu() {
             <input type="file" accept=".json,application/json" hidden onChange={onImport} />
           </label>
         </div>
+        {!desktopBridge() && <DownloadWindows />}
         <p class="tiny muted">
           Dane: GUGiK (geoportal.gov.pl), BDOT10k, EGiB · klasy gleb szacunkowe · wersja {__APP_VERSION__}
           {desktopBridge() ? ' · Windows (zapisy w %APPDATA%\\PolskaFarma)' : ''}
