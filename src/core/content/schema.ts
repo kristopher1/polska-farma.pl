@@ -138,6 +138,7 @@ export const AnimalDefSchema = z.object({
   manurePerDay: z.number().nonnegative(),
   upkeepPerDay: z.number().nonnegative(),
   vetCostPerHead: z.number().nonnegative(),
+  laborHoursPerDay: z.number().nonnegative(),
   buyStep: z.number().int().positive(),
 });
 export type AnimalDef = z.infer<typeof AnimalDefSchema>;
@@ -219,6 +220,19 @@ export const BalanceSchema = z.object({
     newAnimalHealth: z.number(),
   }),
   manure: z.object({ tPerHa: z.number().positive() }),
+  workers: z.object({
+    ownerAnimalHours: z.number(),
+    workerAnimalHours: z.number(),
+    candidates: z.number().int().nonnegative(),
+    refreshDays: z.number().int().positive(),
+    skill: range,
+    care: range,
+    permanentWage: range,
+    seasonalDailyWage: range,
+    seasonalDays: range,
+    severanceMonths: z.number(),
+    laborShortHealthLoss: z.number(),
+  }),
   buildings: z.object({
     overflowSellFactor: z.number(),
     outdoorWearPerDay: z.number(),

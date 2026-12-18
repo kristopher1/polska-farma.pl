@@ -6,6 +6,7 @@ import { hoursToTicks } from '../time';
 import { sowTimingFactor, yieldPerHa } from './crops';
 import { sellPrice, stationFuelPrice } from './market';
 import { applyBreakdown } from './breakdowns';
+import { driverById, OWNER_ID } from './workers';
 import { completeConstruction, storeProduce } from './buildings';
 import { applyMeadowEffect, isMeadowOp, meadowWorkOverride } from './meadow';
 
@@ -81,6 +82,8 @@ export function planFieldWork(
   mover: MachineDef,
   tractorHp: number,
   cropId: string | null,
+  /** Szybkość kierowcy (1 = przeciętnie): skraca pracę w polu, nie dojazd. */
+  driverSkill = 1,
 ): FieldPlan {
   const b = ctx.content.balance;
   const wp = ctx.world.parcel(parcelId);
@@ -122,6 +125,8 @@ export function planFieldWork(
     refillH = meadow.refillH;
     inputs = meadow.inputs;
   }
+  workH /= driverSkill;
+  refillH /= driverSkill;
   const totalH = 2 * travelH + workH + refillH;
   const fuelL = Math.round((mover.fuelLph ?? 5) * totalH * 10) / 10;
   const tank = ctx.state.inventory.diesel ?? 0;
@@ -347,5 +352,6 @@ export function jobLabel(ctx: Ctx, job: Job): string {
   if (d.kind === 'construction') return `Budowa: ${d.label}`;
   const machine = d.tractorId ?? d.implementId;
   const name = machine ? ctx.content.machineName(ctx.state.machines[machine]!.defId) : '';
-  return `${OP_NAMES[d.op]} · działka ${ctx.world.parcel(d.parcelId).nr} · ${name}`;
+  const drv = d.workerId && d.workerId !== OWNER_ID ? driverById(ctx, d.workerId)?.name : null;
+  return `${OP_NAMES[d.op]} · działka ${ctx.world.parcel(d.parcelId).nr} · ${name}${drv ? ` · ${drv}` : ''}`;
 }

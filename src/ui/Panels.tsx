@@ -16,11 +16,13 @@ import { THEME_NAMES, type Theme } from './theme';
 import { Farm, Finance } from './Dashboard';
 import { BuildPanel, Capacities } from './BuildPanel';
 import { AnimalsPanel } from './AnimalsPanel';
+import { WorkersPanel } from './WorkersPanel';
 
 export const PANELS: { id: PanelId; icon: string; name: string; key: string }[] = [
   { id: 'farm', icon: '▦', name: 'Pulpit', key: 'G' },
   { id: 'build', icon: '🏗', name: 'Budowa', key: 'B' },
   { id: 'animals', icon: '🐄', name: 'Zwierzęta', key: 'A' },
+  { id: 'workers', icon: '👷', name: 'Pracownicy', key: 'P' },
   { id: 'machines', icon: '🚜', name: 'Maszyny', key: 'M' },
   { id: 'storage', icon: '▥', name: 'Magazyn', key: 'W' },
   { id: 'market', icon: '⇄', name: 'Skup', key: 'S' },
@@ -57,6 +59,7 @@ export function Panel() {
     farm: <Farm />,
     build: <BuildPanel />,
     animals: <AnimalsPanel />,
+    workers: <WorkersPanel />,
     machines: <Machines />,
     storage: <Storage />,
     market: <Market />,

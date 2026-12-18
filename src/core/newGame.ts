@@ -3,6 +3,7 @@ import type { Ctx } from './ctx';
 import { fillWeatherAhead, rollWeather } from './systems/weather';
 import { usedMarketDaily } from './systems/usedMarket';
 import { ensureFarmyard } from './systems/buildings';
+import { workersDaily } from './systems/workers';
 import { updatePrices, seasonalTarget } from './systems/market';
 import { refreshListings } from './systems/land';
 import { stageFor } from './systems/crops';
@@ -48,6 +49,7 @@ export function newGame(content: Content, world: WorldIndex, opts: NewGameOption
     usedMachines: [],
     buildings: [],
     animals: { groups: {}, pending: {}, lastCollect: {}, feedBlocked: [], lastFeed: {} },
+    workers: { staff: [], candidates: [], nextRefreshDay: 0 },
     economy: { landIndex: 1, landHistory: [], daily: [] },
     log: [],
     tutorial: opts.tutorial ? 0 : null,
@@ -137,6 +139,7 @@ export function newGame(content: Content, world: WorldIndex, opts: NewGameOption
   refreshListings(ctx, true);
   usedMarketDaily(ctx, true);
   ensureFarmyard(ctx);
+  workersDaily(ctx, startDay, 0); // pierwsi kandydaci na rynku pracy (bez pensji)
   const d = tickToDate(startTick);
   state.log.unshift({
     tick: startTick,

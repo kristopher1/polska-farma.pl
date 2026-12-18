@@ -1,5 +1,5 @@
 {
-  "_opis": "Zwierzęta. place – rodzaj miejsc w budynkach (provides). ration – dawka dzienna na sztukę w kg (grain = pasza treściwa, roughage = objętościowa w suchej masie). product – produkt dzienny na sztukę (sprzedawany przy odbiorze co collectEveryDays dni). fattening – tucz: masa startowa, przyrost dzienny, masa ubojowa (sprzedaż jako żywiec zł/kg). upkeepPerDay – koszty bieżące (prąd, woda, ściółka, inseminacja) zł/szt./dzień.",
+  "_opis": "Zwierzęta. place – rodzaj miejsc w budynkach (provides). ration – dawka dzienna na sztukę w kg (grain = pasza treściwa, roughage = objętościowa w suchej masie). product – produkt dzienny na sztukę (sprzedawany przy odbiorze co collectEveryDays dni). fattening – tucz: masa startowa, przyrost dzienny, masa ubojowa (sprzedaż jako żywiec zł/kg). upkeepPerDay – koszty bieżące (prąd, woda, ściółka, inseminacja) zł/szt./dzień. laborHoursPerDay – godziny obsługi na sztukę dziennie (gospodarz + oborowi).",
   "animals": [
     {
       "id": "hens",
@@ -9,12 +9,20 @@
       "place": "hens",
       "price": 28,
       "saleValue": 12,
-      "ration": { "grain": 0.12, "roughage": 0 },
-      "product": { "commodity": "eggs", "perDay": 0.75, "collectEveryDays": 7 },
+      "ration": {
+        "grain": 0.12,
+        "roughage": 0
+      },
+      "product": {
+        "commodity": "eggs",
+        "perDay": 0.75,
+        "collectEveryDays": 7
+      },
       "manurePerDay": 0.0001,
       "upkeepPerDay": 0.04,
       "vetCostPerHead": 2,
-      "buyStep": 10
+      "buyStep": 10,
+      "laborHoursPerDay": 0.006
     },
     {
       "id": "pigs",
@@ -24,7 +32,10 @@
       "place": "pigs",
       "price": 290,
       "saleValue": 0,
-      "ration": { "grain": 2.5, "roughage": 0 },
+      "ration": {
+        "grain": 2.5,
+        "roughage": 0
+      },
       "fattening": {
         "startKg": 30,
         "gainKgPerDay": 0.75,
@@ -35,7 +46,8 @@
       "manurePerDay": 0.004,
       "upkeepPerDay": 0.35,
       "vetCostPerHead": 25,
-      "buyStep": 5
+      "buyStep": 5,
+      "laborHoursPerDay": 0.03
     },
     {
       "id": "cows",
@@ -45,12 +57,20 @@
       "place": "cows",
       "price": 7800,
       "saleValue": 4600,
-      "ration": { "grain": 4, "roughage": 11 },
-      "product": { "commodity": "milk", "perDay": 16, "collectEveryDays": 2 },
+      "ration": {
+        "grain": 4,
+        "roughage": 11
+      },
+      "product": {
+        "commodity": "milk",
+        "perDay": 16,
+        "collectEveryDays": 2
+      },
       "manurePerDay": 0.045,
       "upkeepPerDay": 4.5,
       "vetCostPerHead": 120,
-      "buyStep": 1
+      "buyStep": 1,
+      "laborHoursPerDay": 0.28
     }
   ]
 }

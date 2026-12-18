@@ -15,6 +15,7 @@ import { usedMarketDaily } from './systems/usedMarket';
 import { TICKS_PER_DAY, tickToDate } from './time';
 import { buildingsDaily, ensureFarmyard } from './systems/buildings';
 import { animalsDaily } from './systems/animals';
+import { workersDaily } from './systems/workers';
 import type { WorldIndex } from './world';
 
 /**
@@ -77,6 +78,7 @@ function dailyUpdate(ctx: Ctx): void {
   usedMarketDaily(ctx, false);
   economyDaily(ctx, day);
   buildingsDaily(ctx, tickToDate(ctx.state.clock.tick).day);
+  workersDaily(ctx, day, tickToDate(ctx.state.clock.tick).day);
   animalsDaily(ctx, day);
   ctx.events.push({ type: 'DayStarted', dayIndex: day });
 }

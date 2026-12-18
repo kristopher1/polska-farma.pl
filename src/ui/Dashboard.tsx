@@ -4,7 +4,7 @@ import type { Simulation } from '../core';
 import { fieldOpBlocker } from '../core/commands';
 import { netWorth } from '../core/systems/economy';
 import { capacity } from '../core/systems/buildings';
-import { dailyNeed, feedStock } from '../core/systems/animals';
+import { dailyNeed, feedStock, laborFactor } from '../core/systems/animals';
 import { STAGE_NAMES } from '../core/systems/crops';
 import { formatDate, inWindow, MONTH_NAMES_GEN, tickToDate, TICKS_PER_DAY } from '../core/time';
 import { LineChart, MonthBars } from './Charts';
@@ -129,6 +129,13 @@ function todos(s: Simulation): Todo[] {
         text: `${a.name}: ${ready.reduce((x, b) => x + b.count, 0)} szt. gotowych do sprzedaży`,
       });
   }
+  const lf = laborFactor(ctx);
+  if (lf < 1)
+    out.push({
+      ico: '👷',
+      text: `Za mało rąk do obsługi zwierząt (${Math.round(lf * 100)}%) – zatrudnij oborowego`,
+      urgent: lf < 0.8,
+    });
   const tank = st.inventory.diesel ?? 0;
   if (tank < capacity(ctx, 'fuel') * 0.15)
     out.push({
@@ -314,6 +321,7 @@ const CATEGORY_NAMES: Record<string, string> = {
   'purchase-materials': 'Materiały',
   'purchase-machine': 'Maszyny',
   'machine-sell': 'Sprzedaż maszyn',
+  wages: 'Pensje i odprawy',
   building: 'Budowa',
   maintenance: 'Utrzymanie budynków',
   animals: 'Zwierzęta (zakup, utrzymanie, weterynarz)',

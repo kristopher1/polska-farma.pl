@@ -2,7 +2,7 @@ import type { Tick, Speed } from './time';
 import type { RngState } from './rng';
 import type { Operation, SoilClass } from './content/schema';
 
-export const SCHEMA_VERSION = 6;
+export const SCHEMA_VERSION = 7;
 
 export type Difficulty = 'easy' | 'normal' | 'hard';
 
@@ -104,6 +104,8 @@ export interface FieldJobData {
   destination: 'store' | 'sell';
   /** Olej napędowy pobrany ze zbiornika gospodarstwa (zwracany przy anulowaniu). */
   fuelTankL?: number;
+  /** Kierowca zestawu: 'owner' (gospodarz) albo id pracownika. */
+  workerId?: string;
   /** Wylosowana przy wysyłce awaria (przestój w trakcie pracy). */
   breakdown?: Breakdown;
 }
@@ -141,6 +143,30 @@ export interface ConstructionJobData {
   kind: 'construction';
   buildingId: string;
   label: string;
+}
+
+/** Pracownik (zatrudniony albo kandydat z rynku pracy). */
+export interface Worker {
+  id: string;
+  name: string;
+  role: 'driver' | 'animals';
+  /** Szybkość / wydajność (1 = przeciętnie). */
+  skill: number;
+  /** Mnożnik awaryjności maszyn (mniej = staranniej). */
+  care: number;
+  contract: 'permanent' | 'seasonal';
+  /** Stała: pensja zł/mies.; sezonowa: dniówka zł/dzień. */
+  wage: number;
+  /** Sezonowa: liczba dni umowy (kandydat) / koniec umowy (zatrudniony). */
+  days: number;
+  hiredTick: Tick | null;
+  untilTick: Tick | null;
+}
+
+export interface WorkersState {
+  staff: Worker[];
+  candidates: Worker[];
+  nextRefreshDay: number;
 }
 
 /** Partia tuczników zakupiona razem (rośnie razem). */
@@ -207,6 +233,7 @@ export type LedgerCategory =
   | 'building'
   | 'maintenance'
   | 'animals'
+  | 'wages'
   | 'land-buy'
   | 'land-sell'
   | 'repair'
@@ -271,6 +298,8 @@ export interface GameState {
   buildings: BuildingInstance[];
   /** Zwierzęta gospodarskie. */
   animals: AnimalsState;
+  /** Pracownicy i rynek pracy. */
+  workers: WorkersState;
   economy: {
     /** Indeks cen ziemi (1 = poziom startowy) i jego historia [dayIndex, indeks]. */
     landIndex: number;

@@ -17,20 +17,25 @@ export function breakdownRate(ctx: Ctx, m: MachineInstance): number {
 }
 
 /** Prawdopodobieństwo awarii (0–1) któregokolwiek z zestawu w ciągu `hours` godzin pracy. */
-export function breakdownRisk(ctx: Ctx, machines: (MachineInstance | null)[], hours: number): number {
-  const rate = machines.reduce((a, m) => a + (m ? breakdownRate(ctx, m) : 0), 0);
+export function breakdownRisk(
+  ctx: Ctx,
+  machines: (MachineInstance | null)[],
+  hours: number,
+  care = 1,
+): number {
+  const rate = care * machines.reduce((a, m) => a + (m ? breakdownRate(ctx, m) : 0), 0);
   return 1 - Math.exp(-rate * Math.max(0, hours));
 }
 
 /** Losuje awarię dla świeżo utworzonego zadania polowego i wydłuża jego pracę o przestój. */
-export function rollBreakdown(ctx: Ctx, job: Job, machines: (MachineInstance | null)[]): void {
+export function rollBreakdown(ctx: Ctx, job: Job, machines: (MachineInstance | null)[], care = 1): void {
   if (job.data.kind !== 'field') return;
   const b = ctx.content.balance.breakdown;
   const rng = ctx.state.rng;
   const work = job.phases.find((p) => p.type === 'work')!;
   const hours = ((work.end - work.start) * 10) / 60;
   const list = machines.filter((m): m is MachineInstance => !!m);
-  if (!list.length || rngNext(rng) >= breakdownRisk(ctx, list, hours)) return;
+  if (!list.length || rngNext(rng) >= breakdownRisk(ctx, list, hours, care)) return;
   // która maszyna – proporcjonalnie do jej intensywności awarii
   const rates = list.map((m) => breakdownRate(ctx, m));
   let r = rngNext(rng) * rates.reduce((a, x) => a + x, 0);

@@ -30,7 +30,8 @@ import { breakdownRisk, rollBreakdown } from './systems/breakdowns';
 import { dealerOffer } from './systems/usedMarket';
 import { capacity, demolishBuilding, placeBuilding } from './systems/buildings';
 import { buyAnimals, callVet, sellAnimals, setFeedBlocked } from './systems/animals';
-import { formatClock, formatDate, hoursToTicks, type Speed, SPEEDS, TICKS_PER_DAY } from './time';
+import { fireWorker, hireWorker, pickDriver, type Driver } from './systems/workers';
+import { formatClock, formatDate, hoursToTicks, type Speed, SPEEDS, TICKS_PER_DAY, tickToDate } from './time';
 
 /** Komendy gracza. Każda jest walidowana w rdzeniu; UI tylko je wysyła. */
 export type Command =
@@ -45,6 +46,8 @@ export type Command =
       destination?: 'store' | 'sell';
       /** Gdy maszyny są zajęte: zaplanuj zadanie po ich bieżącej pracy (kolejka). */
       queue?: boolean;
+      /** Kierowca: 'owner', id pracownika albo brak (najwcześniej wolny). */
+      workerId?: string | null;
     }
   | { type: 'SpeedUpJob'; jobId: string }
   | { type: 'CancelJob'; jobId: string }
@@ -65,6 +68,8 @@ export type Command =
   | { type: 'SellAnimals'; animalId: string; count: number; batchId?: string }
   | { type: 'CallVet'; animalId: string }
   | { type: 'SetFeedBlocked'; commodity: string; blocked: boolean }
+  | { type: 'HireWorker'; candidateId: string }
+  | { type: 'FireWorker'; workerId: string }
   | { type: 'RenameFarm'; name: string }
   | { type: 'SetTheme'; theme: 'yellow' | 'green' | 'red' | 'blue' }
   | { type: 'SetNameSet'; nameSet: 'real' | 'fictional' };
@@ -150,6 +155,7 @@ export function previewFieldWork(
       startAt: number;
       /** Prawdopodobieństwo awarii zestawu w trakcie tej pracy (0–1). */
       breakdownRisk: number;
+      driver: Driver;
     }
   | { ok: false; error: string } {
   const block = fieldOpBlocker(ctx, c.parcelId, c.op);
@@ -200,6 +206,12 @@ export function previewFieldWork(
     if (!cropId || cropId === 'grass') return { ok: false, error: 'Wybierz uprawę do siewu.' };
     ctx.content.crop(cropId);
   }
+  const pick = pickDriver(ctx, startAt, c.workerId);
+  if ('error' in pick) return { ok: false, error: pick.error };
+  if (pick.startAt > startAt && !c.queue)
+    return { ok: false, error: 'Wszyscy kierowcy są zajęci (możesz zaplanować pracę w kolejce).' };
+  startAt = pick.startAt;
+  const driver = pick.driver;
   const { tDef, mover, worker } = rigDefs(ctx, tractor, implement);
   const plan = planFieldWork(
     ctx,
@@ -209,6 +221,7 @@ export function previewFieldWork(
     mover!,
     tDef?.powerHp ?? iDef.powerHp ?? 0,
     cropId,
+    driver.skill,
   );
   for (const inp of plan.inputs) {
     const have = s.inventory[inp.commodity] ?? 0;
@@ -222,14 +235,14 @@ export function previewFieldWork(
   }
   if (s.cash < plan.fuelCost)
     return { ok: false, error: `Brak pieniędzy na paliwo ze stacji (${fmtMoney(plan.fuelCost)}).` };
-  const risk = breakdownRisk(ctx, [tractor, implement], plan.workH + plan.refillH);
-  return { ok: true, plan, tractor, implement, cropId, startAt, breakdownRisk: risk };
+  const risk = breakdownRisk(ctx, [tractor, implement], plan.workH + plan.refillH, driver.care);
+  return { ok: true, plan, tractor, implement, cropId, startAt, breakdownRisk: risk, driver };
 }
 
 function dispatchFieldWork(ctx: Ctx, c: DispatchCmd): Result {
   const pv = previewFieldWork(ctx, c);
   if (!pv.ok) return fail(pv.error);
-  const { plan, tractor, implement, cropId, startAt } = pv;
+  const { plan, tractor, implement, cropId, startAt, driver } = pv;
   const s = ctx.state;
   for (const inp of plan.inputs) addInventory(ctx, inp.commodity, -inp.amount);
   if (plan.fuelFromTankL > 0) addInventory(ctx, 'diesel', -plan.fuelFromTankL);
@@ -250,11 +263,12 @@ function dispatchFieldWork(ctx: Ctx, c: DispatchCmd): Result {
       passes: plan.passes,
       destination: c.destination ?? 'store',
       fuelTankL: plan.fuelFromTankL,
+      workerId: driver.id,
     },
     plan,
     startAt,
   );
-  rollBreakdown(ctx, job, [tractor, implement]);
+  rollBreakdown(ctx, job, [tractor, implement], driver.care);
   s.jobs.push(job);
   s.parcels[c.parcelId]!.busyJobId = id;
   if (tractor) tractor.busyJobId = id;
@@ -265,7 +279,8 @@ function dispatchFieldWork(ctx: Ctx, c: DispatchCmd): Result {
     ctx,
     `${startAt > s.clock.tick ? `Zaplanowano (start ${formatDate(startAt)} ${formatClock(startAt)})` : 'Wysłano'}: ` +
       `${OP_NAMES[c.op].toLowerCase()} na działce ${wp.nr} (${plan.passes} przejazdów, ` +
-      `dojazd ${(plan.distanceM / 1000).toLocaleString('pl-PL', { maximumFractionDigits: 1 })} km).`,
+      `dojazd ${(plan.distanceM / 1000).toLocaleString('pl-PL', { maximumFractionDigits: 1 })} km` +
+      `${driver.id === 'owner' ? '' : `, kieruje ${driver.name}`}).`,
   );
   return ok();
 }
@@ -546,6 +561,10 @@ export function execute(ctx: Ctx, c: Command): Result {
       return callVet(ctx, c.animalId);
     case 'SetFeedBlocked':
       return setFeedBlocked(ctx, c.commodity, c.blocked);
+    case 'HireWorker':
+      return hireWorker(ctx, c.candidateId, tickToDate(s.clock.tick).day);
+    case 'FireWorker':
+      return fireWorker(ctx, c.workerId);
     case 'RenameFarm':
       if (c.name.trim().length < 2) return fail('Nazwa musi mieć co najmniej 2 znaki.');
       s.meta.farmName = c.name.trim().slice(0, 40);

@@ -7,7 +7,8 @@ import { yieldPerHa } from '../core/systems/crops';
 import { freeCapacity, STORAGE_NAMES } from '../core/systems/buildings';
 import { meadowMachineBlocker } from '../core/systems/meadow';
 import { formatClock, formatDate, inWindow, tickToDate, MONTH_NAMES_GEN } from '../core/time';
-import { fmtAmount, fmtHa, fmtHours, fmtMoney } from './format';
+import { fmtAmount, fmtHa, fmtHours, fmtMoney, fmtTicks } from './format';
+import { busyUntil, drivers } from '../core/systems/workers';
 
 /** Wysłanie zestawu (ciągnik + maszyna) na działkę z podglądem czasu, paliwa i materiałów. */
 export function DispatchModal() {
@@ -56,6 +57,9 @@ function Inner({
     crops.find((x) => inWindow(doy, x.sowWindow[0], x.sowWindow[1]))?.id ?? crops[0]!.id,
   );
   const [dest, setDest] = useState<'store' | 'sell'>('store');
+  const [workerId, setWorker] = useState<string>(''); // '' = najwcześniej wolny
+  const ctxD = { state: sim.state, content: c, world: sim.world, events: [] };
+  const driverList = drivers(ctxD);
   const cmd = {
     type: 'DispatchFieldWork' as const,
     parcelId,
@@ -66,6 +70,7 @@ function Inner({
     destination: dest,
     // zajęte maszyny nie blokują – praca ustawi się w kolejce po ich bieżącym zadaniu
     queue: true,
+    workerId: workerId || null,
   };
   const pv = previewFieldWork({ state: sim.state, content: c, world: sim.world, events: [] }, cmd);
   const close = () => (ui.dispatch.value = null);
@@ -115,6 +120,23 @@ function Inner({
                     {mname(m.id)} · {md.workWidthM ?? '–'} m
                     {md.requiredHp ? ` · min ${md.requiredHp} KM` : ''}
                     {m.busyJobId ? ' (zajęta)' : ''}
+                  </option>
+                );
+              })}
+            </select>
+          </label>
+        )}
+        {driverList.length > 1 && (
+          <label class="field">
+            <span>Kierowca</span>
+            <select value={workerId} onChange={(e) => setWorker((e.target as HTMLSelectElement).value)}>
+              <option value="">Najwcześniej wolny</option>
+              {driverList.map((d) => {
+                const busy = busyUntil(ctxD, d.id) - sim.state.clock.tick;
+                return (
+                  <option key={d.id} value={d.id}>
+                    {d.name} · szybkość {Math.round(d.skill * 100)}%
+                    {busy > 0 ? ` (zajęty ${fmtTicks(busy)})` : ''}
                   </option>
                 );
               })}
@@ -184,7 +206,7 @@ function Inner({
                   <td>Start</td>
                   <td>
                     <b class="warn">w kolejce</b> – {formatDate(pv.startAt)} {formatClock(pv.startAt)}, po
-                    bieżącej pracy maszyn
+                    bieżącej pracy maszyn albo kierowcy
                   </td>
                 </tr>
               )}
@@ -197,6 +219,19 @@ function Inner({
                   </td>
                 </tr>
               )}
+              <tr>
+                <td>Kierowca</td>
+                <td>
+                  {pv.driver.name}
+                  {pv.driver.skill !== 1 && (
+                    <span class="muted">
+                      {' '}
+                      · praca {pv.driver.skill > 1 ? 'szybciej' : 'wolniej'} (
+                      {Math.round(pv.driver.skill * 100)}%)
+                    </span>
+                  )}
+                </td>
+              </tr>
               <tr>
                 <td>Dojazd</td>
                 <td>{fmtHours(pv.plan.travelH)} w jedną stronę</td>

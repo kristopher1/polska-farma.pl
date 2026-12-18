@@ -5,6 +5,7 @@ import { rngNext } from '../rng';
 import type { AnimalGroup, AnimalsState } from '../state';
 import { freeCapacity } from './buildings';
 import { sellPrice } from './market';
+import { animalCareHours } from './workers';
 
 /**
  * Zwierzęta: dzienne żywienie z magazynu (najtańsza dostępna pasza), zdrowie, produkcja
@@ -26,6 +27,17 @@ export function animalPlaces(ctx: Ctx, place: AnimalPlace): number {
   return (ctx.state.buildings ?? [])
     .filter((b) => b.status === 'ready')
     .reduce((a, b) => a + (ctx.content.building(b.defId).provides[place] ?? 0), 0);
+}
+
+/** Godziny obsługi stada dziennie. */
+export function laborNeed(ctx: Ctx): number {
+  return ctx.content.animals.reduce((a, d) => a + group(ctx, d.id).count * d.laborHoursPerDay, 0);
+}
+
+/** Pokrycie obsługi zwierząt (0–1): godziny gospodarza i oborowych / potrzeby stada. */
+export function laborFactor(ctx: Ctx): number {
+  const need = laborNeed(ctx);
+  return need <= 0 ? 1 : Math.min(1, animalCareHours(ctx) / need);
 }
 
 /** Dzienne zapotrzebowanie całego stada na paszę treściwą i objętościową (kg). */
@@ -92,6 +104,8 @@ export function animalsDaily(ctx: Ctx, day: number): void {
   let manure = 0;
   // żywienie: najpierw krowy (najdroższe), potem tuczniki, kury – przy braku paszy głodują ostatnie w kolejce
   const order = [...ctx.content.animals].sort((x, y) => y.price - x.price);
+  // ręce do pracy: przy braku obsługi spada wydajność i zdrowie
+  const labor = laborFactor(ctx);
   for (const a of order) {
     const g = group(ctx, a.id);
     if (g.count <= 0) {
@@ -109,8 +123,10 @@ export function animalsDaily(ctx: Ctx, day: number): void {
       fed >= 0.95
         ? Math.min(100, g.health + b.healthGainFed)
         : Math.max(0, g.health - b.healthLossUnfed * (1 - fed));
+    if (labor < 0.8)
+      g.health = Math.max(0, g.health - ctx.content.balance.workers.laborShortHealthLoss * (1 - labor));
     g.health = Math.round(g.health * 10) / 10;
-    const eff = fed * (0.5 + (0.5 * g.health) / 100);
+    const eff = fed * labor * (0.5 + (0.5 * g.health) / 100);
     if (a.product) {
       const k = a.product.commodity;
       as.pending[k] = Math.round(((as.pending[k] ?? 0) + g.count * a.product.perDay * eff) * 100) / 100;

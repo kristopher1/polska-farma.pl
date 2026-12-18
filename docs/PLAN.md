@@ -540,7 +540,7 @@ Kolejność: najpierw to, co rozszerza istniejącą pętlę polową (bez nowych 
   jako nawóz naturalny (nowy zabieg: rozrzutnik), który zastępuje część nawozu mineralnego.
 - Zdrowie, przyrost stada, weterynarz (koszt), wykresy produkcji.
 
-**M9 — Pracownicy**
+**M9 — Pracownicy** _(zrobione)_
 
 - Gracz plus zatrudnieni: liczba równoczesnych zestawów w polu ograniczona liczbą kierowców.
 - Umowy stałe (pensja miesięczna) i sezonowe (żniwa, wykopki); umiejętności: szybkość pracy,
@@ -621,5 +621,14 @@ Kolejność: najpierw to, co rozszerza istniejącą pętlę polową (bez nowych 
     się jako nawieziona. Stado w majątku netto. Zapis v6.
     Ograniczenie: plac siedliska (ok. 82 × 13 m) mieści obora + chlewnię albo oborę + magazyny –
     do rozważenia powiększanie siedliska kosztem pola.
-  - Dalej: M9 – pracownicy.
+  - **M9** (2026-12-18) – pracownicy: każda praca polowa ma kierowcę (gospodarz + zatrudnieni);
+    gdy wszyscy są zajęci, zestaw czeka w kolejce. Wybór kierowcy w oknie wysyłki (domyślnie
+    najwcześniej wolny). Rynek pracy co tydzień: kierowcy i oborowi, umowy stałe (pensja 1. dnia
+    miesiąca, odprawa ½ pensji) i sezonowe (płatne z góry, wygasają). Szybkość kierowcy skraca pracę,
+    staranność zmienia awaryjność. Obsługa zwierząt w godzinach (gospodarz 3 h, oborowy 8 h × umiejętność);
+    brak rąk obniża wydajność i zdrowie stada. Zapis v7, wersja 0.9.0.
+  - Etap 2 zrealizowany (M6–M9). Do domknięcia: przegląd balansu całego roku z hodowlą i pracownikami
+    (bot jak w teście roku gry), ewentualne powiększanie placu siedliska.
+  - Dalej: Etap 3 (komasacja, NPC i przetargi, dopłaty, kredyty, płodozmian i pH, przetwórstwo,
+    drzewko rozwoju, nowe obręby) – szczegółowy plan do rozpisania.
 - Przy przejęciu działki (zakup, dzierżawa) uprawa sąsiada zostaje u niego – bez darmowych plonów.
