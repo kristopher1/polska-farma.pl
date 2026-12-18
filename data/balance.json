@@ -232,10 +232,45 @@
     "refreshDays": 7,
     "skill": [0.8, 1.25],
     "care": [0.7, 1.3],
-    "permanentWage": [3600, 5800],
-    "seasonalDailyWage": [170, 270],
+    "permanentWage": [3200, 5200],
+    "seasonalDailyWage": [150, 240],
     "seasonalDays": [14, 60],
     "severanceMonths": 0.5,
     "laborShortHealthLoss": 6
+  },
+  "loans": {
+    "_opis": "Kredyty: oprocentowanie roczne, okres w miesiącach. Zdolność = capacityFactor × (ziemia + maszyny + budynki + stado) − zadłużenie. Wcześniejsza spłata: prowizja earlyFee. Ujemne saldo: odsetki karne overdraftRate (rocznie) naliczane 1. dnia miesiąca.",
+    "working": {
+      "name": "Kredyt obrotowy",
+      "rate": 0.085,
+      "minMonths": 3,
+      "maxMonths": 12
+    },
+    "investment": {
+      "name": "Kredyt inwestycyjny",
+      "rate": 0.065,
+      "minMonths": 12,
+      "maxMonths": 120
+    },
+    "capacityFactor": 0.5,
+    "buildingValueFactor": 0.7,
+    "minAmount": 2000,
+    "earlyFee": 0.01,
+    "overdraftRate": 0.15
+  },
+  "subsidies": {
+    "_opis": "Dopłaty obszarowe (uproszczone): wniosek w oknie [od, do] (miesiąc, dzień), minimum minHa użytków rolnych. Stawki zł/ha: podstawowa, redystrybucyjna (do redistributiveMaxHa), ekoschemat za obornik. Zaliczka advanceShare w dniu advanceDate, reszta finalDate. Działka bez zabiegu w roku – bez dopłaty.",
+    "window": [
+      [3, 15],
+      [5, 15]
+    ],
+    "minHa": 1,
+    "basicPerHa": 490,
+    "redistributivePerHa": 170,
+    "redistributiveMaxHa": 30,
+    "ecoManurePerHa": 120,
+    "advanceShare": 0.7,
+    "advanceDate": [10, 16],
+    "finalDate": [12, 1]
   }
 }

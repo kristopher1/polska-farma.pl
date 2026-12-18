@@ -31,6 +31,7 @@ import { dealerOffer } from './systems/usedMarket';
 import { capacity, demolishBuilding, placeBuilding } from './systems/buildings';
 import { buyAnimals, callVet, sellAnimals, setFeedBlocked } from './systems/animals';
 import { fireWorker, hireWorker, pickDriver, type Driver } from './systems/workers';
+import { applySubsidy, repayLoan, takeLoan } from './systems/bank';
 import { formatClock, formatDate, hoursToTicks, type Speed, SPEEDS, TICKS_PER_DAY, tickToDate } from './time';
 
 /** Komendy gracza. Każda jest walidowana w rdzeniu; UI tylko je wysyła. */
@@ -70,6 +71,9 @@ export type Command =
   | { type: 'SetFeedBlocked'; commodity: string; blocked: boolean }
   | { type: 'HireWorker'; candidateId: string }
   | { type: 'FireWorker'; workerId: string }
+  | { type: 'TakeLoan'; kind: 'working' | 'investment'; amount: number; months: number }
+  | { type: 'RepayLoan'; loanId: string }
+  | { type: 'ApplySubsidy' }
   | { type: 'RenameFarm'; name: string }
   | { type: 'SetTheme'; theme: 'yellow' | 'green' | 'red' | 'blue' }
   | { type: 'SetNameSet'; nameSet: 'real' | 'fictional' };
@@ -565,6 +569,12 @@ export function execute(ctx: Ctx, c: Command): Result {
       return hireWorker(ctx, c.candidateId, tickToDate(s.clock.tick).day);
     case 'FireWorker':
       return fireWorker(ctx, c.workerId);
+    case 'TakeLoan':
+      return takeLoan(ctx, c.kind, c.amount, c.months);
+    case 'RepayLoan':
+      return repayLoan(ctx, c.loanId);
+    case 'ApplySubsidy':
+      return applySubsidy(ctx);
     case 'RenameFarm':
       if (c.name.trim().length < 2) return fail('Nazwa musi mieć co najmniej 2 znaki.');
       s.meta.farmName = c.name.trim().slice(0, 40);

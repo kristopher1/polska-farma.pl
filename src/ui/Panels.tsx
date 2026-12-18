@@ -17,12 +17,14 @@ import { Farm, Finance } from './Dashboard';
 import { BuildPanel, Capacities } from './BuildPanel';
 import { AnimalsPanel } from './AnimalsPanel';
 import { WorkersPanel } from './WorkersPanel';
+import { BankPanel } from './BankPanel';
 
 export const PANELS: { id: PanelId; icon: string; name: string; key: string }[] = [
   { id: 'farm', icon: '▦', name: 'Pulpit', key: 'G' },
   { id: 'build', icon: '🏗', name: 'Budowa', key: 'B' },
   { id: 'animals', icon: '🐄', name: 'Zwierzęta', key: 'A' },
   { id: 'workers', icon: '👷', name: 'Pracownicy', key: 'P' },
+  { id: 'bank', icon: '🏦', name: 'Bank i dopłaty', key: 'N' },
   { id: 'machines', icon: '🚜', name: 'Maszyny', key: 'M' },
   { id: 'storage', icon: '▥', name: 'Magazyn', key: 'W' },
   { id: 'market', icon: '⇄', name: 'Skup', key: 'S' },
@@ -60,6 +62,7 @@ export function Panel() {
     build: <BuildPanel />,
     animals: <AnimalsPanel />,
     workers: <WorkersPanel />,
+    bank: <BankPanel />,
     machines: <Machines />,
     storage: <Storage />,
     market: <Market />,

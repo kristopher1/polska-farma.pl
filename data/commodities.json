@@ -266,7 +266,7 @@
       "id": "feed-mix",
       "name": "Mieszanka paszowa",
       "unit": "kg",
-      "basePrice": 1.55,
+      "basePrice": 1.25,
       "sigma": 0,
       "harvestDip": 0,
       "sellable": false,

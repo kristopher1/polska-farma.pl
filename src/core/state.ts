@@ -2,7 +2,7 @@ import type { Tick, Speed } from './time';
 import type { RngState } from './rng';
 import type { Operation, SoilClass } from './content/schema';
 
-export const SCHEMA_VERSION = 7;
+export const SCHEMA_VERSION = 8;
 
 export type Difficulty = 'easy' | 'normal' | 'hard';
 
@@ -71,6 +71,10 @@ export interface ParcelState {
   busyJobId: string | null;
   /** Tylko łąki (tworzone leniwie przy pierwszej aktualizacji dziennej). */
   meadow?: MeadowState;
+  /** Rok, w którym na działce wykonano zabieg (warunek dopłat). */
+  activeYear?: number;
+  /** Rok, w którym rozrzucono obornik (ekoschemat). */
+  ecoYear?: number;
   /** Obornik rozrzucony przed siewem – następna uprawa liczy się jako nawieziona. */
   manured?: boolean;
   /** Ostatnie wykonane zabiegi (do karty działki). */
@@ -143,6 +147,34 @@ export interface ConstructionJobData {
   kind: 'construction';
   buildingId: string;
   label: string;
+}
+
+export interface Loan {
+  id: string;
+  kind: 'working' | 'investment';
+  principal: number;
+  /** Pozostały kapitał do spłaty. */
+  balance: number;
+  ratePerYear: number;
+  months: number;
+  monthsLeft: number;
+  /** Rata miesięczna (annuitet). */
+  payment: number;
+  startTick: Tick;
+}
+
+/** Wniosek o dopłaty na dany rok. */
+export interface SubsidyClaim {
+  year: number;
+  appliedTick: Tick;
+  parcels: string[];
+  advancePaid: number;
+  finalPaid: boolean;
+}
+
+export interface FinanceState {
+  loans: Loan[];
+  claims: SubsidyClaim[];
 }
 
 /** Pracownik (zatrudniony albo kandydat z rynku pracy). */
@@ -234,6 +266,9 @@ export type LedgerCategory =
   | 'maintenance'
   | 'animals'
   | 'wages'
+  | 'loan'
+  | 'loan-payment'
+  | 'subsidy'
   | 'land-buy'
   | 'land-sell'
   | 'repair'
@@ -300,6 +335,8 @@ export interface GameState {
   animals: AnimalsState;
   /** Pracownicy i rynek pracy. */
   workers: WorkersState;
+  /** Kredyty i wnioski o dopłaty. */
+  finance: FinanceState;
   economy: {
     /** Indeks cen ziemi (1 = poziom startowy) i jego historia [dayIndex, indeks]. */
     landIndex: number;

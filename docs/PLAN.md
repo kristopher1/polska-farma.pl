@@ -548,6 +548,53 @@ Kolejność: najpierw to, co rozszerza istniejącą pętlę polową (bez nowych 
 - Czas pracy i dni wolne w uproszczeniu; koszty w finansach.
 - Wydanie 0.9 → domknięcie Etapu 2 (balans całego roku z botem, jak w M3).
 
+### Etap 3 — plan szczegółowy (2026-12-18)
+
+Kolejność: najpierw pieniądze (kredyty i dopłaty zmieniają skalę gry i są potrzebne do kolejnych
+kroków), potem agronomia (płodozmian, pH), dalej wieś (sąsiedzi NPC, przetargi, scalanie),
+przetwórstwo z drzewkiem rozwoju, a na końcu nowy obręb.
+
+**M10 — Bank i dopłaty** _(zrobione)_
+
+- Kredyty: obrotowy (3–12 mies.) i inwestycyjny (1–10 lat), raty annuitetowe 1. dnia miesiąca,
+  zdolność kredytowa z majątku (bez gotówki) minus zadłużenie, wcześniejsza spłata z prowizją.
+  Debet: ujemne saldo kosztuje odsetki karne. Zadłużenie odejmowane od majątku netto.
+- Dopłaty obszarowe (uproszczony system ARiMR): wniosek 15 III – 15 V za grunty, na których
+  gospodarujesz (własne i dzierżawione), minimum 1 ha. Płatność podstawowa + redystrybucyjna
+  (do 30 ha) + ekoschemat za obornik. Zaliczka 70% 16 X, reszta 1 XII. Działka bez żadnego zabiegu
+  w danym roku nie dostaje dopłaty.
+- Start na 0,79 ha nie łapie się na dopłaty – pierwszy cel: powiększyć gospodarstwo do 1 ha.
+- Pozostałość Etapu 2: rok gry z hodowlą i pracownikami w teście z botem.
+
+**M11 — Agronomia: płodozmian i odczyn gleby**
+
+- Przedplon wpływa na plon (zboże po zbożu −8…−15%, po rzepaku, ziemniakach lub oborniku premia),
+  historia upraw działki (3 lata) na karcie i w warstwie mapy.
+- pH gleby (losowe startowe wg klasy, z danych gdy będą); zakwaszanie nawozami; wapnowanie (nowy
+  materiał i zabieg, rozsiewacz); badanie gleby (płatne) odsłania pH i zasobność.
+- Warstwa mapy „odczyn”, podpowiedzi agronomiczne na pulpicie.
+
+**M12 — Wieś: sąsiedzi, przetargi, scalanie**
+
+- Sąsiedzi NPC z gospodarstwami (nazwy, wielkość, styl gry), którzy kupują i dzierżawią ziemię,
+  konkurują na rynku ziemi i skupują nadwyżki.
+- Przetargi KOWR: licytacja działek z udziałem NPC (oferty w kopertach albo licytacja ustna).
+- Scalanie (komasacja w małej skali): sąsiadujące działki gracza łączone w jedno pole robocze –
+  jeden przejazd zamiast kilku, mniej nawrotów i dojazdów; koszt geodety i czas procedury.
+
+**M13 — Przetwórstwo i drzewko rozwoju**
+
+- Śrutownik i mieszalnik (własna pasza ze zboża), tłocznia oleju (rzepak → olej + makuch),
+  mała serowarnia (mleko → ser), sprzedaż bezpośrednia z gospodarstwa.
+- Doświadczenie gospodarza za prace i sezony → punkty w drzewku (mechanizacja, agronomia,
+  hodowla, handel): szybsza praca, lepsze ceny, tańsze kredyty, mniej awarii.
+
+**M14 — Nowy obręb: Latyczów**
+
+- Import Latyczowa (060605_2.0009) z plików GML w `startFiles` + BDOT10k, mapa z dwoma obrębami,
+  działki do kupienia za miedzą, dłuższe dojazdy; świat wieloobrębowy w danych i w zapisie.
+- Wydanie 1.0 – domknięcie Etapu 3.
+
 ---
 
 ## 8. Ryzyka i ograniczanie
@@ -627,8 +674,12 @@ Kolejność: najpierw to, co rozszerza istniejącą pętlę polową (bez nowych 
     miesiąca, odprawa ½ pensji) i sezonowe (płatne z góry, wygasają). Szybkość kierowcy skraca pracę,
     staranność zmienia awaryjność. Obsługa zwierząt w godzinach (gospodarz 3 h, oborowy 8 h × umiejętność);
     brak rąk obniża wydajność i zdrowie stada. Zapis v7, wersja 0.9.0.
-  - Etap 2 zrealizowany (M6–M9). Do domknięcia: przegląd balansu całego roku z hodowlą i pracownikami
-    (bot jak w teście roku gry), ewentualne powiększanie placu siedliska.
-  - Dalej: Etap 3 (komasacja, NPC i przetargi, dopłaty, kredyty, płodozmian i pH, przetwórstwo,
-    drzewko rozwoju, nowe obręby) – szczegółowy plan do rozpisania.
+  - Etap 2 zrealizowany (M6–M9). Etap 3 rozpisany na M10–M14 (sekcja 7).
+  - **M10** (2026-12-18) – bank i dopłaty: kredyt obrotowy i inwestycyjny (annuitet, zdolność z majątku,
+    wcześniejsza spłata z prowizją), odsetki karne od debetu, zadłużenie w majątku netto. Dopłaty
+    obszarowe: wniosek 15 III – 15 V (min. 1 ha), płatność podstawowa + redystrybucyjna + ekoschemat
+    za obornik, zaliczka 16 X, reszta 1 XII, działki bez zabiegu w roku bez dopłaty. Panel „Bank
+    i dopłaty” (N). Test roku gospodarstwa z hodowlą (bot: kredyt, kurnik, chlewnia, pracownicy) –
+    po nim korekta balansu: mieszanka paszowa 1,25 zł/kg, pensje 3200–5200 zł. Zapis v8, wersja 0.10.0.
+  - Dalej: M11 – płodozmian i odczyn gleby.
 - Przy przejęciu działki (zakup, dzierżawa) uprawa sąsiada zostaje u niego – bez darmowych plonów.

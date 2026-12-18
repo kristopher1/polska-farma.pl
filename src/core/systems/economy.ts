@@ -4,6 +4,7 @@ import { rngNormal } from '../rng';
 import { dateToTick, formatDate, tickToDate, TICKS_PER_DAY } from '../time';
 import { landValue } from './land';
 import { herdValue } from './animals';
+import { bankMonthly, subsidiesDaily, totalDebt } from './bank';
 
 /**
  * Ekonomia gospodarstwa: koniunktura na rynku ziemi, dzierżawy, odsetki, podatek rolny
@@ -117,6 +118,7 @@ export function netWorth(ctx: Ctx): {
   machines: number;
   stock: number;
   animals: number;
+  debt: number;
   total: number;
 } {
   const s = ctx.state;
@@ -129,8 +131,9 @@ export function netWorth(ctx: Ctx): {
   for (const [k, v] of Object.entries(s.inventory))
     stock += v * (s.market.prices[k] ?? ctx.content.commodity(k).basePrice);
   const animals = herdValue(ctx);
-  const total = Math.round(s.cash + land + machines + stock + animals);
-  return { cash: s.cash, land, machines, stock: Math.round(stock), animals, total };
+  const debt = totalDebt(ctx);
+  const total = Math.round(s.cash + land + machines + stock + animals - debt);
+  return { cash: s.cash, land, machines, stock: Math.round(stock), animals, debt, total };
 }
 
 /** Wywoływane raz na dobę (po cenach). */
@@ -138,7 +141,11 @@ export function economyDaily(ctx: Ctx, day: number): void {
   updateLandIndex(ctx, day);
   const d = tickToDate(ctx.state.clock.tick);
   processLeases(ctx);
-  if (d.day === 1) monthlyInterest(ctx);
+  if (d.day === 1) {
+    monthlyInterest(ctx);
+    bankMonthly(ctx);
+  }
+  subsidiesDaily(ctx);
   if (ctx.content.balance.finance.taxInstallments.some(([m, dd]) => m === d.month && dd === d.day))
     agriTax(ctx);
   const e = ctx.state.economy;

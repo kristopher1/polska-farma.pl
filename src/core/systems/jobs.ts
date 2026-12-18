@@ -2,7 +2,7 @@ import type { Operation, MachineDef } from '../content/schema';
 import type { Ctx } from '../ctx';
 import { addCash, addInventory, fmtAmount, fmtMoney, log } from '../ctx';
 import type { FieldJobData, Job, JobPhase, MachineInstance } from '../state';
-import { hoursToTicks } from '../time';
+import { hoursToTicks, tickToDate } from '../time';
 import { sowTimingFactor, yieldPerHa } from './crops';
 import { sellPrice, stationFuelPrice } from './market';
 import { applyBreakdown } from './breakdowns';
@@ -172,6 +172,8 @@ function applyFieldEffect(ctx: Ctx, job: Job, d: FieldJobData): void {
   const wp = ctx.world.parcel(d.parcelId);
   const now = ctx.state.clock.tick;
   st.lastOps.unshift({ op: d.op, tick: now });
+  st.activeYear = tickToDate(now).year;
+  if (d.op === 'manure') st.ecoYear = st.activeYear;
   st.lastOps.length = Math.min(st.lastOps.length, 8);
   if (isMeadowOp(d.op)) applyMeadowEffect(ctx, d);
   else

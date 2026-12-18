@@ -50,6 +50,7 @@ export function newGame(content: Content, world: WorldIndex, opts: NewGameOption
     buildings: [],
     animals: { groups: {}, pending: {}, lastCollect: {}, feedBlocked: [], lastFeed: {} },
     workers: { staff: [], candidates: [], nextRefreshDay: 0 },
+    finance: { loans: [], claims: [] },
     economy: { landIndex: 1, landHistory: [], daily: [] },
     log: [],
     tutorial: opts.tutorial ? 0 : null,

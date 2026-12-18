@@ -5,6 +5,7 @@ import { fieldOpBlocker } from '../core/commands';
 import { netWorth } from '../core/systems/economy';
 import { capacity } from '../core/systems/buildings';
 import { dailyNeed, feedStock, laborFactor } from '../core/systems/animals';
+import { currentClaim, farmedParcels, inSubsidyWindow } from '../core/systems/bank';
 import { STAGE_NAMES } from '../core/systems/crops';
 import { formatDate, inWindow, MONTH_NAMES_GEN, tickToDate, TICKS_PER_DAY } from '../core/time';
 import { LineChart, MonthBars } from './Charts';
@@ -129,6 +130,19 @@ function todos(s: Simulation): Todo[] {
         text: `${a.name}: ${ready.reduce((x, b) => x + b.count, 0)} szt. gotowych do sprzedaży`,
       });
   }
+  if (inSubsidyWindow(ctx) && !currentClaim(ctx)) {
+    const ha = farmedParcels(ctx).reduce((a, id) => a + s.world.parcel(id).areaHa, 0);
+    out.push(
+      ha >= s.content.balance.subsidies.minHa
+        ? { ico: '📝', text: 'Trwa nabór wniosków o dopłaty – złóż wniosek (Bank i dopłaty)', urgent: true }
+        : {
+            ico: '📝',
+            text: `Dopłaty od ${s.content.balance.subsidies.minHa} ha – masz ${ha.toFixed(2)} ha, powiększ gospodarstwo`,
+          },
+    );
+  }
+  if (st.cash < 0)
+    out.push({ ico: '🏦', text: 'Konto na minusie – bank nalicza odsetki karne', urgent: true });
   const lf = laborFactor(ctx);
   if (lf < 1)
     out.push({
@@ -205,6 +219,7 @@ export function Farm() {
       <p class="small muted">
         Ziemia {fmtMoney(worth.land)} · maszyny {fmtMoney(worth.machines)} · zapasy {fmtMoney(worth.stock)}
         {worth.animals > 0 ? ` · zwierzęta ${fmtMoney(worth.animals)}` : ''}
+        {worth.debt > 0 ? ` · kredyty −${fmtMoney(worth.debt)}` : ''}
       </p>
       <h3>Prognoza pogody</h3>
       <Forecast />
@@ -322,6 +337,9 @@ const CATEGORY_NAMES: Record<string, string> = {
   'purchase-machine': 'Maszyny',
   'machine-sell': 'Sprzedaż maszyn',
   wages: 'Pensje i odprawy',
+  loan: 'Kredyty (wypłata)',
+  'loan-payment': 'Raty kredytów',
+  subsidy: 'Dopłaty',
   building: 'Budowa',
   maintenance: 'Utrzymanie budynków',
   animals: 'Zwierzęta (zakup, utrzymanie, weterynarz)',
