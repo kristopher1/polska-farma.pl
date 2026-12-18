@@ -70,6 +70,8 @@ jobs:
           path: dist
 
       - name: Kopiowanie na serwer
+        id: scp1
+        continue-on-error: true
         uses: appleboy/scp-action@v1
         with:
           host: ${{ vars.SSH_HOST }}
@@ -81,6 +83,29 @@ jobs:
           strip_components: 1
           target: ${{ vars.DEPLOY_PATH }}
           overwrite: true
+          timeout: 60s
+          command_timeout: 20m
+
+      - name: Przerwa przed ponowną próbą
+        if: steps.scp1.outcome == 'failure'
+        run: sleep 30
+
+      # chwilowe zerwania SSH zdarzają się – druga próba po krótkiej przerwie
+      - name: Kopiowanie na serwer – ponowna próba
+        if: steps.scp1.outcome == 'failure'
+        uses: appleboy/scp-action@v1
+        with:
+          host: ${{ vars.SSH_HOST }}
+          username: ${{ vars.SSH_USERNAME }}
+          port: ${{ vars.SSH_PORT }}
+          key: ${{ secrets.SSH_KEY }}
+          # tylko zawartość dist/ (bez samego katalogu dist)
+          source: 'dist/*,dist/.htaccess'
+          strip_components: 1
+          target: ${{ vars.DEPLOY_PATH }}
+          overwrite: true
+          timeout: 120s
+          command_timeout: 30m
 
       - name: Sprzątanie starych plików builda
         uses: appleboy/ssh-action@v1
