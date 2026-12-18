@@ -5,6 +5,7 @@ import { log } from '../ctx';
 import { rngNormal } from '../rng';
 import type { CropState } from '../state';
 import { daysLate, tickToDate } from '../time';
+import { parcelEntries } from '../parcelIndex';
 
 export const STAGE_NAMES = [
   'Wschody',
@@ -25,7 +26,7 @@ export function stageFor(gdd: number, thresholds: number[]): number {
 /** Codzienny wzrost wszystkich upraw: stopniodni z temperatury dnia. */
 export function growCrops(ctx: Ctx): void {
   const { tempC, rain } = ctx.state.weather;
-  for (const [id, p] of Object.entries(ctx.state.parcels)) {
+  for (const [id, p] of parcelEntries(ctx.state)) {
     const c = p.crop;
     if (!c || c.stage >= 5) continue;
     const def = ctx.content.crop(c.cropId);

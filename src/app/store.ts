@@ -98,6 +98,29 @@ export function floater(text: string, good: boolean): void {
   setTimeout(() => (ui.floaters.value = ui.floaters.value.filter((x) => x.id !== f.id)), 1600);
 }
 
+let lastSoft = 0;
+let softTimer: number | null = null;
+/**
+ * Odświeżenie UI od upływu czasu gry: najwyżej co 250 ms. Przy ×100 ticki lecą co klatkę, a pełne
+ * przerysowanie paneli 60 razy na sekundę zjadało czas potrzebny mapie. Akcje gracza używają bump().
+ */
+export function bumpSoft(): void {
+  const now = performance.now();
+  if (now - lastSoft >= 250) {
+    lastSoft = now;
+    bump();
+  } else if (softTimer === null) {
+    softTimer = window.setTimeout(
+      () => {
+        softTimer = null;
+        lastSoft = performance.now();
+        bump();
+      },
+      250 - (now - lastSoft),
+    );
+  }
+}
+
 let pending = false;
 /** Odświeżenie UI najwyżej raz na klatkę. */
 export function bump(): void {
@@ -117,6 +140,8 @@ export function useGameVersion(): number {
 export interface GfxPrefs {
   particles: boolean;
   textures: boolean;
+  /** Mapa w pełnej gęstości ekranu HiDPI (do 2×); wyłączone = 1×, znacznie mniej pikseli do narysowania. */
+  hiRes: boolean;
 }
 const GFX_KEY = 'polskaFarma:gfx';
 function loadGfx(): GfxPrefs {
@@ -124,10 +149,11 @@ function loadGfx(): GfxPrefs {
     return {
       particles: true,
       textures: true,
+      hiRes: true,
       ...(JSON.parse(localStorage.getItem(GFX_KEY) ?? '{}') as Partial<GfxPrefs>),
     };
   } catch {
-    return { particles: true, textures: true };
+    return { particles: true, textures: true, hiRes: true };
   }
 }
 export function setGfx(p: Partial<GfxPrefs>): void {

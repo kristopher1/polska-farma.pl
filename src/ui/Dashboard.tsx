@@ -14,6 +14,7 @@ import { LineChart, MonthBars } from './Charts';
 import { fmtHa, fmtMoney } from './format';
 import { Forecast } from './Forecast';
 import { forecast } from '../core/systems/weather';
+import { parcelEntries, playerParcelEntries } from '../core/parcelIndex';
 
 const sim = () => env.game!.sim;
 const ctxOf = (s: Simulation) => ({ state: s.state, content: s.content, world: s.world, events: [] });
@@ -42,8 +43,8 @@ function todos(s: Simulation): Todo[] {
   const sowNow = s.content.crops.filter(
     (c) => c.id !== 'grass' && inWindow(doy, c.sowWindow[0], c.sowWindow[1]),
   );
-  for (const [id, p] of Object.entries(st.parcels)) {
-    if (p.owner !== 'player' || p.busyJobId) continue;
+  for (const [id, p] of playerParcelEntries(st)) {
+    if (p.busyJobId) continue;
     const wp = s.world.parcel(id);
     const nr = wp.nr;
     if (p.lease && p.lease.untilTick - st.clock.tick < 30 * TICKS_PER_DAY)
@@ -144,8 +145,8 @@ function todos(s: Simulation): Todo[] {
     );
   }
   {
-    const mine = Object.entries(st.parcels).filter(
-      ([id, p]) => p.owner === 'player' && ['arable', 'meadow'].includes(s.world.parcel(id).landUse),
+    const mine = playerParcelEntries(st).filter(([id]) =>
+      ['arable', 'meadow'].includes(s.world.parcel(id).landUse),
     );
     const untested = mine.filter(([id]) => !soilTestValid(ctx, id)).length;
     if (untested > 0)
@@ -186,8 +187,8 @@ function todos(s: Simulation): Todo[] {
     .slice(0, 2)
     .find((f) => f.rainPct >= 60);
   if (wet)
-    for (const [id, p] of Object.entries(st.parcels))
-      if (p.owner === 'player' && p.meadow?.swath)
+    for (const [id, p] of playerParcelEntries(st))
+      if (p.meadow?.swath)
         out.push({
           ico: '🌧',
           text: `Deszcz w prognozie (${wet.rainPct}%) – pokos na łące ${s.world.parcel(id).nr} zmoknie, pospiesz się`,
@@ -208,7 +209,7 @@ export function Farm() {
   const st = s.state,
     w = s.world;
   const [tab, setTab] = useState<'sale' | 'lease'>('sale');
-  const mine = Object.entries(st.parcels).filter(([, p]) => p.owner === 'player');
+  const mine = playerParcelEntries(st);
   const own = mine.filter(([, p]) => !p.lease).reduce((a, [id]) => a + w.parcel(id).areaHa, 0);
   const leased = mine.filter(([, p]) => p.lease).reduce((a, [id]) => a + w.parcel(id).areaHa, 0);
   const worth = netWorth(ctxOf(s));
@@ -218,7 +219,8 @@ export function Farm() {
   const fullYear = (e.landHistory[0]?.[0] ?? lastDay) <= lastDay - 365;
   const ref = fullYear ? e.landHistory.find((h) => h[0] >= lastDay - 365) : null;
   const yoy = ref ? e.landIndex / ref[1] - 1 : e.landIndex - 1; // indeks startowy = 1
-  const offers = Object.entries(st.parcels)
+  const all = parcelEntries(st);
+  const offers = all
     .filter(([, p]) => (tab === 'sale' ? p.forSale : p.leaseOffer > 0))
     .sort((a, b) => w.parcel(a[0]).distanceToFarmM - w.parcel(b[0]).distanceToFarmM);
   return (
@@ -317,10 +319,10 @@ export function Farm() {
       </p>
       <div class="tabs">
         <button class={tab === 'sale' ? 'active small' : 'small'} onClick={() => setTab('sale')}>
-          Na sprzedaż ({Object.values(st.parcels).filter((p) => p.forSale).length})
+          Na sprzedaż ({all.filter(([, p]) => p.forSale).length})
         </button>
         <button class={tab === 'lease' ? 'active small' : 'small'} onClick={() => setTab('lease')}>
-          Do dzierżawy ({Object.values(st.parcels).filter((p) => p.leaseOffer > 0).length})
+          Do dzierżawy ({all.filter(([, p]) => p.leaseOffer > 0).length})
         </button>
       </div>
       <p class="small muted">

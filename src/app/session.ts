@@ -8,7 +8,7 @@ import { MapRenderer } from '../render/MapRenderer';
 import { fmtMoney } from '../core/ctx';
 import { OP_NAMES } from '../core/systems/jobs';
 import { GameLoop } from './loop';
-import { bump, env, floater, toast, ui } from './store';
+import { bump, bumpSoft, env, floater, toast, ui } from './store';
 import { applyTheme } from '../ui/theme';
 
 const AUTOSAVE_SLOT = 'autozapis';
@@ -132,7 +132,7 @@ export async function mountRenderer(host: HTMLElement): Promise<void> {
   loop = new GameLoop(g.sim, (alpha, ticked) => {
     r.frame(alpha);
     if (ticked) {
-      bump();
+      bumpSoft();
       const st = g.sim.state;
       const rain = st.weather.kind === 'storm' ? 1 : st.weather.kind === 'rain' ? 0.7 : 0;
       const working = st.jobs.filter((j) => j.data.kind === 'field' && j.start <= st.clock.tick).length;
@@ -167,7 +167,7 @@ export async function quitToMenu(): Promise<void> {
 /** UI, dźwięk i efekty reagują wyłącznie na zdarzenia z rdzenia. */
 function wireEvents(sim: Simulation): void {
   const b = sim.bus;
-  b.onAny(() => bump());
+  b.onAny(() => bumpSoft());
   b.on('MoneyChanged', (e) => {
     if (Math.abs(e.amount) >= 1)
       floater(`${e.amount > 0 ? '+' : '−'}${fmtMoney(Math.abs(e.amount))}`, e.amount > 0);
@@ -226,6 +226,7 @@ export function run(cmd: Parameters<Simulation['execute']>[0]): boolean {
   if (!g) return false;
   sound.unlock();
   const r = g.sim.execute(cmd);
+  g.renderer?.invalidate();
   if (!r.ok) {
     toast(r.error, 'bad');
     sound.play('error');

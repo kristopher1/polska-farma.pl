@@ -68,6 +68,15 @@ export class MapRenderer {
   private hovered: string | null = null;
   private lastMonth = -1;
   private lastScale = 0;
+  /** Podpis obrysów (własność, przetargi, oferty) – obrysy przerysowujemy tylko po jego zmianie. */
+  private outlineKey = '';
+  /** Tick i czas ostatniego przeglądu działek (przegląd 11 tys. działek co klatkę był zbyt drogi). */
+  private parcelsTick = -1;
+  private parcelsAt = 0;
+  /** Trasy pracy maszyn w polu (pasy wahadłowo) – liczone raz na zadanie. */
+  private routeCache = new Map<string, { route: [Pt, Pt][]; total: number }>();
+  /** Obszar świata, dla którego utworzono podpisy przy dużym przybliżeniu (podpisy tylko w pobliżu ekranu). */
+  private labelsBox: [number, number, number, number] | null = null;
   private zoomTimer: number | null = null;
   onParcelClick: (id: string | null, shift: boolean) => void = () => {};
   onHover: (id: string | null) => void = () => {};
@@ -406,8 +415,9 @@ export class MapRenderer {
     const snow = st.weather.kind === 'snow' || (st.weather.tempC < -1 && (d.month === 12 || d.month <= 2));
     const s = this.world.scale.x;
     const cropColor = (id: string) => hex(this.sim.content.crop(id).color);
-    const og = this.outlineG.clear();
     const tenders = new Set((st.village?.tenders ?? []).map((t) => t.parcelId));
+    // obrysy: 'p' własna, 'l' dzierżawa, 't' przetarg, 's' na sprzedaż
+    const outlined: [ParcelView, string][] = [];
     for (const v of this.views) {
       const ps = st.parcels[v.wp.id];
       const style = parcelStyle(v.wp, ps, this.layer, cropColor, d.month, snow);
@@ -437,18 +447,24 @@ export class MapRenderer {
           alpha: 0.6,
         });
       }
-      if (ps?.owner === 'player')
-        og.poly(v.wp.polygon.flat()).stroke({
-          width: 2.2 / s,
-          color: ps.lease ? PAL.leased : PAL.player,
-          alpha: 0.95,
-        });
-      else if (tenders.has(v.wp.id))
-        og.poly(v.wp.polygon.flat()).stroke({ width: 1.8 / s, color: 0xd94f8a, alpha: 0.9 });
-      else if (ps?.forSale && this.layer !== 'ownership')
-        og.poly(v.wp.polygon.flat()).stroke({ width: 1.4 / s, color: PAL.forSale, alpha: 0.7 });
+      if (ps?.owner === 'player') outlined.push([v, ps.lease ? 'l' : 'p']);
+      else if (tenders.has(v.wp.id)) outlined.push([v, 't']);
+      else if (ps?.forSale && this.layer !== 'ownership') outlined.push([v, 's']);
     }
-    this.drawSelection();
+    const ok = `${s}|${outlined.map(([v, k]) => k + v.wp.id).join(',')}`;
+    if (force || ok !== this.outlineKey) {
+      this.outlineKey = ok;
+      this.dirty = true;
+      const og = this.outlineG.clear();
+      for (const [v, k] of outlined) {
+        const poly = v.wp.polygon.flat();
+        if (k === 'p' || k === 'l')
+          og.poly(poly).stroke({ width: 2.2 / s, color: k === 'l' ? PAL.leased : PAL.player, alpha: 0.95 });
+        else if (k === 't') og.poly(poly).stroke({ width: 1.8 / s, color: 0xd94f8a, alpha: 0.9 });
+        else og.poly(poly).stroke({ width: 1.4 / s, color: PAL.forSale, alpha: 0.7 });
+      }
+    }
+    if (force) this.drawSelection();
   }
 
   /** Bele rozłożone równomiernie wzdłuż wałów (rysujemy najwyżej ~80 sztuk – reszta to tylko licznik). */
@@ -499,10 +515,22 @@ export class MapRenderer {
     this.dirty = true;
     this.labels.removeChildren().forEach((c) => c.destroy());
     const s = this.world.scale.x;
+    this.labelsBox = null;
     if (s < 0.9) return;
+    // przy dużym przybliżeniu podpisujemy wszystkie działki – ale tylko w pobliżu ekranu
+    // (każdy podpis to osobna tekstura; tysiące podpisów zatykały pamięć i GPU)
+    let box: [number, number, number, number] | null = null;
+    if (s >= 3.5) {
+      const vp = this.viewport();
+      const mx = vp.x1 - vp.x0,
+        my = vp.y1 - vp.y0;
+      box = [vp.x0 - mx, vp.y0 - my, vp.x1 + mx, vp.y1 + my];
+      this.labelsBox = box;
+    }
     for (const v of this.views) {
       const ps = this.sim.state.parcels[v.wp.id];
       if (ps?.owner !== 'player' && v.wp.id !== this.selected && s < 3.5) continue;
+      if (box && (v.box[2] < box[0] || v.box[0] > box[2] || v.box[3] < box[1] || v.box[1] > box[3])) continue;
       if (v.wp.landUse !== 'arable' && v.wp.landUse !== 'meadow') continue;
       const t = new Text({
         text: v.wp.nr,
@@ -652,8 +680,13 @@ export class MapRenderer {
   }
   /** Ustawienia grafiki: pogoda cząsteczkowa i tekstury pól (prążki). */
   private textures = true;
-  setGfx(p: { particles: boolean; textures: boolean }): void {
+  setGfx(p: { particles: boolean; textures: boolean; hiRes?: boolean }): void {
     this.weatherFx.enabled = p.particles;
+    const res = p.hiRes === false ? 1 : Math.min(2, window.devicePixelRatio || 1);
+    if (this.app.renderer.resolution !== res) {
+      this.app.renderer.resolution = res;
+      this.app.resize();
+    }
     if (this.textures !== p.textures) {
       this.textures = p.textures;
       this.drawParcels(true);
@@ -673,18 +706,37 @@ export class MapRenderer {
     this.zoomAt(this.app.screen.width / 2, this.app.screen.height / 2, f);
   }
 
+  /** Stan gry zmienił się poza upływem czasu (komenda gracza na pauzie) – przejrzyj działki. */
+  invalidate(): void {
+    this.parcelsTick = -1;
+    this.parcelsAt = 0;
+    this.dirty = true;
+  }
+
   /** Wywoływane co klatkę. alpha = ułamek bieżącego ticka (płynny ruch maszyn między tickami). */
   frame(alpha: number): void {
     const st = this.sim.state;
     const month = tickToDate(st.clock.tick).month;
     if (month !== this.lastMonth) this.drawStatic();
-    this.drawParcels();
+    // przegląd działek tylko po upływie czasu gry i najwyżej ~5 razy na sekundę
+    const nowMs = performance.now();
+    if (st.clock.tick !== this.parcelsTick && nowMs - this.parcelsAt > 200) {
+      this.parcelsTick = st.clock.tick;
+      this.parcelsAt = nowMs;
+      this.drawParcels();
+    }
     const yk = this.yardSignature();
     if (yk !== this.yardKey) {
       this.yardKey = yk;
       this.drawYard();
     }
     const camera = `${this.world.position.x}|${this.world.position.y}|${this.world.scale.x}`;
+    if (this.labelsBox && camera !== this.lastCamera) {
+      // przesunięcie mapy poza obszar podpisów – dorysuj podpisy dla nowego widoku
+      const vp = this.viewport(),
+        b = this.labelsBox;
+      if (vp.x0 < b[0] || vp.y0 < b[1] || vp.x1 > b[2] || vp.y1 > b[3]) this.drawLabels();
+    }
     const moving = st.jobs.some((j) => j.data.kind === 'field' && j.start <= st.clock.tick);
     const now = performance.now();
     const dtMs = now - this.lastFrameTime;
@@ -742,6 +794,7 @@ export class MapRenderer {
         mv.destroy({ children: true });
         this.machineViews.delete(id);
       }
+    for (const id of this.routeCache.keys()) if (!seen.has(id)) this.routeCache.delete(id);
   }
 
   /** Pozycja zestawu: dojazd drogami z siedliska → praca pasami wahadłowo → powrót tą samą trasą. */
@@ -763,7 +816,13 @@ export class MapRenderer {
       ? this.sim.content.machine(this.sim.state.machines[d.implementId]!.defId)
       : null;
     const width = Math.max(0.7, iDef?.workWidthM ?? 2);
-    const route = boustrophedon(this.stripes(wp, width));
+    let rc = this.routeCache.get(job.id);
+    if (!rc) {
+      const route = boustrophedon(this.stripes(wp, width));
+      rc = { route, total: route.reduce((a, [p, q]) => a + Math.hypot(q[0] - p[0], q[1] - p[1]), 0) };
+      this.routeCache.set(job.id, rc);
+    }
+    const route = rc.route;
     // awaria: zestaw stoi w miejscu przez czas przestoju (praca wydłużona o `delay`)
     const bd = d.breakdown;
     let wt = t,
@@ -773,8 +832,7 @@ export class MapRenderer {
       if (t >= bd.at) wt = Math.max(bd.at, t - bd.delay);
     }
     const k = Math.max(0, Math.min(1, (wt - work.start) / Math.max(1, wEnd - work.start)));
-    const total = route.reduce((a, [p, q]) => a + Math.hypot(q[0] - p[0], q[1] - p[1]), 0);
-    let left = k * total;
+    let left = k * rc.total;
     const after = OP_AFTER_COLOR[d.op];
     const lineW = width * 1.02;
     let pose = { p: route[0]?.[0] ?? wp.entry, heading: 0 };

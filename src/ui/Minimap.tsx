@@ -13,18 +13,28 @@ export function Minimap() {
   useEffect(() => {
     let raf = 0,
       last = 0;
-    const draw = (t: number) => {
-      raf = requestAnimationFrame(draw);
-      if (t - last < 250) return;
-      last = t;
-      const cv = ref.current,
-        g = env.game;
-      if (!cv || !g) return;
-      const c = cv.getContext('2d')!;
+    // podkład (lasy, woda, działki) rysowany do osobnego canvasu tylko po zmianie kolorów działek;
+    // co klatkę minimapy kopiujemy gotowy obraz i dorysowujemy prostokąt widoku
+    const base = document.createElement('canvas');
+    base.width = W;
+    base.height = H;
+    let baseKey = '';
+    let viewKey = '';
+    const tx = (x: number) => (x - b.minX) * k,
+      ty = (y: number) => (y - b.minY) * k;
+    const colorOf = (i: number): string | null => {
+      const p = world.parcels[i]!;
+      const st = env.game!.sim.state.parcels[p.id];
+      if (st?.owner === 'player') return '#f2c94c';
+      if (st?.forSale) return '#56a0e0';
+      if (p.landUse === 'arable') return st?.crop ? '#5d8a3a' : '#7a6440';
+      if (p.landUse === 'meadow') return '#5e8a45';
+      return null;
+    };
+    const drawBase = (colors: (string | null)[]) => {
+      const c = base.getContext('2d')!;
       c.fillStyle = '#1e241a';
       c.fillRect(0, 0, W, H);
-      const tx = (x: number) => (x - b.minX) * k,
-        ty = (y: number) => (y - b.minY) * k;
       const poly = (pts: [number, number][]) => {
         c.beginPath();
         pts.forEach((p, i) => (i ? c.lineTo(tx(p[0]), ty(p[1])) : c.moveTo(tx(p[0]), ty(p[1]))));
@@ -37,17 +47,33 @@ export function Minimap() {
           c.fill();
         }
       }
-      for (const p of world.parcels) {
-        const st = g.sim.state.parcels[p.id];
-        if (st?.owner === 'player') c.fillStyle = '#f2c94c';
-        else if (st?.forSale) c.fillStyle = '#56a0e0';
-        else if (p.landUse === 'arable') c.fillStyle = st?.crop ? '#5d8a3a' : '#7a6440';
-        else if (p.landUse === 'meadow') c.fillStyle = '#5e8a45';
-        else continue;
+      world.parcels.forEach((p, i) => {
+        const col = colors[i];
+        if (!col) return;
+        c.fillStyle = col;
         poly(p.polygon);
         c.fill();
-      }
+      });
+    };
+    const draw = (t: number) => {
+      raf = requestAnimationFrame(draw);
+      if (t - last < 250) return;
+      last = t;
+      const cv = ref.current,
+        g = env.game;
+      if (!cv || !g) return;
+      const colors = world.parcels.map((_, i) => colorOf(i));
+      const key = colors.join('');
       const v = g.renderer?.viewport();
+      const vk = v ? `${v.x0}|${v.y0}|${v.x1}|${v.y1}` : '';
+      if (key === baseKey && vk === viewKey) return;
+      if (key !== baseKey) {
+        baseKey = key;
+        drawBase(colors);
+      }
+      viewKey = vk;
+      const c = cv.getContext('2d')!;
+      c.drawImage(base, 0, 0);
       if (v) {
         c.strokeStyle = '#fff';
         c.lineWidth = 1.5;

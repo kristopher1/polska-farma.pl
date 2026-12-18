@@ -11,6 +11,7 @@ import { fmtTph } from '../core/systems/meadow';
 import { fmtHa, fmtTicks } from './format';
 import { MEADOW_OPS, OP_ICON, OPS, SURFACE_NAMES, SWATH_NAMES } from './ParcelCard';
 import { cropsInWindow, quickDispatchCmd } from './dispatchDefaults';
+import { playerParcelEntries } from '../core/parcelIndex';
 
 const sim = () => env.game!.sim;
 const pctx = () => ({ state: sim().state, content: sim().content, world: sim().world, events: [] });
@@ -128,9 +129,7 @@ export function FieldsPanel() {
   const [cropId, setCrop] = useState<string>('');
   const sowCrop = inWin.some((c) => c.id === cropId) ? cropId : (inWin[0]?.id ?? '');
 
-  const mine = Object.entries(s.state.parcels)
-    .filter(([, st]) => st.owner === 'player')
-    .map(([id]) => id);
+  const mine = playerParcelEntries(s.state).map(([id]) => id);
   const info = new Map(mine.map((id) => [id, opsFor(id)]));
   const ctx = pctx();
 

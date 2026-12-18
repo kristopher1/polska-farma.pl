@@ -239,7 +239,8 @@ export function previewFieldWork(
       };
     }
   }
-  if (s.cash < plan.fuelCost)
+  // paliwo ze zbiornika jest już opłacone – ujemne saldo nie blokuje wysyłki, gdy stacja niepotrzebna
+  if (plan.fuelCost > 0 && s.cash < plan.fuelCost)
     return { ok: false, error: `Brak pieniędzy na paliwo ze stacji (${fmtMoney(plan.fuelCost)}).` };
   const risk = breakdownRisk(ctx, [tractor, implement], plan.workH + plan.refillH, driver.care);
   return { ok: true, plan, tractor, implement, cropId, startAt, breakdownRisk: risk, driver };

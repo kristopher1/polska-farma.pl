@@ -2,7 +2,8 @@ import type { Ctx } from '../ctx';
 import { log } from '../ctx';
 import { rngNext, rngRange } from '../rng';
 import { leaseRent } from './economy';
-import { listingFactor, npcBuysListing, tenderFor } from './village';
+import { listingFactor, npcBuysListing, villageState } from './village';
+import { parcelEntries } from '../parcelIndex';
 
 /** Wycena działki: powierzchnia × cena ha dla klasy gleby × korekta za małą powierzchnię × koniunktura × szum. */
 export function landValue(ctx: Ctx, parcelId: string, noise = 1): number {
@@ -19,16 +20,46 @@ export function isNeighborOfPlayer(ctx: Ctx, parcelId: string): boolean {
   return ctx.world.parcel(parcelId).neighbors.some((n) => ctx.state.parcels[n]?.owner === 'player');
 }
 
+/** Odwrotne sąsiedztwo: działka → działki, które mają ją na liście sąsiadów (raz na świat). */
+const reverseNeighbors = new WeakMap<Ctx['world'], Map<string, string[]>>();
+function sideOf(ctx: Ctx): Map<string, string[]> {
+  let m = reverseNeighbors.get(ctx.world);
+  if (!m) {
+    m = new Map();
+    for (const wp of ctx.world.world.parcels)
+      for (const n of wp.neighbors) {
+        const l = m.get(n);
+        if (l) l.push(wp.id);
+        else m.set(n, [wp.id]);
+      }
+    reverseNeighbors.set(ctx.world, m);
+  }
+  return m;
+}
+
+/** Zbiór działek, dla których isNeighborOfPlayer(…) jest prawdą – liczony od strony ziemi gracza. */
+function neighborsOfPlayer(ctx: Ctx): Set<string> {
+  const rev = sideOf(ctx);
+  const out = new Set<string>();
+  for (const [id, st] of parcelEntries(ctx.state))
+    if (st.owner === 'player') for (const n of rev.get(id) ?? []) out.add(n);
+  return out;
+}
+
 /** Wystawianie działek NPC na sprzedaż. Sąsiedzi gracza częściej (zachęta do scalania). */
 export function refreshListings(ctx: Ctx, initial: boolean): void {
   const b = ctx.content.balance.land;
-  for (const [id, st] of Object.entries(ctx.state.parcels)) {
+  // wyliczone raz: w pętli zmienia się tylko własność między sąsiadami NPC, nie ziemia gracza
+  const nearPlayer = neighborsOfPlayer(ctx);
+  const inTender = new Set(villageState(ctx).tenders.map((t) => t.parcelId));
+  for (const [id, st] of parcelEntries(ctx.state)) {
     if (st.owner !== 'npc') continue;
     const wp = ctx.world.parcel(id);
     if (wp.landUse !== 'arable' && wp.landUse !== 'meadow') continue;
-    if (tenderFor(ctx, id)) continue; // działka w przetargu KOWR
+    if (inTender.has(id)) continue; // działka w przetargu KOWR
     const lf = listingFactor(ctx, id);
-    const chance = (isNeighborOfPlayer(ctx, id) ? b.neighborForSaleChance : b.forSaleChance) * lf;
+    const near = nearPlayer.has(id);
+    const chance = (near ? b.neighborForSaleChance : b.forSaleChance) * lf;
     if (initial) {
       st.forSale = rngNext(ctx.state.rng) < chance;
     } else if (st.forSale) {
@@ -44,7 +75,7 @@ export function refreshListings(ctx: Ctx, initial: boolean): void {
     }
     if (!st.forSale) st.askPrice = 0;
     // oferty dzierżawy (rzadsze niż sprzedaż, częściej od sąsiadów gracza)
-    const leaseChance = (isNeighborOfPlayer(ctx, id) ? b.neighborForLeaseChance : b.forLeaseChance) * lf;
+    const leaseChance = (near ? b.neighborForLeaseChance : b.forLeaseChance) * lf;
     if (st.forSale) st.leaseOffer = 0;
     else if (initial) st.leaseOffer = rngNext(ctx.state.rng) < leaseChance ? 1 : 0;
     else if (st.leaseOffer > 0) {

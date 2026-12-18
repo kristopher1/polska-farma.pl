@@ -6,6 +6,7 @@ import { dateToTick, formatDate, tickToDate } from '../time';
 import { herdValue } from './animals';
 import { landValue } from './land';
 import { machineValue } from './economy';
+import { playerParcelEntries } from '../parcelIndex';
 
 /**
  * Bank i ARiMR: kredyty z ratą annuitetową płatną 1. dnia miesiąca, debet z odsetkami karnymi,
@@ -31,8 +32,7 @@ export function totalDebt(ctx: Ctx): number {
 export function collateral(ctx: Ctx): number {
   const s = ctx.state;
   let v = 0;
-  for (const [id, st] of Object.entries(s.parcels))
-    if (st.owner === 'player' && !st.lease) v += landValue(ctx, id);
+  for (const [id, st] of playerParcelEntries(s)) if (!st.lease) v += landValue(ctx, id);
   for (const id of Object.keys(s.machines)) v += machineValue(ctx, id);
   const bf = ctx.content.balance.loans.buildingValueFactor;
   for (const b of s.buildings ?? []) if (b.status === 'ready') v += ctx.content.building(b.defId).price * bf;
@@ -128,8 +128,8 @@ const isFarmland = (ctx: Ctx, id: string) => {
 
 /** Działki, na których gracz gospaduje (własne i dzierżawione użytki rolne). */
 export function farmedParcels(ctx: Ctx): string[] {
-  return Object.entries(ctx.state.parcels)
-    .filter(([id, st]) => st.owner === 'player' && isFarmland(ctx, id))
+  return playerParcelEntries(ctx.state)
+    .filter(([id]) => isFarmland(ctx, id))
     .map(([id]) => id);
 }
 

@@ -30,3 +30,23 @@ describe('szybka wysyłka z panelu Pola', () => {
     expect(crops.map((c) => c.id)).toContain(cmd.cropId);
   });
 });
+
+describe('paliwo przy ujemnym saldzie', () => {
+  it('paliwo ze zbiornika: wysyłka działa mimo debetu', () => {
+    const sim = newSim();
+    const home = sim.world.world.startParcels[0]!;
+    sim.state.inventory.diesel = 500;
+    sim.state.cash = -1000;
+    const r = sim.execute(quickDispatchCmd(sim, home, 'plough'));
+    expect(r.ok ? '' : r.error).toBe('');
+  });
+
+  it('pusty zbiornik i debet: stacja odmawia', () => {
+    const sim = newSim();
+    const home = sim.world.world.startParcels[0]!;
+    sim.state.inventory.diesel = 0;
+    sim.state.cash = -1000;
+    const r = sim.execute(quickDispatchCmd(sim, home, 'plough'));
+    expect(r.ok).toBe(false);
+  });
+});

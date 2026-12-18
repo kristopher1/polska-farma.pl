@@ -6,6 +6,7 @@ import { formatDate, TICKS_PER_DAY } from '../time';
 import { isNeighborOfPlayer, landValue, takeOverFromNpc } from './land';
 import { FIRST_M, LAST } from './workers';
 import { consolidationDaily } from './consolidation';
+import { parcelEntries } from '../parcelIndex';
 
 /**
  * Wieś: sąsiedzi z gospodarstwami (każdy ma swoje działki), konkurencja o ziemię,
@@ -59,7 +60,9 @@ export function ensureVillage(ctx: Ctx): void {
     }
   }
   // przypisanie działek: najbliższe „gniazdo” gospodarstwa
-  const land = Object.keys(ctx.state.parcels).filter((id) => isFarmland(ctx, id));
+  const land = parcelEntries(ctx.state)
+    .map(([id]) => id)
+    .filter((id) => isFarmland(ctx, id));
   const missing = land.filter(
     (id) => ctx.state.parcels[id]!.owner === 'npc' && !ctx.state.parcels[id]!.npcId,
   );
@@ -97,7 +100,7 @@ export function farmerOf(ctx: Ctx, parcelId: string): Farmer | null {
 
 export function farmerHa(ctx: Ctx, farmerId: string): number {
   let ha = 0;
-  for (const [id, st] of Object.entries(ctx.state.parcels))
+  for (const [id, st] of parcelEntries(ctx.state))
     if (st.owner === 'npc' && st.npcId === farmerId) ha += ctx.world.parcel(id).areaHa;
   return ha;
 }
@@ -140,7 +143,7 @@ function openTender(ctx: Ctx): void {
   const v = villageState(ctx);
   const b = ctx.content.balance.village;
   const now = ctx.state.clock.tick;
-  const cand = Object.entries(ctx.state.parcels)
+  const cand = parcelEntries(ctx.state)
     .filter(
       ([id, st]) =>
         st.owner === 'npc' &&

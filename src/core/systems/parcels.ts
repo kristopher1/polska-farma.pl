@@ -3,6 +3,7 @@ import { log } from '../ctx';
 import { hashString } from '../rng';
 import type { ParcelState } from '../state';
 import { tickToDate } from '../time';
+import { invalidateParcelIndex } from '../parcelIndex';
 
 /**
  * Stany działek, których brakuje w zapisie (świat powiększony o nowy obręb, np. Latyczów).
@@ -37,6 +38,7 @@ export function ensureParcels(ctx: Ctx): number {
     const ob = ctx.world.world.obreby?.find((o) => o.id === wp.obreb);
     if (ob) names.add(ob.name);
   }
+  if (added > 0) invalidateParcelIndex(s);
   if (added > 0 && Object.keys(s.parcels).length > added)
     log(
       ctx,

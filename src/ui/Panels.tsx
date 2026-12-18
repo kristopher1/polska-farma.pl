@@ -382,6 +382,14 @@ function Settings() {
         />{' '}
         Tekstury pól (bruzdy, rzędy, wały) – wyłącz na słabszym komputerze
       </label>
+      <label class="check">
+        <input
+          type="checkbox"
+          checked={gfx.hiRes}
+          onChange={(e) => setGfx({ hiRes: (e.target as HTMLInputElement).checked })}
+        />{' '}
+        Wysoka rozdzielczość mapy (ostrzej na ekranach HiDPI) – wyłącz, gdy mapa przycina
+      </label>
       <h3>Samouczek</h3>
       <button class="small" onClick={() => run({ type: 'SetTutorial', step: 0 })}>
         Pokaż samouczek od początku

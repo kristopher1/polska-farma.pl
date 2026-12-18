@@ -5,6 +5,7 @@ import { storeProduce } from './buildings';
 import { rngNext } from '../rng';
 import type { BaleLot, FieldJobData, MeadowState, ParcelState } from '../state';
 import { tickToDate } from '../time';
+import { parcelEntries } from '../parcelIndex';
 
 /**
  * Łąki i siano.
@@ -33,7 +34,7 @@ export function meadowDaily(ctx: Ctx): void {
   const w = ctx.state.weather;
   const date = tickToDate(ctx.state.clock.tick);
   if (date.month === 1 && date.day === 1) {
-    for (const st of Object.values(ctx.state.parcels)) if (st.meadow) st.meadow.cutsThisYear = 0;
+    for (const [, st] of parcelEntries(ctx.state)) if (st.meadow) st.meadow.cutsThisYear = 0;
   }
   for (const wp of ctx.world.world.parcels) {
     if (wp.landUse !== 'meadow') continue;

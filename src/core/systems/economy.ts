@@ -5,6 +5,7 @@ import { dateToTick, formatDate, tickToDate, TICKS_PER_DAY } from '../time';
 import { landValue } from './land';
 import { herdValue } from './animals';
 import { bankMonthly, subsidiesDaily, totalDebt } from './bank';
+import { parcelEntries, playerParcelEntries } from '../parcelIndex';
 
 /**
  * Ekonomia gospodarstwa: koniunktura na rynku ziemi, dzierżawy, odsetki, podatek rolny
@@ -45,7 +46,7 @@ export function leaseEndTick(ctx: Ctx): number {
 /** Płatności czynszu, przypomnienia i zakończenia umów. */
 function processLeases(ctx: Ctx): void {
   const now = ctx.state.clock.tick;
-  for (const [id, st] of Object.entries(ctx.state.parcels)) {
+  for (const [id, st] of parcelEntries(ctx.state)) {
     const l = st.lease;
     if (!l) continue;
     const nr = ctx.world.parcel(id).nr;
@@ -89,8 +90,8 @@ function monthlyInterest(ctx: Ctx): void {
 function agriTax(ctx: Ctx): void {
   const f = ctx.content.balance.finance;
   let ha = 0;
-  for (const [id, st] of Object.entries(ctx.state.parcels)) {
-    if (st.owner !== 'player' || st.lease) continue;
+  for (const [id, st] of playerParcelEntries(ctx.state)) {
+    if (st.lease) continue;
     const wp = ctx.world.parcel(id);
     if (wp.landUse === 'arable' || wp.landUse === 'meadow') ha += wp.areaHa;
   }
@@ -123,8 +124,7 @@ export function netWorth(ctx: Ctx): {
 } {
   const s = ctx.state;
   let land = 0;
-  for (const [id, st] of Object.entries(s.parcels))
-    if (st.owner === 'player' && !st.lease) land += landValue(ctx, id);
+  for (const [id, st] of playerParcelEntries(s)) if (!st.lease) land += landValue(ctx, id);
   let machines = 0;
   for (const id of Object.keys(s.machines)) machines += machineValue(ctx, id);
   let stock = 0;

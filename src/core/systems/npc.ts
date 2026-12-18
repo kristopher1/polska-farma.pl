@@ -1,6 +1,7 @@
 import type { Ctx } from '../ctx';
 import { rngNext } from '../rng';
 import { inWindow, tickToDate } from '../time';
+import { parcelEntries } from '../parcelIndex';
 
 /**
  * Uproszczone gospodarstwa sąsiadów: same sieją w oknie siewu, zbierają dojrzałe uprawy
@@ -13,7 +14,7 @@ export function npcDaily(ctx: Ctx): void {
   const sowable = ctx.content.crops.filter(
     (c) => c.id !== 'grass' && inWindow(doy, c.sowWindow[0], c.sowWindow[1]),
   );
-  for (const [id, st] of Object.entries(ctx.state.parcels)) {
+  for (const [id, st] of parcelEntries(ctx.state)) {
     if (st.owner !== 'npc') continue;
     const wp = ctx.world.parcel(id);
     if (wp.landUse !== 'arable') continue;
