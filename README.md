@@ -15,8 +15,8 @@ npm run lint       # ESLint
 npm run build      # wersja produkcyjna → dist/
 ```
 
-Lokalnie przez Apache (WSL): `deploy/apache/local.farmsimulator.pl.conf` → serwuje `dist/`
-pod `http://local.farmsimulator.pl` (instrukcja w pliku konfiguracji).
+Lokalnie przez Apache (WSL): `deploy/apache/local.polska-farma.pl.conf` → serwuje `dist/`
+pod `http://local.polska-farma.pl` (instrukcja w pliku konfiguracji).
 
 ## Sterowanie
 

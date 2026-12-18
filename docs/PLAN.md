@@ -432,7 +432,7 @@ piszę krótkie podsumowanie (co zrobione, co zostało, jak przetestować).
 
 M1 = skrócone M0 + M1 + M2 + M3 poniżej: szkielet, minimalny rdzeń, mapa Dworzysk (działki z ULDK +
 budynki EGiB + drogi BDOT10k), jeden ciągnik z zestawem, cykl orka → siew → zbiór → skup, zapis,
-testy rdzenia, wirtualny host Apache `local.farmsimulator.pl`. Kolejne kamienie rozwijają wszerz
+testy rdzenia, wirtualny host Apache `local.polska-farma.pl`. Kolejne kamienie rozwijają wszerz
 (numeracja poniżej przesunie się po zamknięciu M1).
 
 ### M0 — Szkielet projektu
@@ -692,7 +692,7 @@ czas gry i prędkość ×1–×100), serwer przechowuje zapisy, prowadzi wspóln
 7. Grafika: **wektor**.
 8. M1 jako pionowy przekrój.
 9. Git: `git@github.com:kristopher1/polska-farma.pl.git`, gałąź `main`.
-10. Lokalnie: Apache na WSL, `local.farmsimulator.pl` → `dist/` (konfiguracja w `deploy/apache/`).
+10. Lokalnie: Apache na WSL, `local.polska-farma.pl` → `dist/` (konfiguracja w `deploy/apache/`).
 
 ## Zmiany planu
 
