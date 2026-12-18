@@ -4,6 +4,7 @@ import { run } from '../app/session';
 import { previewFieldWork } from '../core/commands';
 import { OP_NAMES } from '../core/systems/jobs';
 import { yieldPerHa } from '../core/systems/crops';
+import { knownPh, phFactor, rotationFactor } from '../core/systems/agronomy';
 import { freeCapacity, STORAGE_NAMES } from '../core/systems/buildings';
 import { meadowMachineBlocker } from '../core/systems/meadow';
 import { formatClock, formatDate, inWindow, tickToDate, MONTH_NAMES_GEN } from '../core/time';
@@ -167,16 +168,21 @@ function Inner({
             <select value={cropId} onChange={(e) => setCrop((e.target as HTMLSelectElement).value)}>
               {crops.map((x) => {
                 const ok = inWindow(doy, x.sowWindow[0], x.sowWindow[1]);
+                const rot = rotationFactor(ctx0, parcelId, x).f;
                 return (
                   <option key={x.id} value={x.id}>
                     {x.name} · siew {win(x.sowWindow[0])} – {win(x.sowWindow[1])}
                     {ok ? ' ✓ teraz' : ''}
+                    {rot !== 1
+                      ? ` · przedplon ${rot > 1 ? '+' : '−'}${Math.round(Math.abs(rot - 1) * 100)}%`
+                      : ''}
                   </option>
                 );
               })}
             </select>
           </label>
         )}
+        {op === 'sow' && <AgroHint parcelId={parcelId} cropId={cropId} />}
         {op === 'harvest' && dest === 'store' && <HarvestSpace parcelId={parcelId} />}
         {op === 'harvest' && (
           <div class="choice-row">
@@ -314,6 +320,27 @@ function HarvestSpace({ parcelId }: { parcelId: string }) {
       Magazyn ({STORAGE_NAMES[cd.storage].toLowerCase()}) ma wolne {fmtAmount(free, 't')}, a plon to ok.{' '}
       {fmtAmount(est, 't')}. Nadwyżka pojedzie prosto do skupu po{' '}
       {Math.round(sim.content.balance.buildings.overflowSellFactor * 100)}% ceny.
+    </p>
+  );
+}
+
+/** Podpowiedź agronomiczna przy siewie: przedplon i znany odczyn. */
+function AgroHint({ parcelId, cropId }: { parcelId: string; cropId: string }) {
+  const sim = env.game!.sim;
+  const ctx = { state: sim.state, content: sim.content, world: sim.world, events: [] };
+  const crop = sim.content.crop(cropId);
+  const rot = rotationFactor(ctx, parcelId, crop);
+  const ph = knownPh(ctx, parcelId);
+  const pf = ph !== null ? phFactor(ctx, crop, ph) : null;
+  const pctS = (f: number) => `${f >= 1 ? '+' : '−'}${Math.round(Math.abs(f - 1) * 100)}%`;
+  return (
+    <p class="small muted">
+      Płodozmian: <span class={rot.f < 1 ? 'warn' : rot.f > 1 ? 'green' : ''}>{rot.why}</span>
+      {rot.f !== 1 && ` (${pctS(rot.f)} plonu)`}.{' '}
+      {ph === null
+        ? `Odczyn nieznany – ${crop.name.toLowerCase()} lubi pH ${crop.phRange[0]}–${crop.phRange[1]}.`
+        : `pH ${ph.toFixed(1)}, optimum ${crop.phRange[0]}–${crop.phRange[1]}` +
+          (pf! < 1 ? ` – plon ${pctS(pf!)}, zwapnuj działkę.` : ' – w normie.')}
     </p>
   );
 }

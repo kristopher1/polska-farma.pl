@@ -2,11 +2,12 @@ import type { SoilClass } from '../core/content/schema';
 import type { ParcelState } from '../core/state';
 import type { WorldParcel } from '../core/world';
 
-export type MapLayer = 'crops' | 'ownership' | 'soil' | 'work' | 'price';
+export type MapLayer = 'crops' | 'ownership' | 'soil' | 'ph' | 'work' | 'price';
 export const LAYER_NAMES: Record<MapLayer, string> = {
   crops: 'Uprawy',
   ownership: 'Własność',
   soil: 'Gleba (szac.)',
+  ph: 'Odczyn (pH)',
   work: 'Stan prac',
   price: 'Ceny ziemi',
 };
@@ -97,6 +98,12 @@ export function parcelStyle(
     return { color: c, stripe: null, spacing: 0, stripeAlpha: 0 };
   }
   if (layer === 'soil') return { color: SOIL_COLORS[wp.soil], stripe: null, spacing: 0, stripeAlpha: 0 };
+  if (layer === 'ph') {
+    // tylko zbadane działki gracza; reszta wyszarzona
+    if (!st.soilTest || st.owner !== 'player')
+      return { color: PAL.npc, stripe: null, spacing: 0, stripeAlpha: 0 };
+    return { color: phColor(st.ph ?? st.soilTest.ph), stripe: null, spacing: 0, stripeAlpha: 0 };
+  }
   if (layer === 'work') {
     const c = st.busyJobId
       ? 0xe67e22
@@ -233,4 +240,13 @@ function meadowStyle(st: ParcelState, month: number): FillStyle {
     s = { ...s, bales: { kind: b.kind, color, count: b.count } };
   }
   return s;
+}
+
+/** pH → kolor: czerwony (kwaśna) → żółty → zielony (optimum) → niebieski (zasadowa). */
+export function phColor(ph: number): number {
+  if (ph < 5) return 0xc0392b;
+  if (ph < 5.6) return mix(0xc0392b, 0xe6b422, (ph - 5) / 0.6);
+  if (ph < 6.4) return mix(0xe6b422, 0x4f9a3a, (ph - 5.6) / 0.8);
+  if (ph < 7.2) return 0x4f9a3a;
+  return mix(0x4f9a3a, 0x3a78b5, Math.min(1, (ph - 7.2) / 0.4));
 }

@@ -1,3 +1,4 @@
+import { parcelPh, phFactor } from './agronomy';
 import type { Ctx } from '../ctx';
 import { log } from '../ctx';
 import { rngNormal } from '../rng';
@@ -64,5 +65,7 @@ export function yieldPerHa(ctx: Ctx, parcelId: string, c: CropState): number {
   const weather = Math.max(0.75, Math.min(1.08, 1.08 - Math.abs(rainFrac - 0.35) * 1.2));
   const noise = Math.max(0.85, Math.min(1.15, rngNormal(ctx.state.rng, 1, b.yield.noise)));
   const diff = b.difficulty[ctx.state.meta.difficulty ?? 'normal'].yield;
-  return def.baseYieldTph * soil * c.sowFactor * fert * spray * weather * noise * diff;
+  // płodozmian i odczyn: mnożnik ustalony przy siewie (agro); pH działa w trakcie wegetacji
+  const agro = (c.rotation ?? 1) * phFactor(ctx, def, parcelPh(ctx, parcelId));
+  return def.baseYieldTph * soil * c.sowFactor * fert * spray * weather * noise * diff * agro;
 }

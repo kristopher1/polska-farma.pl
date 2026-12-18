@@ -283,7 +283,7 @@ function Shop() {
   const mats = c.commodities.filter((x) => !x.sellable && !x.produced);
   const [qty, setQty] = useState<Record<string, number>>({});
   const defaultQty = (id: string, unit: string) =>
-    id === 'diesel' ? 500 : unit === 'l' ? 10 : unit === 'szt' ? 2 : 100;
+    id === 'diesel' ? 500 : unit === 'l' ? 10 : unit === 'szt' ? 2 : unit === 't' ? 2 : 100;
   const owned = new Set(Object.values(s.machines).map((m) => m.defId));
   const [tab, setTab] = useState<'new' | 'used'>('new');
   return (

@@ -272,5 +272,35 @@
     "advanceShare": 0.7,
     "advanceDate": [10, 16],
     "finalDate": [12, 1]
+  },
+  "agronomy": {
+    "_opis": "Płodozmian: mnożnik plonu wg przedplonu (ostatni zbiór na działce). pH: startowe wg klasy gleby ± phNoise; poniżej zakresu uprawy plon spada o phLowPenalty na jednostkę pH, powyżej o phHighPenalty. Nawożenie mineralne i zbiór zakwaszają. Wapnowanie: limeTPerHa t/ha podnosi pH o limeRaise (maks. phMax). Badanie gleby: soilTestCost zł za działkę, ważne soilTestYears lat.",
+    "sameCrop": 0.85,
+    "cerealAfterCereal": 0.92,
+    "cerealAfterBreak": 1.06,
+    "breakAfterCereal": 1.03,
+    "cornAfterCorn": 0.93,
+    "historyYears": 3,
+    "phBySoil": {
+      "I": 6.6,
+      "II": 6.4,
+      "IIIa": 6.2,
+      "IIIb": 6.0,
+      "IVa": 5.7,
+      "IVb": 5.5,
+      "V": 5.2,
+      "VI": 4.9
+    },
+    "phNoise": 0.5,
+    "phLowPenalty": 0.2,
+    "phHighPenalty": 0.08,
+    "phMinFactor": 0.55,
+    "fertilizeAcid": 0.06,
+    "harvestAcid": 0.02,
+    "limeTPerHa": 2,
+    "limeRaise": 0.7,
+    "phMax": 7.5,
+    "soilTestCost": 90,
+    "soilTestYears": 4
   }
 }

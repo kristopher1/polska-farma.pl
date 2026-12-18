@@ -285,6 +285,15 @@
       "sellable": false,
       "storage": "manure",
       "produced": true
+    },
+    {
+      "id": "lime",
+      "name": "Wapno nawozowe",
+      "unit": "t",
+      "basePrice": 230,
+      "sigma": 0,
+      "harvestDip": 0,
+      "sellable": false
     }
   ]
 }

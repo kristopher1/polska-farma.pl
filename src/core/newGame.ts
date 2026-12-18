@@ -1,3 +1,4 @@
+import { hashString } from './rng';
 import type { Content } from './content/content';
 import type { Ctx } from './ctx';
 import { fillWeatherAhead, rollWeather } from './systems/weather';
@@ -96,6 +97,12 @@ export function newGame(content: Content, world: WorldIndex, opts: NewGameOption
       // łąka bez „uprawy” – stan trawy i pokosu w st.meadow (systems/meadow.ts)
       st.surface = 'grass';
       st.meadow = { grassTph: 0.6, cutsThisYear: 0, swath: null, bales: null };
+    }
+    if (wp.landUse === 'arable') {
+      // przedplon po poprzednim gospodarzu (stały dla działki, bez zużycia RNG gry)
+      const prev = ['wheat-winter', 'rye-winter', 'barley-spring', 'potato', 'rapeseed-winter', 'corn'];
+      const pick = prev[hashString(`prev:${wp.id}`) % prev.length]!;
+      st.history = [{ cropId: pick, year: tickToDate(startTick).year - 1 }];
     }
     state.parcels[wp.id] = st;
   }

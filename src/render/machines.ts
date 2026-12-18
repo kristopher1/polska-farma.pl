@@ -20,6 +20,7 @@ export const OP_AFTER_COLOR: Record<Operation, { color: number; alpha: number }>
   wrap: { color: 0x000000, alpha: 0 },
   collect: { color: 0x000000, alpha: 0 },
   manure: { color: 0x5a4632, alpha: 0.55 },
+  lime: { color: 0xe8e4d8, alpha: 0.5 },
 };
 
 /**

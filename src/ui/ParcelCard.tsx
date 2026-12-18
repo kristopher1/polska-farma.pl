@@ -6,6 +6,7 @@ import { STAGE_NAMES } from '../core/systems/crops';
 import { OP_NAMES } from '../core/systems/jobs';
 import { landValue } from '../core/systems/land';
 import { formatDate } from '../core/time';
+import { knownPh, phLabel, soilTestValid } from '../core/systems/agronomy';
 import { fmtHa, fmtMoney } from './format';
 import { fmtAmount } from '../core/ctx';
 import { fmtTph, pct } from '../core/systems/meadow';
@@ -27,7 +28,7 @@ const SURFACE_NAMES = {
   sown: 'zasiane',
   grass: 'ruń łąkowa',
 };
-const OPS: Operation[] = ['manure', 'plough', 'cultivate', 'sow', 'fertilize', 'spray', 'harvest'];
+const OPS: Operation[] = ['manure', 'lime', 'plough', 'cultivate', 'sow', 'fertilize', 'spray', 'harvest'];
 const MEADOW_OPS: Operation[] = ['mow', 'ted', 'rake', 'bale', 'wrap', 'collect'];
 const SWATH_NAMES = {
   mown: 'skoszona, leży w pokosie',
@@ -50,7 +51,58 @@ const OP_ICON: Record<Operation, string> = {
   wrap: '◎',
   collect: '🚜',
   manure: '🟫',
+  lime: '⚪',
 };
+
+function SoilRows({ id }: { id: string }) {
+  const sim = env.game!.sim;
+  const ctx = { state: sim.state, content: sim.content, world: sim.world, events: [] };
+  const st = sim.state.parcels[id]!;
+  const ph = knownPh(ctx, id);
+  const valid = soilTestValid(ctx, id);
+  const hist = st.history ?? [];
+  return (
+    <>
+      <tr>
+        <td>Odczyn</td>
+        <td>
+          {ph !== null ? (
+            <>
+              <b class={ph < 5.6 ? 'red' : ph < 6.0 ? 'warn' : ''}>pH {ph.toFixed(1)}</b>{' '}
+              <span class="small muted">
+                {phLabel(ph)} · badanie {formatDate(st.soilTest!.tick)}
+                {!valid && ' (nieaktualne)'}
+              </span>
+            </>
+          ) : (
+            <span class="muted">nieznany – zleć badanie gleby</span>
+          )}
+          {!valid && (
+            <button
+              class="small"
+              style={{ marginLeft: '6px' }}
+              onClick={() => run({ type: 'SoilTest', parcelIds: [id] })}
+            >
+              Badanie ({fmtMoney(sim.content.balance.agronomy.soilTestCost)})
+            </button>
+          )}
+        </td>
+      </tr>
+      {sim.world.parcel(id).landUse === 'arable' && (
+        <tr>
+          <td>Przedplon</td>
+          <td>
+            {hist.length ? (
+              hist.map((h) => `${sim.content.crop(h.cropId).name} (${h.year})`).join(' ← ')
+            ) : (
+              <span class="muted">nieznany</span>
+            )}
+          </td>
+        </tr>
+      )}
+    </>
+  );
+}
 
 export function ParcelCard() {
   useGameVersion();
@@ -156,6 +208,7 @@ export function ParcelCard() {
               )}
             </td>
           </tr>
+          {mine && (wp.landUse === 'arable' || wp.landUse === 'meadow') && <SoilRows id={id} />}
           {wp.landUse === 'meadow' && md && <MeadowRows md={md} />}
           {wp.landUse === 'arable' && (
             <tr>

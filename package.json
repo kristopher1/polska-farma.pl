@@ -1,7 +1,7 @@
 {
   "name": "polska-farma",
   "productName": "Polska Farma",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "private": true,
   "type": "module",
   "description": "Polska Farma – ekonomiczny symulator gospodarstwa na prawdziwej mapie wsi Dworzyska",

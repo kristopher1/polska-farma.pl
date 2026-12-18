@@ -19,6 +19,8 @@ export interface CropState {
   sprayed: boolean;
   rainDays: number;
   growDays: number;
+  /** Mnożnik za przedplon (ustalony przy siewie). */
+  rotation?: number;
 }
 
 /** Pokos na łące: skoszona trawa schnąca na polu. */
@@ -75,6 +77,12 @@ export interface ParcelState {
   activeYear?: number;
   /** Rok, w którym rozrzucono obornik (ekoschemat). */
   ecoYear?: number;
+  /** Odczyn gleby (brak = startowy, wyliczany z klasy gleby i id działki). */
+  ph?: number;
+  /** Ostatnie badanie gleby. */
+  soilTest?: { tick: Tick; ph: number };
+  /** Zbiory na działce, najnowszy pierwszy (do płodozmianu). */
+  history?: { cropId: string; year: number }[];
   /** Obornik rozrzucony przed siewem – następna uprawa liczy się jako nawieziona. */
   manured?: boolean;
   /** Ostatnie wykonane zabiegi (do karty działki). */
@@ -269,6 +277,7 @@ export type LedgerCategory =
   | 'loan'
   | 'loan-payment'
   | 'subsidy'
+  | 'soil-test'
   | 'land-buy'
   | 'land-sell'
   | 'repair'

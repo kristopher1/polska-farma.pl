@@ -6,6 +6,7 @@ import { netWorth } from '../core/systems/economy';
 import { capacity } from '../core/systems/buildings';
 import { dailyNeed, feedStock, laborFactor } from '../core/systems/animals';
 import { currentClaim, farmedParcels, inSubsidyWindow } from '../core/systems/bank';
+import { knownPh, soilTestValid } from '../core/systems/agronomy';
 import { STAGE_NAMES } from '../core/systems/crops';
 import { formatDate, inWindow, MONTH_NAMES_GEN, tickToDate, TICKS_PER_DAY } from '../core/time';
 import { LineChart, MonthBars } from './Charts';
@@ -140,6 +141,20 @@ function todos(s: Simulation): Todo[] {
             text: `Dopłaty od ${s.content.balance.subsidies.minHa} ha – masz ${ha.toFixed(2)} ha, powiększ gospodarstwo`,
           },
     );
+  }
+  {
+    const mine = Object.entries(st.parcels).filter(
+      ([id, p]) => p.owner === 'player' && ['arable', 'meadow'].includes(s.world.parcel(id).landUse),
+    );
+    const untested = mine.filter(([id]) => !soilTestValid(ctx, id)).length;
+    if (untested > 0)
+      out.push({
+        ico: '🧪',
+        text: `${untested} dz. bez aktualnego badania gleby – nie znasz odczynu (karta działki)`,
+      });
+    const acid = mine.filter(([id]) => (knownPh(ctx, id) ?? 7) < 5.6).map(([id]) => s.world.parcel(id).nr);
+    if (acid.length)
+      out.push({ ico: '⚪', text: `Kwaśna gleba (pH < 5,6) – zwapnuj po zbiorze: ${acid.join(', ')}` });
   }
   if (st.cash < 0)
     out.push({ ico: '🏦', text: 'Konto na minusie – bank nalicza odsetki karne', urgent: true });
@@ -340,6 +355,7 @@ const CATEGORY_NAMES: Record<string, string> = {
   loan: 'Kredyty (wypłata)',
   'loan-payment': 'Raty kredytów',
   subsidy: 'Dopłaty',
+  'soil-test': 'Badania gleby',
   building: 'Budowa',
   maintenance: 'Utrzymanie budynków',
   animals: 'Zwierzęta (zakup, utrzymanie, weterynarz)',

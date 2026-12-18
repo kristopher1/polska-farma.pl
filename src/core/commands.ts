@@ -32,6 +32,7 @@ import { capacity, demolishBuilding, placeBuilding } from './systems/buildings';
 import { buyAnimals, callVet, sellAnimals, setFeedBlocked } from './systems/animals';
 import { fireWorker, hireWorker, pickDriver, type Driver } from './systems/workers';
 import { applySubsidy, repayLoan, takeLoan } from './systems/bank';
+import { soilTest } from './systems/agronomy';
 import { formatClock, formatDate, hoursToTicks, type Speed, SPEEDS, TICKS_PER_DAY, tickToDate } from './time';
 
 /** Komendy gracza. Każda jest walidowana w rdzeniu; UI tylko je wysyła. */
@@ -74,6 +75,7 @@ export type Command =
   | { type: 'TakeLoan'; kind: 'working' | 'investment'; amount: number; months: number }
   | { type: 'RepayLoan'; loanId: string }
   | { type: 'ApplySubsidy' }
+  | { type: 'SoilTest'; parcelIds: string[] }
   | { type: 'RenameFarm'; name: string }
   | { type: 'SetTheme'; theme: 'yellow' | 'green' | 'red' | 'blue' }
   | { type: 'SetNameSet'; nameSet: 'real' | 'fictional' };
@@ -93,6 +95,9 @@ export function fieldOpBlocker(ctx: Ctx, parcelId: string, op: Operation): strin
     case 'manure':
       if (c) return 'Obornik rozrzuca się przed siewem – na ściernisko albo zaoraną działkę.';
       return st.manured ? 'Obornik jest już rozrzucony – teraz siew.' : null;
+    case 'lime':
+      if (c) return 'Wapnuje się po zbiorze – na ściernisko albo przed orką.';
+      return st.surface === 'sown' ? 'Działka jest obsiana.' : null;
     case 'plough':
       if (c) return 'Na działce rośnie uprawa – najpierw zbiór.';
       if (st.surface === 'ploughed') return 'Działka jest już zaorana.';
@@ -575,6 +580,8 @@ export function execute(ctx: Ctx, c: Command): Result {
       return repayLoan(ctx, c.loanId);
     case 'ApplySubsidy':
       return applySubsidy(ctx);
+    case 'SoilTest':
+      return soilTest(ctx, c.parcelIds);
     case 'RenameFarm':
       if (c.name.trim().length < 2) return fail('Nazwa musi mieć co najmniej 2 znaki.');
       s.meta.farmName = c.name.trim().slice(0, 40);

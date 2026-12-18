@@ -22,6 +22,10 @@ export const CropDefSchema = z.object({
   seedKgPerHa: z.number().nonnegative(),
   fertKgPerHa: z.number().nonnegative(),
   sprayLPerHa: z.number().nonnegative(),
+  /** Grupa do płodozmianu. */
+  group: z.enum(['cereal', 'oilseed', 'root', 'corn', 'grass']),
+  /** Optymalny odczyn gleby [min, max]. */
+  phRange: z.tuple([z.number(), z.number()]),
   color: z.string(),
 });
 export type CropDef = z.infer<typeof CropDefSchema>;
@@ -64,6 +68,8 @@ export const OPERATIONS = [
   'collect',
   // obornik: rozrzucanie przed orką / siewem
   'manure',
+  // wapnowanie (odczyn gleby)
+  'lime',
 ] as const;
 export const OperationSchema = z.enum(OPERATIONS);
 export type Operation = z.infer<typeof OperationSchema>;
@@ -220,6 +226,26 @@ export const BalanceSchema = z.object({
     newAnimalHealth: z.number(),
   }),
   manure: z.object({ tPerHa: z.number().positive() }),
+  agronomy: z.object({
+    sameCrop: z.number(),
+    cerealAfterCereal: z.number(),
+    cerealAfterBreak: z.number(),
+    breakAfterCereal: z.number(),
+    cornAfterCorn: z.number(),
+    historyYears: z.number().int(),
+    phBySoil: z.record(z.string(), z.number()),
+    phNoise: z.number(),
+    phLowPenalty: z.number(),
+    phHighPenalty: z.number(),
+    phMinFactor: z.number(),
+    fertilizeAcid: z.number(),
+    harvestAcid: z.number(),
+    limeTPerHa: z.number(),
+    limeRaise: z.number(),
+    phMax: z.number(),
+    soilTestCost: z.number(),
+    soilTestYears: z.number(),
+  }),
   loans: z.object({
     working: z.object({
       name: z.string(),

@@ -566,7 +566,7 @@ przetwórstwo z drzewkiem rozwoju, a na końcu nowy obręb.
 - Start na 0,79 ha nie łapie się na dopłaty – pierwszy cel: powiększyć gospodarstwo do 1 ha.
 - Pozostałość Etapu 2: rok gry z hodowlą i pracownikami w teście z botem.
 
-**M11 — Agronomia: płodozmian i odczyn gleby**
+**M11 — Agronomia: płodozmian i odczyn gleby** _(zrobione)_
 
 - Przedplon wpływa na plon (zboże po zbożu −8…−15%, po rzepaku, ziemniakach lub oborniku premia),
   historia upraw działki (3 lata) na karcie i w warstwie mapy.
@@ -681,5 +681,13 @@ przetwórstwo z drzewkiem rozwoju, a na końcu nowy obręb.
     za obornik, zaliczka 16 X, reszta 1 XII, działki bez zabiegu w roku bez dopłaty. Panel „Bank
     i dopłaty” (N). Test roku gospodarstwa z hodowlą (bot: kredyt, kurnik, chlewnia, pracownicy) –
     po nim korekta balansu: mieszanka paszowa 1,25 zł/kg, pensje 3200–5200 zł. Zapis v8, wersja 0.10.0.
-  - Dalej: M11 – płodozmian i odczyn gleby.
+  - **M11** (2026-12-18) – agronomia: przedplon ustalany przy siewie (ta sama uprawa −15%, zboże po
+    zbożu −8%, zboże po rzepaku/okopowych +6%, okopowe/rzepak po zbożu +3%); historia 3 zbiorów na
+    karcie działki, przedplon startowy po poprzednim gospodarzu. pH startowe z klasy gleby ± 0,5
+    (stałe dla działki), zakres optymalny dla każdej uprawy; nawożenie i zbiór zakwaszają.
+    Wapnowanie (wapno 230 zł/t, 2 t/ha, +0,7 pH) rozsiewaczem nawozu albo obornika. Badanie gleby
+    90 zł/działkę, ważne 4 lata – bez niego pH jest nieznane, ale działa. Warstwa mapy „Odczyn”,
+    podpowiedzi w oknie siewu i na pulpicie. Zmiana planu: zamiast osobnego badania zasobności (P, K)
+    – tylko pH; nowe pola stanu opcjonalne, bez podbicia wersji zapisu. Wersja 0.11.0.
+  - Dalej: M12 – sąsiedzi NPC, przetargi, scalanie.
 - Przy przejęciu działki (zakup, dzierżawa) uprawa sąsiada zostaje u niego – bez darmowych plonów.

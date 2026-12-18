@@ -11,6 +11,7 @@ const OPS: Operation[] = [
   'sow',
   'fertilize',
   'manure',
+  'lime',
   'spray',
   'harvest',
   'mow',

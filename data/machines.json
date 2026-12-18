@@ -174,7 +174,7 @@
         "unit": "kg"
       },
       "price": 5600,
-      "operations": ["fertilize"],
+      "operations": ["fertilize", "lime"],
       "icon": "spreader",
       "color": "#1f6fb2"
     },
@@ -376,7 +376,7 @@
         "unit": "t"
       },
       "price": 9800,
-      "operations": ["manure"],
+      "operations": ["manure", "lime"],
       "icon": "trailer",
       "color": "#2e6b3a"
     }

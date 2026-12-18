@@ -4,6 +4,7 @@ import { addCash, addInventory, fmtAmount, fmtMoney, log } from '../ctx';
 import type { FieldJobData, Job, JobPhase, MachineInstance } from '../state';
 import { hoursToTicks, tickToDate } from '../time';
 import { sowTimingFactor, yieldPerHa } from './crops';
+import { applyLime, changePh, recordHarvest, rotationFactor } from './agronomy';
 import { sellPrice, stationFuelPrice } from './market';
 import { applyBreakdown } from './breakdowns';
 import { driverById, OWNER_ID } from './workers';
@@ -25,6 +26,7 @@ export const OP_NAMES: Record<Operation, string> = {
   wrap: 'Owijanie bel',
   collect: 'Zbiór bel',
   manure: 'Rozrzucanie obornika',
+  lime: 'Wapnowanie',
 };
 
 export interface FieldPlan {
@@ -57,6 +59,10 @@ export function inputsFor(ctx: Ctx, op: Operation, parcelId: string, cropId: str
   const area = ctx.world.parcel(parcelId).areaHa;
   if (op === 'manure')
     return [{ commodity: 'manure', amount: Math.ceil(ctx.content.balance.manure.tPerHa * area * 10) / 10 }];
+  if (op === 'lime')
+    return [
+      { commodity: 'lime', amount: Math.ceil(ctx.content.balance.agronomy.limeTPerHa * area * 10) / 10 },
+    ];
   const st = ctx.state.parcels[parcelId]!;
   const cid = op === 'sow' ? cropId : (st.crop?.cropId ?? null);
   if (!cid) return [];
@@ -109,8 +115,11 @@ export function planFieldWork(
   // uzupełnianie zbiornika: każdy dodatkowy kurs to dojazd tam i z powrotem + 15 min załadunku
   let refillH = 0;
   const cap = worker.capacity;
-  if (cap && inputs[0] && (cap.unit === 'kg' || cap.unit === 'l' || (op === 'manure' && cap.unit === 't'))) {
-    const trips = Math.ceil(inputs[0].amount / cap.amount);
+  const tonnes = op === 'manure' || op === 'lime';
+  if (cap && inputs[0] && (cap.unit === 'kg' || cap.unit === 'l' || (tonnes && cap.unit === 't'))) {
+    // wapno (t) w rozsiewaczu nawozu (kg)
+    const amt = op === 'lime' && cap.unit === 'kg' ? inputs[0].amount * 1000 : inputs[0].amount;
+    const trips = Math.ceil(amt / cap.amount);
     refillH = Math.max(0, trips - 1) * (2 * travelH + 0.25);
   }
   if (op === 'harvest' && cap && cap.unit === 't') {
@@ -197,6 +206,7 @@ function applyFieldEffect(ctx: Ctx, job: Job, d: FieldJobData): void {
           gdd: 0,
           stage: 0,
           sowFactor: prepared * sowTimingFactor(ctx, cropId, now),
+          rotation: rotationFactor(ctx, d.parcelId, ctx.content.crop(cropId)).f,
           // uprawa po oborniku liczy się jako nawieziona
           fertilized: !!st.manured,
           sprayed: false,
@@ -210,6 +220,10 @@ function applyFieldEffect(ctx: Ctx, job: Job, d: FieldJobData): void {
       }
       case 'fertilize':
         if (st.crop) st.crop.fertilized = true;
+        changePh(ctx, d.parcelId, -ctx.content.balance.agronomy.fertilizeAcid);
+        break;
+      case 'lime':
+        applyLime(ctx, d.parcelId);
         break;
       case 'spray':
         if (st.crop) st.crop.sprayed = true;
@@ -225,6 +239,7 @@ function applyFieldEffect(ctx: Ctx, job: Job, d: FieldJobData): void {
         let overflow = 0;
         if (sold) addCash(ctx, value, 'sale', `Sprzedaż z pola: ${def.name} ${fmtAmount(amount, 't')}`);
         else overflow = storeProduce(ctx, def.commodity, amount).sold;
+        recordHarvest(ctx, d.parcelId, c.cropId);
         st.crop = null;
         st.surface = 'stubble';
         ctx.events.push({

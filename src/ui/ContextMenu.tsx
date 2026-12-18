@@ -5,7 +5,7 @@ import type { Operation } from '../core/content/schema';
 import { OP_NAMES } from '../core/systems/jobs';
 import { fmtMoney } from './format';
 
-const FIELD: Operation[] = ['manure', 'plough', 'cultivate', 'sow', 'fertilize', 'spray', 'harvest'];
+const FIELD: Operation[] = ['manure', 'lime', 'plough', 'cultivate', 'sow', 'fertilize', 'spray', 'harvest'];
 const MEADOW: Operation[] = ['mow', 'ted', 'rake', 'bale', 'wrap', 'collect'];
 
 /** Menu kontekstowe działki (prawy przycisk myszy): dostępne zabiegi, zakup, dzierżawa. */

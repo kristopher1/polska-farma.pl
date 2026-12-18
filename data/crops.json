@@ -17,7 +17,9 @@
       "seedKgPerHa": 220,
       "fertKgPerHa": 350,
       "sprayLPerHa": 3,
-      "color": "#d8b44a"
+      "color": "#d8b44a",
+      "group": "cereal",
+      "phRange": [6.0, 7.2]
     },
     {
       "id": "wheat-spring",
@@ -35,7 +37,9 @@
       "seedKgPerHa": 230,
       "fertKgPerHa": 280,
       "sprayLPerHa": 3,
-      "color": "#e0bf5a"
+      "color": "#e0bf5a",
+      "group": "cereal",
+      "phRange": [6.0, 7.2]
     },
     {
       "id": "barley-spring",
@@ -53,7 +57,9 @@
       "seedKgPerHa": 180,
       "fertKgPerHa": 250,
       "sprayLPerHa": 2.5,
-      "color": "#c9b26a"
+      "color": "#c9b26a",
+      "group": "cereal",
+      "phRange": [6.0, 7.2]
     },
     {
       "id": "rye-winter",
@@ -71,7 +77,9 @@
       "seedKgPerHa": 150,
       "fertKgPerHa": 250,
       "sprayLPerHa": 2,
-      "color": "#b8a060"
+      "color": "#b8a060",
+      "group": "cereal",
+      "phRange": [5.0, 6.5]
     },
     {
       "id": "rapeseed-winter",
@@ -89,7 +97,9 @@
       "seedKgPerHa": 4,
       "fertKgPerHa": 450,
       "sprayLPerHa": 4,
-      "color": "#e8d23a"
+      "color": "#e8d23a",
+      "group": "oilseed",
+      "phRange": [6.2, 7.2]
     },
     {
       "id": "corn",
@@ -107,7 +117,9 @@
       "seedKgPerHa": 25,
       "fertKgPerHa": 450,
       "sprayLPerHa": 2,
-      "color": "#d9a640"
+      "color": "#d9a640",
+      "group": "corn",
+      "phRange": [5.8, 7.0]
     },
     {
       "id": "sugar-beet",
@@ -125,7 +137,9 @@
       "seedKgPerHa": 3,
       "fertKgPerHa": 550,
       "sprayLPerHa": 5,
-      "color": "#7fa54a"
+      "color": "#7fa54a",
+      "group": "root",
+      "phRange": [6.5, 7.4]
     },
     {
       "id": "potato",
@@ -143,7 +157,9 @@
       "seedKgPerHa": 2500,
       "fertKgPerHa": 500,
       "sprayLPerHa": 6,
-      "color": "#8a9a4a"
+      "color": "#8a9a4a",
+      "group": "root",
+      "phRange": [5.2, 6.5]
     },
     {
       "id": "grass",
@@ -161,7 +177,9 @@
       "seedKgPerHa": 35,
       "fertKgPerHa": 200,
       "sprayLPerHa": 0,
-      "color": "#6fae55"
+      "color": "#6fae55",
+      "group": "grass",
+      "phRange": [5.5, 7.0]
     }
   ]
 }
