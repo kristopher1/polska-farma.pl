@@ -26,6 +26,8 @@ export interface WorldParcel {
   /** Dojazd z siedliska: punkt na grafie dróg i długości wg nawierzchni (null = brak drogi, jazda na przełaj). */
   access: RoadAccess | null;
   route: RouteLength | null;
+  /** Obręb ewidencyjny (id), gdy świat obejmuje kilka obrębów. Brak = obręb główny. */
+  obreb?: string;
   /** Działka z siedliskiem: powierzchnia ewidencyjna i część zajęta przez plac (pole = reszta). */
   registryAreaHa?: number;
   farmyardHa?: number;
@@ -70,6 +72,8 @@ export interface World {
   areas: WorldArea[];
   contextParcels: ContextParcel[];
   boundary: Pt[] | null;
+  /** Obręby w świecie (główny i dołączone), z granicą, jeśli znana. */
+  obreby?: { id: string; name: string; boundary: Pt[] | null; parcels: number }[];
   sources: string[];
   notes: string[];
   /** Plac siedliska z siatką budowy (wyznaczany przy indeksowaniu; null = brak). */

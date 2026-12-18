@@ -589,7 +589,7 @@ przetwórstwo z drzewkiem rozwoju, a na końcu nowy obręb.
 - Doświadczenie gospodarza za prace i sezony → punkty w drzewku (mechanizacja, agronomia,
   hodowla, handel): szybsza praca, lepsze ceny, tańsze kredyty, mniej awarii.
 
-**M14 — Nowy obręb: Latyczów**
+**M14 — Nowy obręb: Latyczów** _(zrobione)_
 
 - Import Latyczowa (060605_2.0009) z plików GML w `startFiles` + BDOT10k, mapa z dwoma obrębami,
   działki do kupienia za miedzą, dłuższe dojazdy; świat wieloobrębowy w danych i w zapisie.
@@ -709,5 +709,13 @@ przetwórstwo z drzewkiem rozwoju, a na końcu nowy obręb.
     Panel „Rozwój gospodarza” (U); klawisz panelu „Wieś” zmieniony z W (kolizja z Magazynem) na O.
     Zmiana planu: bez kosztu pracy przy przetwórstwie (koszt energii i opakowań na jednostkę).
     Zapis v10, wersja 0.13.0.
-  - Dalej: M14 – Latyczów (drugi obręb) i wydanie 1.0.
+  - **M14** (2026-12-18) – Latyczów: importer dołącza obręb 060605_2.0009 z GML EGiB w `startFiles`
+    (1986 działek) do świata Dworzysk – wspólny układ współrzędnych (liczony od Dworzysk, więc
+    zapisy się nie przesuwają), wspólny graf dróg BDOT10k (dojazdy do 5,2 km), użytki z BDOT10k.
+    Numery działek Latyczowa z dopiskiem obrębu, obręb na karcie działki. Stare zapisy dostają
+    brakujące działki przy wczytaniu (losowość z hasha, bez zmiany RNG gry). Świat: 2943 działki,
+    3 MB. Zmiany planu: jeden świat z dwoma obrębami zamiast osobnej mapy; granica Latyczowa
+    nieznana (brak w danych), klasy gleby szacunkowe (pole KLASOUZYTKI_EGIB w usłudze jest puste).
+    Wersja 1.0.0.
+  - **Etap 3 zrealizowany (M10–M14), wydanie 1.0.** Dalej: Etap 4 – do rozpisania.
 - Przy przejęciu działki (zakup, dzierżawa) uprawa sąsiada zostaje u niego – bez darmowych plonów.

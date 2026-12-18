@@ -47,6 +47,8 @@ const OBREB_NAME = 'Dworzyska';
 const BUFFER_M = 300;
 const START_BUILDING_ID = '060604_5.0002.2_BUD';
 const SIMPLIFY_TOL = 0.2; // pasy mają 6 m szerokości – większa tolerancja zniekształca kształt
+/** Obręby dołączone do świata jako grywalne (działki z WFS EGiB w startFiles/ms_dzialki*.gml). */
+const EXTRA_OBREBY = [{ id: '060605_2.0009', name: 'Latyczów' }];
 
 const log = (...a: unknown[]) => console.log('[import-geo]', ...a);
 const r1 = (v: number) => Math.round(v * 10) / 10;
@@ -90,6 +92,26 @@ if (existsSync(rawDir)) {
   }
 }
 for (const p of startParcels) parcels.set(p.id, p); // geometria startowa ma pierwszeństwo
+
+// ── 2b. dołączone obręby (np. Latyczów) z GML EGiB ──
+const extraRings: P[] = [];
+const extraCount: Record<string, number> = {};
+for (const f of readdirSync(join(ROOT, 'startFiles')).filter((n) => /^ms_dzialki.*\.gml$/.test(n))) {
+  for (const ft of parseGml(readFileSync(join(ROOT, 'startFiles', f), 'utf8'), {
+    member: /<wfs:member>/,
+    swapAxes: true,
+  })) {
+    const id = ft.props.ID_DZIALKI ?? ft.id;
+    const ob = EXTRA_OBREBY.find((o) => id.startsWith(o.id + '.'));
+    if (!ob || parcels.has(id) || !ft.rings[0]) continue;
+    const ring = [...ft.rings].sort((a, b) => area(b) - area(a))[0]!;
+    if (area(ring) < 20) continue; // drobne skrawki
+    parcels.set(id, { id, ring, synthetic: false });
+    extraRings.push(...ring);
+    extraCount[ob.id] = (extraCount[ob.id] ?? 0) + 1;
+  }
+}
+for (const o of EXTRA_OBREBY) log(`obręb ${o.name} (${o.id}): ${extraCount[o.id] ?? 0} działek z EGiB`);
 const haveReal = parcels.size > startParcels.length;
 log(`działki obrębu: ${parcels.size} (${haveReal ? 'ULDK' : 'brak danych ULDK – pasy tymczasowe'})`);
 
@@ -107,16 +129,21 @@ if (!haveReal) {
   for (const p of generateSyntheticStrips(startParcels)) parcels.set(p.id, p);
 }
 const all = [...parcels.values()];
-const extent = bbox(boundary ?? all.flatMap((p) => p.ring));
+// układ lokalny liczony od obrębu głównego – dołączenie obrębów nie przesuwa współrzędnych
+const extent = bbox(
+  boundary ??
+    all.filter((p) => p.id.startsWith(OBREB_ID + '.') || startIds.includes(p.id)).flatMap((p) => p.ring),
+);
+const fullExtent = bbox([...(boundary ?? all.flatMap((p) => p.ring)), ...extraRings]);
 const E0 = Math.round((extent[0] + extent[2]) / 2);
 const N0 = Math.round((extent[1] + extent[3]) / 2);
 /** EPSG:2180 (E, N) → lokalne metry (x = wschód, y = południe). */
 const toLocal = ([e, n]: P): Pt => [r1(e - E0), r1(-(n - N0))];
 const bufBox: [number, number, number, number] = [
-  extent[0] - BUFFER_M,
-  extent[1] - BUFFER_M,
-  extent[2] + BUFFER_M,
-  extent[3] + BUFFER_M,
+  fullExtent[0] - BUFFER_M,
+  fullExtent[1] - BUFFER_M,
+  fullExtent[2] + BUFFER_M,
+  fullExtent[3] + BUFFER_M,
 ];
 
 // ── 4. budynki EGiB ──
@@ -273,9 +300,12 @@ for (const p of all) {
   const c = centroid(ring);
   const near = nearestOnPath(toLocalRaw(farmPoint), ring.map(toLocalRaw));
   const landUse: LandUse = startIds.includes(p.id) ? 'arable' : classify(ring, rect);
+  const ob = EXTRA_OBREBY.find((o) => p.id.startsWith(o.id + '.'));
   worldParcels.push({
     id: p.id,
-    nr: p.id.split('.').pop()!,
+    // numer działki jest unikalny tylko w obrębie – w dołączonych dopisujemy nazwę obrębu
+    nr: ob ? `${p.id.split('.').pop()!} (${ob.name})` : p.id.split('.').pop()!,
+    ...(ob ? { obreb: ob.id } : {}),
     areaHa: Math.round((a / 10000) * 10000) / 10000,
     polygon: simplifyRing(ring, SIMPLIFY_TOL).map(toLocal),
     centroid: toLocal(c),
@@ -422,6 +452,20 @@ const world: World = {
   areas,
   contextParcels,
   boundary: boundary ? simplifyRing(boundary, 0.5).map(toLocal) : null,
+  obreby: [
+    {
+      id: OBREB_ID,
+      name: OBREB_NAME,
+      boundary: boundary ? simplifyRing(boundary, 0.5).map(toLocal) : null,
+      parcels: worldParcels.filter((p) => !p.obreb).length,
+    },
+    ...EXTRA_OBREBY.map((o) => ({
+      id: o.id,
+      name: o.name,
+      boundary: null,
+      parcels: worldParcels.filter((p) => p.obreb === o.id).length,
+    })),
+  ],
   sources: [
     'GUGiK – ULDK (uldk.gugik.gov.pl)',
     'GUGiK – EGiB, usługa zbiorcza WFS',
@@ -430,6 +474,7 @@ const world: World = {
   notes: [
     'Klasy gleby są szacunkowe (soilSource: estimated) – usługa zbiorcza EGiB nie udostępnia klasoużytków.',
     'Dojazdy liczone po grafie dróg BDOT10k (ostatni odcinek po miedzy, linią prostą).',
+    ...EXTRA_OBREBY.map((o) => `Obręb ${o.name} (${o.id}) dołączony z WFS EGiB (GML w startFiles).`),
     ...(haveReal ? [] : ['Działki poza startowymi są TYMCZASOWE (synthetic: true).']),
   ],
 };

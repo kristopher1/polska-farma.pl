@@ -166,6 +166,13 @@ export function ParcelCard() {
             </td>
           </tr>
           <tr>
+            <td>Obręb</td>
+            <td>
+              {sim.world.world.obreby?.find((o) => o.id === (wp.obreb ?? sim.world.world.obrebId))?.name ??
+                sim.world.world.name}
+            </td>
+          </tr>
+          <tr>
             <td>Użytek</td>
             <td>{USE_NAMES[wp.landUse]}</td>
           </tr>
