@@ -574,7 +574,7 @@ przetwórstwo z drzewkiem rozwoju, a na końcu nowy obręb.
   materiał i zabieg, rozsiewacz); badanie gleby (płatne) odsłania pH i zasobność.
 - Warstwa mapy „odczyn”, podpowiedzi agronomiczne na pulpicie.
 
-**M12 — Wieś: sąsiedzi, przetargi, scalanie**
+**M12 — Wieś: sąsiedzi, przetargi, scalanie** _(zrobione)_
 
 - Sąsiedzi NPC z gospodarstwami (nazwy, wielkość, styl gry), którzy kupują i dzierżawią ziemię,
   konkurują na rynku ziemi i skupują nadwyżki.
@@ -689,5 +689,15 @@ przetwórstwo z drzewkiem rozwoju, a na końcu nowy obręb.
     90 zł/działkę, ważne 4 lata – bez niego pH jest nieznane, ale działa. Warstwa mapy „Odczyn”,
     podpowiedzi w oknie siewu i na pulpicie. Zmiana planu: zamiast osobnego badania zasobności (P, K)
     – tylko pH; nowe pola stanu opcjonalne, bez podbicia wersji zapisu. Wersja 0.11.0.
-  - Dalej: M12 – sąsiedzi NPC, przetargi, scalanie.
+  - **M12** (2026-12-18) – wieś: 8 sąsiadów z nazwiskami i stylem (powiększa / gospodaruje /
+    emeryt), każdy dostaje najbliższe działki; emeryci częściej sprzedają i wydzierżawiają, oferty
+    znikające z rynku kupuje sąsiad (komunikat, gdy przy ziemi gracza). Przetargi KOWR co ~40 dni:
+    cena wywoławcza 85% wartości, wadium 10%, oferty w kopertach przez 14 dni, protokół z ofertami
+    sąsiadów (przyległa ziemia = wyższa oferta). Scalanie: zaznaczone przyległe działki własne
+    o jednakowym stanie → pole robocze po 30 dniach procedury (1500 zł + 400 zł/dz.); jedna praca
+    na wszystkich działkach, szerokość z sumy pasów, jeden dojazd. Losowość wsi z hasha (nie zużywa
+    RNG gry). Zmiana planu: scalanie bez łączenia geometrii na mapie – działki zostają osobne
+    w ewidencji, łączy je pole robocze (jak w praktyce przy wspólnej uprawie pasów). Panel „Wieś
+    i przetargi” (W). Zapis v9, wersja 0.12.0.
+  - Dalej: M13 – przetwórstwo i drzewko rozwoju.
 - Przy przejęciu działki (zakup, dzierżawa) uprawa sąsiada zostaje u niego – bez darmowych plonów.

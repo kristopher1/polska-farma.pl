@@ -25,7 +25,7 @@ import {
 } from './systems/jobs';
 import type { MachineInstance } from './state';
 import { buyPrice } from './systems/market';
-import { landValue } from './systems/land';
+import { landValue, takeOverFromNpc } from './systems/land';
 import { breakdownRisk, rollBreakdown } from './systems/breakdowns';
 import { dealerOffer } from './systems/usedMarket';
 import { capacity, demolishBuilding, placeBuilding } from './systems/buildings';
@@ -33,6 +33,8 @@ import { buyAnimals, callVet, sellAnimals, setFeedBlocked } from './systems/anim
 import { fireWorker, hireWorker, pickDriver, type Driver } from './systems/workers';
 import { applySubsidy, repayLoan, takeLoan } from './systems/bank';
 import { soilTest } from './systems/agronomy';
+import { bidTender, withdrawBid } from './systems/village';
+import { consolidate, fieldMembers, splitGroup } from './systems/consolidation';
 import { formatClock, formatDate, hoursToTicks, type Speed, SPEEDS, TICKS_PER_DAY, tickToDate } from './time';
 
 /** Komendy gracza. Każda jest walidowana w rdzeniu; UI tylko je wysyła. */
@@ -76,6 +78,10 @@ export type Command =
   | { type: 'RepayLoan'; loanId: string }
   | { type: 'ApplySubsidy' }
   | { type: 'SoilTest'; parcelIds: string[] }
+  | { type: 'BidTender'; tenderId: string; amount: number }
+  | { type: 'WithdrawBid'; tenderId: string }
+  | { type: 'Consolidate'; parcelIds: string[] }
+  | { type: 'SplitField'; groupId: string }
   | { type: 'RenameFarm'; name: string }
   | { type: 'SetTheme'; theme: 'yellow' | 'green' | 'red' | 'blue' }
   | { type: 'SetNameSet'; nameSet: 'real' | 'fictional' };
@@ -127,23 +133,6 @@ export function fieldOpBlocker(ctx: Ctx, parcelId: string, op: Operation): strin
 }
 
 /** Przekazanie działki od sąsiada: jego uprawa i siano zostają u niego (bez darmowych plonów). */
-function takeOverFromNpc(ctx: Ctx, parcelId: string): void {
-  const st = ctx.state.parcels[parcelId]!;
-  const nr = ctx.world.parcel(parcelId).nr;
-  if (st.crop) {
-    log(
-      ctx,
-      `Sąsiad zebrał swoją uprawę (${ctx.content.crop(st.crop.cropId).name.toLowerCase()}) przed przekazaniem działki ${nr}.`,
-    );
-    st.crop = null;
-    st.surface = 'stubble';
-  }
-  if (st.meadow) {
-    st.meadow.swath = null;
-    st.meadow.bales = null;
-  }
-}
-
 export type DispatchCmd = Extract<Command, { type: 'DispatchFieldWork' }>;
 
 /**
@@ -169,6 +158,10 @@ export function previewFieldWork(
   | { ok: false; error: string } {
   const block = fieldOpBlocker(ctx, c.parcelId, c.op);
   if (block) return { ok: false, error: block };
+  for (const m of fieldMembers(ctx, c.parcelId)) {
+    const mb = m === c.parcelId ? null : fieldOpBlocker(ctx, m, c.op);
+    if (mb) return { ok: false, error: `Działka ${ctx.world.parcel(m).nr} pola scalonego: ${mb}` };
+  }
   const s = ctx.state;
   const implement = c.implementId ? (s.machines[c.implementId] ?? null) : null;
   if (c.implementId && !implement) return { ok: false, error: 'Nie masz takiej maszyny.' };
@@ -273,13 +266,15 @@ function dispatchFieldWork(ctx: Ctx, c: DispatchCmd): Result {
       destination: c.destination ?? 'store',
       fuelTankL: plan.fuelFromTankL,
       workerId: driver.id,
+      ...(fieldMembers(ctx, c.parcelId).length > 1 ? { members: fieldMembers(ctx, c.parcelId) } : {}),
     },
     plan,
     startAt,
   );
   rollBreakdown(ctx, job, [tractor, implement], driver.care);
   s.jobs.push(job);
-  s.parcels[c.parcelId]!.busyJobId = id;
+  for (const m of job.data.kind === 'field' ? (job.data.members ?? [c.parcelId]) : [c.parcelId])
+    s.parcels[m]!.busyJobId = id;
   if (tractor) tractor.busyJobId = id;
   implement.busyJobId = id;
   ctx.events.push({ type: 'JobStarted', jobId: id });
@@ -362,7 +357,7 @@ export function execute(ctx: Ctx, c: Command): Result {
         return fail('Po tym zadaniu w kolejce są kolejne dla tych maszyn – anuluj najpierw późniejsze.');
       for (const inp of fd.consumed) addInventory(ctx, inp.commodity, inp.amount);
       if (fd.fuelTankL) addInventory(ctx, 'diesel', fd.fuelTankL);
-      s.parcels[fd.parcelId]!.busyJobId = null;
+      for (const m of fd.members ?? [fd.parcelId]) s.parcels[m]!.busyJobId = null;
       s.jobs = s.jobs.filter((j) => j !== job);
       for (const id of machineIds) {
         const m = s.machines[id];
@@ -439,6 +434,7 @@ export function execute(ctx: Ctx, c: Command): Result {
       addCash(ctx, -price, 'land-buy', `Zakup działki ${ctx.world.parcel(c.parcelId).nr}`);
       takeOverFromNpc(ctx, c.parcelId);
       st.owner = 'player';
+      delete st.npcId;
       st.forSale = false;
       st.askPrice = 0;
       st.leaseOffer = 0;
@@ -504,6 +500,7 @@ export function execute(ctx: Ctx, c: Command): Result {
       const st = s.parcels[c.parcelId];
       if (!st || st.owner !== 'player') return fail('To nie jest Twoja działka.');
       if (st.lease) return fail('Dzierżawionej działki nie można sprzedać – możesz wypowiedzieć dzierżawę.');
+      if (st.groupId) return fail('Działka należy do pola scalonego – najpierw je podziel.');
       if (st.busyJobId) return fail('Na działce trwa praca.');
       if (
         ctx.world.world.startParcels.includes(c.parcelId) &&
@@ -582,6 +579,14 @@ export function execute(ctx: Ctx, c: Command): Result {
       return applySubsidy(ctx);
     case 'SoilTest':
       return soilTest(ctx, c.parcelIds);
+    case 'BidTender':
+      return bidTender(ctx, c.tenderId, c.amount);
+    case 'WithdrawBid':
+      return withdrawBid(ctx, c.tenderId);
+    case 'Consolidate':
+      return consolidate(ctx, c.parcelIds);
+    case 'SplitField':
+      return splitGroup(ctx, c.groupId);
     case 'RenameFarm':
       if (c.name.trim().length < 2) return fail('Nazwa musi mieć co najmniej 2 znaki.');
       s.meta.farmName = c.name.trim().slice(0, 40);

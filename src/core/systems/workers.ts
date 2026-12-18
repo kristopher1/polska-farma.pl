@@ -12,7 +12,7 @@ import { formatDate, TICKS_PER_DAY } from '../time';
 
 export const OWNER_ID = 'owner';
 
-const FIRST_M = [
+export const FIRST_M = [
   'Jan',
   'Piotr',
   'Stanisław',
@@ -40,7 +40,7 @@ const FIRST_F = [
   'Elżbieta',
   'Jadwiga',
 ];
-const LAST = [
+export const LAST = [
   'Nowak',
   'Kowalczyk',
   'Mazur',

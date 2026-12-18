@@ -4,6 +4,7 @@ import { fieldOpBlocker } from '../core/commands';
 import type { Operation } from '../core/content/schema';
 import { OP_NAMES } from '../core/systems/jobs';
 import { fmtHa, fmtMoney } from './format';
+import { consolidationBlocker, consolidationCost } from '../core/systems/consolidation';
 
 const OPS: Operation[] = [
   'plough',
@@ -71,6 +72,25 @@ export function MultiCard() {
             ))}
           </div>
         </>
+      )}
+      {ids.every((id) => sim.state.parcels[id]!.owner === 'player') && (
+        <div class="buy">
+          <p class="small">
+            {consolidationBlocker(ctx, ids) ?? (
+              <>
+                Scalenie w jedno pole: <b>{fmtMoney(consolidationCost(ctx, ids.length))}</b>, geodeta ok.{' '}
+                {sim.content.balance.village.consolidationDays} dni
+              </>
+            )}
+          </p>
+          <button
+            class="primary"
+            disabled={!!consolidationBlocker(ctx, ids)}
+            onClick={() => run({ type: 'Consolidate', parcelIds: ids })}
+          >
+            Scal działki
+          </button>
+        </div>
       )}
       {forSale.length > 0 && (
         <div class="buy">

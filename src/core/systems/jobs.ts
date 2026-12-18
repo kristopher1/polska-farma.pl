@@ -5,6 +5,7 @@ import type { FieldJobData, Job, JobPhase, MachineInstance } from '../state';
 import { hoursToTicks, tickToDate } from '../time';
 import { sowTimingFactor, yieldPerHa } from './crops';
 import { applyLime, changePh, recordHarvest, rotationFactor } from './agronomy';
+import { fieldGeom } from './consolidation';
 import { sellPrice, stationFuelPrice } from './market';
 import { applyBreakdown } from './breakdowns';
 import { driverById, OWNER_ID } from './workers';
@@ -56,7 +57,7 @@ export function rigDefs(ctx: Ctx, tractor: MachineInstance | null, implement: Ma
 
 /** Materiał potrzebny do zabiegu (nasiona, nawóz, środek ochrony). */
 export function inputsFor(ctx: Ctx, op: Operation, parcelId: string, cropId: string | null) {
-  const area = ctx.world.parcel(parcelId).areaHa;
+  const area = fieldGeom(ctx, parcelId).areaHa;
   if (op === 'manure')
     return [{ commodity: 'manure', amount: Math.ceil(ctx.content.balance.manure.tPerHa * area * 10) / 10 }];
   if (op === 'lime')
@@ -93,11 +94,12 @@ export function planFieldWork(
 ): FieldPlan {
   const b = ctx.content.balance;
   const wp = ctx.world.parcel(parcelId);
+  const geom = fieldGeom(ctx, parcelId);
   const width = worker.workWidthM ?? 2;
-  const passes = Math.max(1, Math.ceil(wp.widthM / width));
+  const passes = Math.max(1, Math.ceil(geom.widthM / width));
   const reserve = worker.requiredHp ? Math.max(0, tractorHp / worker.requiredHp - 1) : 0;
   const speed = (worker.workSpeedKmh ?? 6) * (1 + Math.min(b.work.hpReserveBonusMax, reserve * 0.3));
-  const driveH = (passes * wp.lengthM) / 1000 / speed / b.work.efficiency;
+  const driveH = (passes * geom.lengthM) / 1000 / speed / b.work.efficiency;
   const turnH = (passes * b.work.turnMinutes[worker.ageClass]) / 60;
   let workH = driveH + turnH;
   const roadSpeedKmh = mover.roadSpeedKmh ?? 20;
@@ -125,7 +127,7 @@ export function planFieldWork(
   if (op === 'harvest' && cap && cap.unit === 't') {
     const crop = ctx.state.parcels[parcelId]?.crop;
     if (crop) {
-      const est = ctx.content.crop(crop.cropId).baseYieldTph * wp.areaHa;
+      const est = ctx.content.crop(crop.cropId).baseYieldTph * geom.areaHa;
       refillH = Math.ceil(est / cap.amount) * (10 / 60); // rozładunek zbiornika na przyczepę
     }
   }
@@ -288,8 +290,10 @@ function wearMachines(ctx: Ctx, job: Job, d: FieldJobData, hours: number): void 
 function completeJob(ctx: Ctx, job: Job): void {
   const d = job.data;
   if (d.kind === 'field') {
-    const st = ctx.state.parcels[d.parcelId];
-    if (st) st.busyJobId = null;
+    for (const pid of d.members ?? [d.parcelId]) {
+      const st = ctx.state.parcels[pid];
+      if (st && st.busyJobId === job.id) st.busyJobId = null;
+    }
     const hours = ((job.end - job.start) * 10) / 60;
     wearMachines(ctx, job, d, hours);
     log(ctx, `Zestaw wrócił z działki ${ctx.world.parcel(d.parcelId).nr} (${OP_NAMES[d.op].toLowerCase()}).`);
@@ -325,7 +329,8 @@ export function processJobs(ctx: Ctx): void {
       if (bd && !bd.applied && now >= bd.at) applyBreakdown(ctx, job);
       if (!job.effectApplied && now >= work.end) {
         job.effectApplied = true;
-        applyFieldEffect(ctx, job, job.data);
+        for (const m of job.data.members ?? [job.data.parcelId])
+          applyFieldEffect(ctx, job, { ...job.data, parcelId: m });
       }
       const travel = job.phases[0]!;
       if (travel.end === now && travel.end !== work.end) {

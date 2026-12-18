@@ -7,6 +7,7 @@ import { ensureFarmyard } from './systems/buildings';
 import { workersDaily } from './systems/workers';
 import { updatePrices, seasonalTarget } from './systems/market';
 import { refreshListings } from './systems/land';
+import { ensureVillage } from './systems/village';
 import { stageFor } from './systems/crops';
 import { rngNext, seedRng } from './rng';
 import { SCHEMA_VERSION, type Difficulty, type GameState, type ParcelState } from './state';
@@ -52,6 +53,7 @@ export function newGame(content: Content, world: WorldIndex, opts: NewGameOption
     animals: { groups: {}, pending: {}, lastCollect: {}, feedBlocked: [], lastFeed: {} },
     workers: { staff: [], candidates: [], nextRefreshDay: 0 },
     finance: { loans: [], claims: [] },
+    village: { farmers: [], tenders: [], nextTenderTick: 0, groups: {} },
     economy: { landIndex: 1, landHistory: [], daily: [] },
     log: [],
     tutorial: opts.tutorial ? 0 : null,
@@ -144,6 +146,7 @@ export function newGame(content: Content, world: WorldIndex, opts: NewGameOption
 
   state.weather = rollWeather(ctx, startDay, null);
   fillWeatherAhead(ctx);
+  ensureVillage(ctx);
   refreshListings(ctx, true);
   usedMarketDaily(ctx, true);
   ensureFarmyard(ctx);

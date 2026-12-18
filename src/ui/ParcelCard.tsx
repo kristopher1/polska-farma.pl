@@ -7,6 +7,8 @@ import { OP_NAMES } from '../core/systems/jobs';
 import { landValue } from '../core/systems/land';
 import { formatDate } from '../core/time';
 import { knownPh, phLabel, soilTestValid } from '../core/systems/agronomy';
+import { farmerOf, tenderFor } from '../core/systems/village';
+import { groupActive, groupOf } from '../core/systems/consolidation';
 import { fmtHa, fmtMoney } from './format';
 import { fmtAmount } from '../core/ctx';
 import { fmtTph, pct } from '../core/systems/meadow';
@@ -183,11 +185,30 @@ export function ParcelCard() {
                   <b class="accent">Ty</b>
                 )
               ) : st.forSale ? (
-                <span class="tag sale">sąsiad – na sprzedaż</span>
+                <span class="tag sale">{farmerOf(ctx, id)?.name ?? 'sąsiad'} – na sprzedaż</span>
               ) : st.leaseOffer > 0 ? (
-                <span class="tag lease">sąsiad – do dzierżawy</span>
+                <span class="tag lease">{farmerOf(ctx, id)?.name ?? 'sąsiad'} – do dzierżawy</span>
               ) : (
-                'sąsiad'
+                (farmerOf(ctx, id)?.name ?? 'sąsiad')
+              )}
+              {tenderFor(ctx, id) && (
+                <div class="small">
+                  <span class="tag sale">przetarg KOWR</span> do{' '}
+                  {formatDate(tenderFor(ctx, id)!.deadlineTick)}, cena wywoławcza{' '}
+                  {fmtMoney(tenderFor(ctx, id)!.startPrice)}{' '}
+                  <button class="small" onClick={() => (ui.panel.value = 'village')}>
+                    Oferta
+                  </button>
+                </div>
+              )}
+              {st.groupId && groupOf(ctx, id) && (
+                <div class="small muted">
+                  pole scalone:{' '}
+                  {groupOf(ctx, id)!
+                    .parcels.map((p) => sim.world.parcel(p).nr)
+                    .join(' + ')}
+                  {groupActive(ctx, groupOf(ctx, id)) ? '' : ' (jeszcze nie działa)'}
+                </div>
               )}
             </td>
           </tr>

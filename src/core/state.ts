@@ -2,7 +2,7 @@ import type { Tick, Speed } from './time';
 import type { RngState } from './rng';
 import type { Operation, SoilClass } from './content/schema';
 
-export const SCHEMA_VERSION = 8;
+export const SCHEMA_VERSION = 9;
 
 export type Difficulty = 'easy' | 'normal' | 'hard';
 
@@ -77,6 +77,10 @@ export interface ParcelState {
   activeYear?: number;
   /** Rok, w którym rozrzucono obornik (ekoschemat). */
   ecoYear?: number;
+  /** Gospodarstwo sąsiada, do którego należy działka (gdy owner = 'npc'). */
+  npcId?: string;
+  /** Pole scalone (grupa działek uprawianych razem). */
+  groupId?: string;
   /** Odczyn gleby (brak = startowy, wyliczany z klasy gleby i id działki). */
   ph?: number;
   /** Ostatnie badanie gleby. */
@@ -118,6 +122,8 @@ export interface FieldJobData {
   fuelTankL?: number;
   /** Kierowca zestawu: 'owner' (gospodarz) albo id pracownika. */
   workerId?: string;
+  /** Działki pola scalonego pracowane w tym zadaniu (brak = tylko parcelId). */
+  members?: string[];
   /** Wylosowana przy wysyłce awaria (przestój w trakcie pracy). */
   breakdown?: Breakdown;
 }
@@ -178,6 +184,41 @@ export interface SubsidyClaim {
   parcels: string[];
   advancePaid: number;
   finalPaid: boolean;
+}
+
+export interface Farmer {
+  id: string;
+  name: string;
+  /** expander – dokupuje ziemię; steady – gospodaruje; retiring – wyprzedaje i wydzierżawia. */
+  style: 'expander' | 'steady' | 'retiring';
+  /** Siła finansowa (mnożnik ofert w przetargach). */
+  strength: number;
+}
+
+export interface Tender {
+  id: string;
+  parcelId: string;
+  startPrice: number;
+  openTick: Tick;
+  deadlineTick: Tick;
+  /** Oferta gracza (zł) i wpłacone wadium. */
+  playerBid: number | null;
+  deposit: number;
+}
+
+/** Pole scalone: działki uprawiane jednym przejazdem. */
+export interface FieldGroup {
+  id: string;
+  parcels: string[];
+  /** Do tej chwili trwa procedura geodezyjna – pole jeszcze nie działa jako całość. */
+  readyTick: Tick;
+}
+
+export interface VillageState {
+  farmers: Farmer[];
+  tenders: Tender[];
+  nextTenderTick: Tick;
+  groups: Record<string, FieldGroup>;
 }
 
 export interface FinanceState {
@@ -278,6 +319,8 @@ export type LedgerCategory =
   | 'loan-payment'
   | 'subsidy'
   | 'soil-test'
+  | 'tender'
+  | 'consolidation'
   | 'land-buy'
   | 'land-sell'
   | 'repair'
@@ -346,6 +389,8 @@ export interface GameState {
   workers: WorkersState;
   /** Kredyty i wnioski o dopłaty. */
   finance: FinanceState;
+  /** Sąsiedzi, przetargi KOWR, pola scalone. */
+  village: VillageState;
   economy: {
     /** Indeks cen ziemi (1 = poziom startowy) i jego historia [dayIndex, indeks]. */
     landIndex: number;

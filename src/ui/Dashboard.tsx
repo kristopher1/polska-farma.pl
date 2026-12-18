@@ -156,6 +156,13 @@ function todos(s: Simulation): Todo[] {
     if (acid.length)
       out.push({ ico: '⚪', text: `Kwaśna gleba (pH < 5,6) – zwapnuj po zbiorze: ${acid.join(', ')}` });
   }
+  for (const t of st.village?.tenders ?? [])
+    if (t.playerBid === null && s.world.parcel(t.parcelId).distanceToFarmM < 2500)
+      out.push({
+        ico: '📜',
+        text: `Przetarg KOWR: działka ${s.world.parcel(t.parcelId).nr} – oferty do ${formatDate(t.deadlineTick)}`,
+        parcelId: t.parcelId,
+      });
   if (st.cash < 0)
     out.push({ ico: '🏦', text: 'Konto na minusie – bank nalicza odsetki karne', urgent: true });
   const lf = laborFactor(ctx);
@@ -356,6 +363,8 @@ const CATEGORY_NAMES: Record<string, string> = {
   'loan-payment': 'Raty kredytów',
   subsidy: 'Dopłaty',
   'soil-test': 'Badania gleby',
+  tender: 'Wadia przetargowe',
+  consolidation: 'Scalanie (geodeta)',
   building: 'Budowa',
   maintenance: 'Utrzymanie budynków',
   animals: 'Zwierzęta (zakup, utrzymanie, weterynarz)',

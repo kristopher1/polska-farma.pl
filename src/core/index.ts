@@ -8,6 +8,7 @@ import { meadowDaily } from './systems/meadow';
 import { economyDaily } from './systems/economy';
 import { processJobs } from './systems/jobs';
 import { refreshListings } from './systems/land';
+import { ensureVillage, villageDaily } from './systems/village';
 import { updatePrices } from './systems/market';
 import { npcDaily } from './systems/npc';
 import { fillWeatherAhead, nextDayWeather } from './systems/weather';
@@ -33,6 +34,8 @@ export class Simulation {
     if ((state.weatherAhead?.length ?? 0) < content.balance.forecastDays) fillWeatherAhead(this.ctx());
     // zapisy sprzed M7: budynki startowe na placu siedliska
     ensureFarmyard(this.ctx());
+    // zapisy sprzed M12: sąsiedzi i ich działki
+    ensureVillage(this.ctx());
   }
 
   private ctx(): Ctx {
@@ -74,6 +77,7 @@ function dailyUpdate(ctx: Ctx): void {
   meadowDaily(ctx);
   npcDaily(ctx);
   updatePrices(ctx, day);
+  villageDaily(ctx);
   refreshListings(ctx, false);
   usedMarketDaily(ctx, false);
   economyDaily(ctx, day);

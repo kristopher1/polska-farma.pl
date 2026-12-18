@@ -1,6 +1,8 @@
 import type { Ctx } from '../ctx';
+import { log } from '../ctx';
 import { rngNext, rngRange } from '../rng';
 import { leaseRent } from './economy';
+import { listingFactor, npcBuysListing, tenderFor } from './village';
 
 /** Wycena działki: powierzchnia × cena ha dla klasy gleby × korekta za małą powierzchnię × koniunktura × szum. */
 export function landValue(ctx: Ctx, parcelId: string, noise = 1): number {
@@ -24,11 +26,16 @@ export function refreshListings(ctx: Ctx, initial: boolean): void {
     if (st.owner !== 'npc') continue;
     const wp = ctx.world.parcel(id);
     if (wp.landUse !== 'arable' && wp.landUse !== 'meadow') continue;
-    const chance = isNeighborOfPlayer(ctx, id) ? b.neighborForSaleChance : b.forSaleChance;
+    if (tenderFor(ctx, id)) continue; // działka w przetargu KOWR
+    const lf = listingFactor(ctx, id);
+    const chance = (isNeighborOfPlayer(ctx, id) ? b.neighborForSaleChance : b.forSaleChance) * lf;
     if (initial) {
       st.forSale = rngNext(ctx.state.rng) < chance;
     } else if (st.forSale) {
-      if (rngNext(ctx.state.rng) < 0.03) st.forSale = false; // ktoś inny kupił / wycofano
+      if (rngNext(ctx.state.rng) < 0.03) {
+        st.forSale = false; // kupił inny sąsiad
+        npcBuysListing(ctx, id);
+      }
     } else if (rngNext(ctx.state.rng) < chance * 0.04) {
       st.forSale = true;
     }
@@ -37,12 +44,30 @@ export function refreshListings(ctx: Ctx, initial: boolean): void {
     }
     if (!st.forSale) st.askPrice = 0;
     // oferty dzierżawy (rzadsze niż sprzedaż, częściej od sąsiadów gracza)
-    const leaseChance = isNeighborOfPlayer(ctx, id) ? b.neighborForLeaseChance : b.forLeaseChance;
+    const leaseChance = (isNeighborOfPlayer(ctx, id) ? b.neighborForLeaseChance : b.forLeaseChance) * lf;
     if (st.forSale) st.leaseOffer = 0;
     else if (initial) st.leaseOffer = rngNext(ctx.state.rng) < leaseChance ? 1 : 0;
     else if (st.leaseOffer > 0) {
       if (rngNext(ctx.state.rng) < 0.03) st.leaseOffer = 0;
     } else if (rngNext(ctx.state.rng) < leaseChance * 0.04) st.leaseOffer = 1;
     if (st.leaseOffer > 0) st.leaseOffer = leaseRent(ctx, id);
+  }
+}
+
+/** Przekazanie działki od sąsiada: jego uprawa i siano zostają u niego (bez darmowych plonów). */
+export function takeOverFromNpc(ctx: Ctx, parcelId: string): void {
+  const st = ctx.state.parcels[parcelId]!;
+  const nr = ctx.world.parcel(parcelId).nr;
+  if (st.crop) {
+    log(
+      ctx,
+      `Sąsiad zebrał swoją uprawę (${ctx.content.crop(st.crop.cropId).name.toLowerCase()}) przed przekazaniem działki ${nr}.`,
+    );
+    st.crop = null;
+    st.surface = 'stubble';
+  }
+  if (st.meadow) {
+    st.meadow.swath = null;
+    st.meadow.bales = null;
   }
 }

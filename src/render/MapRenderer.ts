@@ -318,6 +318,7 @@ export class MapRenderer {
     const s = this.world.scale.x;
     const cropColor = (id: string) => hex(this.sim.content.crop(id).color);
     const og = this.outlineG.clear();
+    const tenders = new Set((st.village?.tenders ?? []).map((t) => t.parcelId));
     for (const v of this.views) {
       const ps = st.parcels[v.wp.id];
       const style = parcelStyle(v.wp, ps, this.layer, cropColor, d.month, snow);
@@ -347,6 +348,8 @@ export class MapRenderer {
           color: ps.lease ? PAL.leased : PAL.player,
           alpha: 0.95,
         });
+      else if (tenders.has(v.wp.id))
+        og.poly(v.wp.polygon.flat()).stroke({ width: 1.8 / s, color: 0xd94f8a, alpha: 0.9 });
       else if (ps?.forSale && this.layer !== 'ownership')
         og.poly(v.wp.polygon.flat()).stroke({ width: 1.4 / s, color: PAL.forSale, alpha: 0.7 });
     }

@@ -302,5 +302,19 @@
     "phMax": 7.5,
     "soilTestCost": 90,
     "soilTestYears": 4
+  },
+  "village": {
+    "_opis": "Sąsiedzi NPC: farmers gospodarstw, każde dostaje najbliższe działki. Style: expander (kupuje ziemię), steady, retiring (sprzedaje i wydzierżawia częściej). Przetargi KOWR co tenderEveryDays dni, oferty przez tenderDays dni; cena wywoławcza = tenderStartFactor × wartość; wadium tenderDepositShare ceny wywoławczej. Oferty sąsiadów: bidRange × cena wywoławcza × siła gospodarstwa. Scalanie: opłata geodety consolidationFee + consolidationPerParcel za działkę, procedura consolidationDays dni.",
+    "farmers": 8,
+    "retiringListingFactor": 3,
+    "tenderEveryDays": 40,
+    "tenderDays": 14,
+    "tenderStartFactor": 0.85,
+    "tenderDepositShare": 0.1,
+    "bidders": [1, 3],
+    "bidRange": [0.98, 1.3],
+    "consolidationFee": 1500,
+    "consolidationPerParcel": 400,
+    "consolidationDays": 30
   }
 }
