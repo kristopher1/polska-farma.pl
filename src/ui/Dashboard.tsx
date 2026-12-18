@@ -7,6 +7,7 @@ import { capacity } from '../core/systems/buildings';
 import { dailyNeed, feedStock, laborFactor } from '../core/systems/animals';
 import { currentClaim, farmedParcels, inSubsidyWindow } from '../core/systems/bank';
 import { knownPh, soilTestValid } from '../core/systems/agronomy';
+import { freePoints } from '../core/systems/skills';
 import { STAGE_NAMES } from '../core/systems/crops';
 import { formatDate, inWindow, MONTH_NAMES_GEN, tickToDate, TICKS_PER_DAY } from '../core/time';
 import { LineChart, MonthBars } from './Charts';
@@ -163,6 +164,8 @@ function todos(s: Simulation): Todo[] {
         text: `Przetarg KOWR: działka ${s.world.parcel(t.parcelId).nr} – oferty do ${formatDate(t.deadlineTick)}`,
         parcelId: t.parcelId,
       });
+  if (freePoints(ctx) > 0)
+    out.push({ ico: '🎓', text: `Masz ${freePoints(ctx)} pkt do wydania w drzewku rozwoju (panel Rozwój)` });
   if (st.cash < 0)
     out.push({ ico: '🏦', text: 'Konto na minusie – bank nalicza odsetki karne', urgent: true });
   const lf = laborFactor(ctx);
@@ -365,6 +368,8 @@ const CATEGORY_NAMES: Record<string, string> = {
   'soil-test': 'Badania gleby',
   tender: 'Wadia przetargowe',
   consolidation: 'Scalanie (geodeta)',
+  processing: 'Przetwórstwo',
+  shop: 'Sklep przy gospodarstwie',
   building: 'Budowa',
   maintenance: 'Utrzymanie budynków',
   animals: 'Zwierzęta (zakup, utrzymanie, weterynarz)',

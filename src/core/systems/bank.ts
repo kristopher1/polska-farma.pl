@@ -1,3 +1,4 @@
+import { perk } from './skills';
 import type { Ctx, Result } from '../ctx';
 import { addCash, fail, fmtMoney, log, newId, ok } from '../ctx';
 import type { FinanceState, Loan } from '../state';
@@ -55,13 +56,14 @@ export function takeLoan(ctx: Ctx, kind: Loan['kind'], amount: number, months: n
     return fail(
       `Bank odmówił: zdolność kredytowa ${fmtMoney(limit)}. Zastawem jest ziemia, maszyny, budynki i stado.`,
     );
-  const payment = Math.round(annuity(amount, prod.rate, months) * 100) / 100;
+  const rate = Math.max(0.005, prod.rate + perk(ctx, 'loanRate'));
+  const payment = Math.round(annuity(amount, rate, months) * 100) / 100;
   const loan: Loan = {
     id: newId(ctx, 'k'),
     kind,
     principal: amount,
     balance: amount,
-    ratePerYear: prod.rate,
+    ratePerYear: rate,
     months,
     monthsLeft: months,
     payment,

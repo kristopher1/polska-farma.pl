@@ -316,5 +316,12 @@
     "consolidationFee": 1500,
     "consolidationPerParcel": 400,
     "consolidationDays": 30
+  },
+  "skills": {
+    "_opis": "Doświadczenie gospodarza: xpPerHa za każdy zabieg (na ha) + xpPerJob, xpPerSaleZl – 1 XP za tyle zł sprzedaży. Poziom L wymaga levelXp × L(L+1)/2 XP; każdy poziom = 1 punkt do drzewka.",
+    "xpPerHa": 10,
+    "xpPerJob": 2,
+    "xpPerSaleZl": 300,
+    "levelXp": 100
   }
 }

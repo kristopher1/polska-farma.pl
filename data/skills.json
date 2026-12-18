@@ -1,0 +1,143 @@
+{
+  "_opis": "Drzewko rozwoju: 4 gałęzie po 3 poziomy; poziom wymaga poprzedniego w tej samej gałęzi. effect.kind – co zmienia, value – zmiana względna (0.05 = +5%) albo w punktach procentowych dla loanRate.",
+  "branches": {
+    "mech": "Mechanizacja",
+    "agro": "Agronomia",
+    "animals": "Hodowla",
+    "trade": "Handel"
+  },
+  "perks": [
+    {
+      "id": "mech-1",
+      "branch": "mech",
+      "tier": 1,
+      "name": "Wprawna ręka",
+      "desc": "Praca w polu o 5% szybsza.",
+      "effect": {
+        "kind": "workSpeed",
+        "value": 0.05
+      }
+    },
+    {
+      "id": "mech-2",
+      "branch": "mech",
+      "tier": 2,
+      "name": "Złota rączka",
+      "desc": "Awarie o 25% rzadsze.",
+      "effect": {
+        "kind": "breakdown",
+        "value": -0.25
+      }
+    },
+    {
+      "id": "mech-3",
+      "branch": "mech",
+      "tier": 3,
+      "name": "Oszczędna jazda",
+      "desc": "Zużycie paliwa niższe o 10%.",
+      "effect": {
+        "kind": "fuel",
+        "value": -0.1
+      }
+    },
+    {
+      "id": "agro-1",
+      "branch": "agro",
+      "tier": 1,
+      "name": "Dobry gospodarz",
+      "desc": "Plony wyższe o 3%.",
+      "effect": {
+        "kind": "yield",
+        "value": 0.03
+      }
+    },
+    {
+      "id": "agro-2",
+      "branch": "agro",
+      "tier": 2,
+      "name": "Precyzyjny siew",
+      "desc": "Zużycie nasion niższe o 10%.",
+      "effect": {
+        "kind": "seed",
+        "value": -0.1
+      }
+    },
+    {
+      "id": "agro-3",
+      "branch": "agro",
+      "tier": 3,
+      "name": "Mistrz plonów",
+      "desc": "Plony wyższe o kolejne 5%.",
+      "effect": {
+        "kind": "yield",
+        "value": 0.05
+      }
+    },
+    {
+      "id": "animals-1",
+      "branch": "animals",
+      "tier": 1,
+      "name": "Dobra opieka",
+      "desc": "Produkcja zwierząt wyższa o 5%.",
+      "effect": {
+        "kind": "animalProduction",
+        "value": 0.05
+      }
+    },
+    {
+      "id": "animals-2",
+      "branch": "animals",
+      "tier": 2,
+      "name": "Oko hodowcy",
+      "desc": "Upadki zwierząt rzadsze o 30%.",
+      "effect": {
+        "kind": "mortality",
+        "value": -0.3
+      }
+    },
+    {
+      "id": "animals-3",
+      "branch": "animals",
+      "tier": 3,
+      "name": "Żywienie z głową",
+      "desc": "Zużycie paszy niższe o 8%.",
+      "effect": {
+        "kind": "feed",
+        "value": -0.08
+      }
+    },
+    {
+      "id": "trade-1",
+      "branch": "trade",
+      "tier": 1,
+      "name": "Targowanie",
+      "desc": "Ceny sprzedaży płodów wyższe o 2%.",
+      "effect": {
+        "kind": "sellPrice",
+        "value": 0.02
+      }
+    },
+    {
+      "id": "trade-2",
+      "branch": "trade",
+      "tier": 2,
+      "name": "Hurtownik",
+      "desc": "Materiały (nasiona, nawozy, pasze) tańsze o 5%.",
+      "effect": {
+        "kind": "buyPrice",
+        "value": -0.05
+      }
+    },
+    {
+      "id": "trade-3",
+      "branch": "trade",
+      "tier": 3,
+      "name": "Zaufanie banku",
+      "desc": "Oprocentowanie nowych kredytów niższe o 1 pkt proc.",
+      "effect": {
+        "kind": "loanRate",
+        "value": -0.01
+      }
+    }
+  ]
+}

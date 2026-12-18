@@ -294,6 +294,37 @@
       "sigma": 0,
       "harvestDip": 0,
       "sellable": false
+    },
+    {
+      "id": "rapeseed-oil",
+      "name": "Olej rzepakowy tłoczony na zimno",
+      "unit": "l",
+      "basePrice": 7.5,
+      "sigma": 0.006,
+      "harvestDip": 0,
+      "sellable": true
+    },
+    {
+      "id": "rapeseed-cake",
+      "name": "Makuch rzepakowy",
+      "unit": "kg",
+      "basePrice": 1.1,
+      "sigma": 0.005,
+      "harvestDip": 0,
+      "sellable": true,
+      "feed": {
+        "group": "grain",
+        "value": 1.1
+      }
+    },
+    {
+      "id": "cheese",
+      "name": "Ser dojrzewający",
+      "unit": "kg",
+      "basePrice": 30,
+      "sigma": 0.004,
+      "harvestDip": 0,
+      "sellable": true
     }
   ]
 }

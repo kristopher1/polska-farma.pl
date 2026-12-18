@@ -217,6 +217,111 @@
       "color": "#5d4a36",
       "roof": "#4a3a2a",
       "icon": "💩"
+    },
+    {
+      "id": "feed-mill",
+      "name": "Śrutownik z mieszalnikiem",
+      "category": "processing",
+      "w": 3,
+      "h": 3,
+      "price": 14000,
+      "buildDays": 7,
+      "maintenancePerYear": 0.02,
+      "provides": {},
+      "process": {
+        "inputs": ["barley", "wheat", "rye", "corn"],
+        "ratePerDay": 3,
+        "outputs": [
+          {
+            "commodity": "feed-mix",
+            "per": 1000
+          }
+        ],
+        "costPerUnit": 60,
+        "unitLabel": "t zboża"
+      },
+      "color": "#9a8b6a",
+      "roof": "#6f6248",
+      "icon": "⚙️"
+    },
+    {
+      "id": "oil-press",
+      "name": "Tłocznia oleju",
+      "category": "processing",
+      "w": 3,
+      "h": 3,
+      "price": 26000,
+      "buildDays": 10,
+      "maintenancePerYear": 0.02,
+      "provides": {},
+      "process": {
+        "inputs": ["rapeseed"],
+        "ratePerDay": 1,
+        "outputs": [
+          {
+            "commodity": "rapeseed-oil",
+            "per": 320
+          },
+          {
+            "commodity": "rapeseed-cake",
+            "per": 650
+          }
+        ],
+        "costPerUnit": 150,
+        "unitLabel": "t rzepaku"
+      },
+      "color": "#c9a93a",
+      "roof": "#7d6a2a",
+      "icon": "🫒"
+    },
+    {
+      "id": "cheese-dairy",
+      "name": "Serowarnia",
+      "category": "processing",
+      "w": 4,
+      "h": 3,
+      "price": 38000,
+      "buildDays": 14,
+      "maintenancePerYear": 0.02,
+      "provides": {},
+      "process": {
+        "inputs": ["milk"],
+        "ratePerDay": 300,
+        "outputs": [
+          {
+            "commodity": "cheese",
+            "per": 0.1
+          }
+        ],
+        "costPerUnit": 0.5,
+        "unitLabel": "l mleka"
+      },
+      "color": "#e8e2cf",
+      "roof": "#8a7f68",
+      "icon": "🧀"
+    },
+    {
+      "id": "farm-shop",
+      "name": "Sklep przy gospodarstwie",
+      "category": "processing",
+      "w": 3,
+      "h": 2,
+      "price": 9000,
+      "buildDays": 5,
+      "maintenancePerYear": 0.015,
+      "provides": {},
+      "shop": {
+        "premium": 1.4,
+        "demand": {
+          "eggs": 60,
+          "cheese": 6,
+          "rapeseed-oil": 8,
+          "potato": 0.05
+        }
+      },
+      "color": "#b5653a",
+      "roof": "#6b3b22",
+      "icon": "🏪"
     }
   ]
 }

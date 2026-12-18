@@ -1,3 +1,4 @@
+import { perk } from './skills';
 import type { Ctx } from '../ctx';
 import { addCash, fmtMoney, log } from '../ctx';
 import { rngNext, rngRange } from '../rng';
@@ -13,7 +14,9 @@ export function breakdownRate(ctx: Ctx, m: MachineInstance): number {
   const b = ctx.content.balance.breakdown;
   const def = ctx.content.machine(m.defId);
   const wear = (100 - m.condition) / b.conditionScale;
-  return b.perHour[def.ageClass] * (1 + wear * wear) * (1 + m.hours / b.hoursScale);
+  return (
+    b.perHour[def.ageClass] * (1 + wear * wear) * (1 + m.hours / b.hoursScale) * (1 + perk(ctx, 'breakdown'))
+  );
 }
 
 /** Prawdopodobieństwo awarii (0–1) któregokolwiek z zestawu w ciągu `hours` godzin pracy. */

@@ -54,6 +54,7 @@ export function newGame(content: Content, world: WorldIndex, opts: NewGameOption
     workers: { staff: [], candidates: [], nextRefreshDay: 0 },
     finance: { loans: [], claims: [] },
     village: { farmers: [], tenders: [], nextTenderTick: 0, groups: {} },
+    skills: { xp: 0, perks: [] },
     economy: { landIndex: 1, landHistory: [], daily: [] },
     log: [],
     tutorial: opts.tutorial ? 0 : null,

@@ -582,7 +582,7 @@ przetwórstwo z drzewkiem rozwoju, a na końcu nowy obręb.
 - Scalanie (komasacja w małej skali): sąsiadujące działki gracza łączone w jedno pole robocze –
   jeden przejazd zamiast kilku, mniej nawrotów i dojazdów; koszt geodety i czas procedury.
 
-**M13 — Przetwórstwo i drzewko rozwoju**
+**M13 — Przetwórstwo i drzewko rozwoju** _(zrobione)_
 
 - Śrutownik i mieszalnik (własna pasza ze zboża), tłocznia oleju (rzepak → olej + makuch),
   mała serowarnia (mleko → ser), sprzedaż bezpośrednia z gospodarstwa.
@@ -698,6 +698,16 @@ przetwórstwo z drzewkiem rozwoju, a na końcu nowy obręb.
     na wszystkich działkach, szerokość z sumy pasów, jeden dojazd. Losowość wsi z hasha (nie zużywa
     RNG gry). Zmiana planu: scalanie bez łączenia geometrii na mapie – działki zostają osobne
     w ewidencji, łączy je pole robocze (jak w praktyce przy wspólnej uprawie pasów). Panel „Wieś
-    i przetargi” (W). Zapis v9, wersja 0.12.0.
-  - Dalej: M13 – przetwórstwo i drzewko rozwoju.
+    i przetargi” (O). Zapis v9, wersja 0.12.0.
+  - **M13** (2026-12-18) – przetwórstwo: śrutownik z mieszalnikiem (zboże → mieszanka, 3 t/dzień),
+    tłocznia (1 t rzepaku → 320 l oleju + 650 kg makuchu), serowarnia (300 l mleka/dzień → ser,
+    mleko zatrzymywane z odbioru), sklep przy gospodarstwie (dzienny popyt na jaja, ser, olej,
+    ziemniaki, narzut 40%). Przetwórnie pracują raz na dobę z magazynu; wybór surowca, wstrzymanie
+    i opłacalność po dzisiejszych cenach na karcie budynku. Drzewko rozwoju: XP za hektary prac,
+    sprzedaż i przerób; poziom = punkt; 4 gałęzie × 3 stopnie (szybsza praca, rzadsze awarie,
+    mniej paliwa; plony, nasiona; produkcja, upadki, pasza; ceny sprzedaży, materiały, kredyty).
+    Panel „Rozwój gospodarza” (U); klawisz panelu „Wieś” zmieniony z W (kolizja z Magazynem) na O.
+    Zmiana planu: bez kosztu pracy przy przetwórstwie (koszt energii i opakowań na jednostkę).
+    Zapis v10, wersja 0.13.0.
+  - Dalej: M14 – Latyczów (drugi obręb) i wydanie 1.0.
 - Przy przejęciu działki (zakup, dzierżawa) uprawa sąsiada zostaje u niego – bez darmowych plonów.

@@ -1,3 +1,4 @@
+import { addXp, perk } from './skills';
 import type { Operation, MachineDef } from '../content/schema';
 import type { Ctx } from '../ctx';
 import { addCash, addInventory, fmtAmount, fmtMoney, log } from '../ctx';
@@ -69,7 +70,8 @@ export function inputsFor(ctx: Ctx, op: Operation, parcelId: string, cropId: str
   if (!cid) return [];
   const crop = ctx.content.crop(cid);
   const r = (x: number) => Math.ceil(x * 10) / 10;
-  if (op === 'sow') return [{ commodity: crop.seed, amount: r(crop.seedKgPerHa * area) }];
+  if (op === 'sow')
+    return [{ commodity: crop.seed, amount: r(crop.seedKgPerHa * area * (1 + perk(ctx, 'seed'))) }];
   if (op === 'fertilize') return [{ commodity: 'fertilizer', amount: r(crop.fertKgPerHa * area) }];
   if (op === 'spray')
     return crop.sprayLPerHa > 0 ? [{ commodity: 'spray', amount: r(crop.sprayLPerHa * area) }] : [];
@@ -95,6 +97,7 @@ export function planFieldWork(
   const b = ctx.content.balance;
   const wp = ctx.world.parcel(parcelId);
   const geom = fieldGeom(ctx, parcelId);
+  driverSkill *= 1 + perk(ctx, 'workSpeed');
   const width = worker.workWidthM ?? 2;
   const passes = Math.max(1, Math.ceil(geom.widthM / width));
   const reserve = worker.requiredHp ? Math.max(0, tractorHp / worker.requiredHp - 1) : 0;
@@ -139,7 +142,7 @@ export function planFieldWork(
   workH /= driverSkill;
   refillH /= driverSkill;
   const totalH = 2 * travelH + workH + refillH;
-  const fuelL = Math.round((mover.fuelLph ?? 5) * totalH * 10) / 10;
+  const fuelL = Math.round((mover.fuelLph ?? 5) * totalH * (1 + perk(ctx, 'fuel')) * 10) / 10;
   const tank = ctx.state.inventory.diesel ?? 0;
   const fuelFromTankL = Math.round(Math.min(tank, fuelL) * 10) / 10;
   const fuelFromStationL = Math.round((fuelL - fuelFromTankL) * 10) / 10;
@@ -296,6 +299,8 @@ function completeJob(ctx: Ctx, job: Job): void {
     }
     const hours = ((job.end - job.start) * 10) / 60;
     wearMachines(ctx, job, d, hours);
+    const area = (d.members ?? [d.parcelId]).reduce((a, id) => a + ctx.world.parcel(id).areaHa, 0);
+    addXp(ctx, area * ctx.content.balance.skills.xpPerHa + ctx.content.balance.skills.xpPerJob);
     log(ctx, `Zestaw wrócił z działki ${ctx.world.parcel(d.parcelId).nr} (${OP_NAMES[d.op].toLowerCase()}).`);
   } else if (d.kind === 'construction') {
     completeConstruction(ctx, job);

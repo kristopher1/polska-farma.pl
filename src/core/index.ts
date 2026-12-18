@@ -9,6 +9,8 @@ import { economyDaily } from './systems/economy';
 import { processJobs } from './systems/jobs';
 import { refreshListings } from './systems/land';
 import { ensureVillage, villageDaily } from './systems/village';
+import { processingDaily } from './systems/processing';
+import { skillsDaily } from './systems/skills';
 import { updatePrices } from './systems/market';
 import { npcDaily } from './systems/npc';
 import { fillWeatherAhead, nextDayWeather } from './systems/weather';
@@ -84,6 +86,8 @@ function dailyUpdate(ctx: Ctx): void {
   buildingsDaily(ctx, tickToDate(ctx.state.clock.tick).day);
   workersDaily(ctx, day, tickToDate(ctx.state.clock.tick).day);
   animalsDaily(ctx, day);
+  processingDaily(ctx);
+  skillsDaily(ctx);
   ctx.events.push({ type: 'DayStarted', dayIndex: day });
 }
 

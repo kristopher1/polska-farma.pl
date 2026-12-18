@@ -1,3 +1,4 @@
+import { perk } from './skills';
 import type { Ctx } from '../ctx';
 import { rngNormal } from '../rng';
 import { tickToDate, TICKS_PER_DAY } from '../time';
@@ -35,7 +36,9 @@ export function updatePrices(ctx: Ctx, dayIndex: number): void {
 /** Cena zakupu materiałów: stała z katalogu albo dzienne notowanie (np. olej napędowy). */
 export function buyPrice(ctx: Ctx, commodity: string): number {
   const c = ctx.content.commodity(commodity);
-  return c.marketPrice ? (ctx.state.market.prices[commodity] ?? c.basePrice) : c.basePrice;
+  const p = c.marketPrice ? (ctx.state.market.prices[commodity] ?? c.basePrice) : c.basePrice;
+  const k = 1 + perk(ctx, 'buyPrice');
+  return k === 1 ? p : Math.round(p * k * 100) / 100;
 }
 
 /** Cena oleju napędowego na stacji (z narzutem) – za paliwo, którego brakuje w zbiorniku. */
@@ -48,5 +51,5 @@ export function stationFuelPrice(ctx: Ctx): number {
 export function sellPrice(ctx: Ctx, commodity: string): number {
   const base = ctx.state.market.prices[commodity] ?? ctx.content.commodity(commodity).basePrice;
   const diff = ctx.content.balance.difficulty[ctx.state.meta.difficulty ?? 'normal'].sellPrice;
-  return Math.round(base * diff * 100) / 100;
+  return Math.round(base * diff * (1 + perk(ctx, 'sellPrice')) * 100) / 100;
 }

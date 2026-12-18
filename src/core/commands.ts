@@ -1,3 +1,5 @@
+import { learnPerk } from './systems/skills';
+import { setProcessor } from './systems/processing';
 import { isMeadowOp, meadowBlocker, meadowMachineBlocker } from './systems/meadow';
 import { leaseEndTick } from './systems/economy';
 import { sellPrice } from './systems/market';
@@ -82,6 +84,8 @@ export type Command =
   | { type: 'WithdrawBid'; tenderId: string }
   | { type: 'Consolidate'; parcelIds: string[] }
   | { type: 'SplitField'; groupId: string }
+  | { type: 'LearnPerk'; perkId: string }
+  | { type: 'SetProcessor'; buildingId: string; paused?: boolean; input?: string | null }
   | { type: 'RenameFarm'; name: string }
   | { type: 'SetTheme'; theme: 'yellow' | 'green' | 'red' | 'blue' }
   | { type: 'SetNameSet'; nameSet: 'real' | 'fictional' };
@@ -587,6 +591,10 @@ export function execute(ctx: Ctx, c: Command): Result {
       return consolidate(ctx, c.parcelIds);
     case 'SplitField':
       return splitGroup(ctx, c.groupId);
+    case 'LearnPerk':
+      return learnPerk(ctx, c.perkId);
+    case 'SetProcessor':
+      return setProcessor(ctx, c.buildingId, { paused: c.paused, input: c.input });
     case 'RenameFarm':
       if (c.name.trim().length < 2) return fail('Nazwa musi mieć co najmniej 2 znaki.');
       s.meta.farmName = c.name.trim().slice(0, 40);

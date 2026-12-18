@@ -35,6 +35,14 @@ export function buildContent(raw: unknown): Content {
   if (buildings.size !== data.buildings.length)
     throw new Error('Zdublowane id budynków w data/buildings.json');
   if (machines.size !== data.machines.length) throw new Error('Zdublowane id maszyn w data/machines.json');
+  for (const b of data.buildings) {
+    for (const id of [...(b.process?.inputs ?? []), ...(b.process?.outputs.map((o) => o.commodity) ?? [])])
+      if (!commodities.has(id)) throw new Error(`Budynek ${b.id}: nieznany towar ${id}`);
+    for (const id of Object.keys(b.shop?.demand ?? {}))
+      if (!commodities.has(id)) throw new Error(`Sklep ${b.id}: nieznany towar ${id}`);
+  }
+  for (const p of data.skills.perks)
+    if (!data.skills.branches[p.branch]) throw new Error(`Umiejętność ${p.id}: nieznana gałąź ${p.branch}`);
   for (const c of data.crops) {
     if (!commodities.has(c.commodity)) throw new Error(`Uprawa ${c.id}: nieznany towar ${c.commodity}`);
     if (!commodities.has(c.seed)) throw new Error(`Uprawa ${c.id}: nieznany materiał siewny ${c.seed}`);

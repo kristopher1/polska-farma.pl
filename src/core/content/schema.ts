@@ -153,7 +153,7 @@ export type StorageKind = (typeof STORAGE_KINDS)[number];
 export const BuildingDefSchema = z.object({
   id: z.string(),
   name: z.string(),
-  category: z.enum(['house', 'fuel', 'machines', 'storage', 'animals', 'other']),
+  category: z.enum(['house', 'fuel', 'machines', 'storage', 'animals', 'processing', 'other']),
   /** Wymiary w komórkach siatki (w – wzdłuż pasa, h – w poprzek). */
   w: z.number().int().positive(),
   h: z.number().int().positive(),
@@ -171,6 +171,18 @@ export const BuildingDefSchema = z.object({
     pigs: z.number().int().nonnegative().optional(),
     cows: z.number().int().nonnegative().optional(),
   }),
+  /** Przetwórnia: dzienna przerobowa (w jednostce surowca), wydajność produktów na jednostkę surowca. */
+  process: z
+    .object({
+      inputs: z.array(z.string()).min(1),
+      ratePerDay: z.number().positive(),
+      outputs: z.array(z.object({ commodity: z.string(), per: z.number().positive() })).min(1),
+      costPerUnit: z.number().nonnegative(),
+      unitLabel: z.string(),
+    })
+    .optional(),
+  /** Sklep przy gospodarstwie: dzienny popyt (jednostki towaru) i narzut względem ceny skupu. */
+  shop: z.object({ premium: z.number(), demand: z.record(z.string(), z.number()) }).optional(),
   /** Budynek istniejący (z mapy) – nie do rozbiórki ani kupna. */
   fixed: z.boolean().optional(),
   round: z.boolean().optional(),
@@ -238,6 +250,12 @@ export const BalanceSchema = z.object({
     consolidationFee: z.number(),
     consolidationPerParcel: z.number(),
     consolidationDays: z.number(),
+  }),
+  skills: z.object({
+    xpPerHa: z.number(),
+    xpPerJob: z.number(),
+    xpPerSaleZl: z.number(),
+    levelXp: z.number(),
   }),
   agronomy: z.object({
     sameCrop: z.number(),
@@ -385,6 +403,30 @@ export const BalanceSchema = z.object({
 });
 export type Balance = z.infer<typeof BalanceSchema>;
 
+export const PERK_KINDS = [
+  'workSpeed',
+  'breakdown',
+  'fuel',
+  'yield',
+  'seed',
+  'animalProduction',
+  'mortality',
+  'feed',
+  'sellPrice',
+  'buyPrice',
+  'loanRate',
+] as const;
+export type PerkKind = (typeof PERK_KINDS)[number];
+export const PerkDefSchema = z.object({
+  id: z.string(),
+  branch: z.string(),
+  tier: z.number().int().positive(),
+  name: z.string(),
+  desc: z.string(),
+  effect: z.object({ kind: z.enum(PERK_KINDS), value: z.number() }),
+});
+export type PerkDef = z.infer<typeof PerkDefSchema>;
+
 export const ContentSchema = z.object({
   crops: z.array(CropDefSchema),
   commodities: z.array(CommodityDefSchema),
@@ -397,5 +439,6 @@ export const ContentSchema = z.object({
     fictional: z.record(z.string(), z.object({ brand: z.string(), model: z.string() })),
   }),
   balance: BalanceSchema,
+  skills: z.object({ branches: z.record(z.string(), z.string()), perks: z.array(PerkDefSchema) }),
 });
 export type ContentData = z.infer<typeof ContentSchema>;

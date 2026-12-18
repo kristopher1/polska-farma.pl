@@ -1,3 +1,5 @@
+import { perk } from './skills';
+import { reservedPerDay } from './processing';
 import type { AnimalDef, AnimalPlace } from '../content/schema';
 import type { Ctx, Result } from '../ctx';
 import { addCash, addInventory, fail, fmtAmount, fmtMoney, log, newId, ok } from '../ctx';
@@ -45,8 +47,8 @@ export function dailyNeed(ctx: Ctx): { grain: number; roughage: number } {
   const need = { grain: 0, roughage: 0 };
   for (const a of ctx.content.animals) {
     const n = group(ctx, a.id).count;
-    need.grain += n * a.ration.grain;
-    need.roughage += n * a.ration.roughage;
+    need.grain += n * a.ration.grain * (1 + perk(ctx, 'feed'));
+    need.roughage += n * a.ration.roughage * (1 + perk(ctx, 'feed'));
   }
   return need;
 }
@@ -114,7 +116,7 @@ export function animalsDaily(ctx: Ctx, day: number): void {
     }
     let fed = 1;
     for (const grp of ['grain', 'roughage'] as const) {
-      const need = g.count * a.ration[grp];
+      const need = g.count * a.ration[grp] * (1 + perk(ctx, 'feed'));
       if (need <= 0) continue;
       fed = Math.min(fed, consumeFeed(ctx, grp, need, used) / need);
     }
@@ -126,7 +128,7 @@ export function animalsDaily(ctx: Ctx, day: number): void {
     if (labor < 0.8)
       g.health = Math.max(0, g.health - ctx.content.balance.workers.laborShortHealthLoss * (1 - labor));
     g.health = Math.round(g.health * 10) / 10;
-    const eff = fed * labor * (0.5 + (0.5 * g.health) / 100);
+    const eff = fed * labor * (0.5 + (0.5 * g.health) / 100) * (1 + perk(ctx, 'animalProduction'));
     if (a.product) {
       const k = a.product.commodity;
       as.pending[k] = Math.round(((as.pending[k] ?? 0) + g.count * a.product.perDay * eff) * 100) / 100;
@@ -168,7 +170,7 @@ function growPigs(ctx: Ctx, a: AnimalDef, g: AnimalGroup, eff: number): void {
 
 function deaths(ctx: Ctx, a: AnimalDef, g: AnimalGroup): void {
   const b = ctx.content.balance.animals;
-  const p = g.health < b.sickHealth ? b.sickDeathChance : b.baseDeathChance;
+  const p = (g.health < b.sickHealth ? b.sickDeathChance : b.baseDeathChance) * (1 + perk(ctx, 'mortality'));
   const expected = g.count * p;
   let n = Math.floor(expected) + (rngNext(ctx.state.rng) < expected % 1 ? 1 : 0);
   n = Math.min(n, g.count);
@@ -210,9 +212,14 @@ function collect(ctx: Ctx, day: number): void {
     if (amount <= 0) continue;
     as.pending[k] = Math.round(((as.pending[k] ?? 0) - amount) * 100) / 100;
     const cd = ctx.content.commodity(k);
-    const value = Math.round(amount * sellPrice(ctx, k) * 100) / 100;
-    addCash(ctx, value, 'sale', `Odbiór: ${cd.name} ${fmtAmount(amount, cd.unit)}`);
-    ctx.events.push({ type: 'CommoditySold', commodity: k, amount, value });
+    // część zostaje w gospodarstwie dla serowarni / sklepu (zapas na okres między odbiorami)
+    const want = reservedPerDay(ctx, k) * a.product.collectEveryDays - (ctx.state.inventory[k] ?? 0);
+    const keep = Math.max(0, Math.min(amount, Math.floor(want)));
+    if (keep > 0) addInventory(ctx, k, keep);
+    if (amount - keep <= 0) continue;
+    const value = Math.round((amount - keep) * sellPrice(ctx, k) * 100) / 100;
+    addCash(ctx, value, 'sale', `Odbiór: ${cd.name} ${fmtAmount(amount - keep, cd.unit)}`);
+    ctx.events.push({ type: 'CommoditySold', commodity: k, amount: amount - keep, value });
   }
 }
 

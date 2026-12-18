@@ -19,6 +19,7 @@ import { AnimalsPanel } from './AnimalsPanel';
 import { WorkersPanel } from './WorkersPanel';
 import { BankPanel } from './BankPanel';
 import { VillagePanel } from './VillagePanel';
+import { SkillsPanel } from './SkillsPanel';
 
 export const PANELS: { id: PanelId; icon: string; name: string; key: string }[] = [
   { id: 'farm', icon: '▦', name: 'Pulpit', key: 'G' },
@@ -26,7 +27,8 @@ export const PANELS: { id: PanelId; icon: string; name: string; key: string }[] 
   { id: 'animals', icon: '🐄', name: 'Zwierzęta', key: 'A' },
   { id: 'workers', icon: '👷', name: 'Pracownicy', key: 'P' },
   { id: 'bank', icon: '🏦', name: 'Bank i dopłaty', key: 'N' },
-  { id: 'village', icon: '🏘️', name: 'Wieś i przetargi', key: 'W' },
+  { id: 'village', icon: '🏘️', name: 'Wieś i przetargi', key: 'O' },
+  { id: 'skills', icon: '🎓', name: 'Rozwój gospodarza', key: 'U' },
   { id: 'machines', icon: '🚜', name: 'Maszyny', key: 'M' },
   { id: 'storage', icon: '▥', name: 'Magazyn', key: 'W' },
   { id: 'market', icon: '⇄', name: 'Skup', key: 'S' },
@@ -66,6 +68,7 @@ export function Panel() {
     workers: <WorkersPanel />,
     bank: <BankPanel />,
     village: <VillagePanel />,
+    skills: <SkillsPanel />,
     machines: <Machines />,
     storage: <Storage />,
     market: <Market />,

@@ -4,6 +4,7 @@ import machines from '../../../data/machines.json';
 import buildings from '../../../data/buildings.json';
 import animals from '../../../data/animals.json';
 import balance from '../../../data/balance.json';
+import skills from '../../../data/skills.json';
 import namesReal from '../../../data/names/real.json';
 import namesFictional from '../../../data/names/fictional.json';
 import { buildContent, type Content } from './content';
@@ -19,5 +20,6 @@ export function loadBundledContent(): Content {
     starter: machines.starter,
     nameSets: { real: namesReal.names, fictional: namesFictional.names },
     balance,
+    skills: { branches: skills.branches, perks: skills.perks },
   });
 }

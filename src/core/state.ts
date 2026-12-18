@@ -2,7 +2,7 @@ import type { Tick, Speed } from './time';
 import type { RngState } from './rng';
 import type { Operation, SoilClass } from './content/schema';
 
-export const SCHEMA_VERSION = 9;
+export const SCHEMA_VERSION = 10;
 
 export type Difficulty = 'easy' | 'normal' | 'hard';
 
@@ -293,6 +293,10 @@ export interface BuildingInstance {
   placedTick: Tick;
   /** Zapłacona cena (do zwrotu przy anulowaniu budowy). */
   paid: number;
+  /** Przetwórnia wstrzymana przez gracza. */
+  paused?: boolean;
+  /** Wybrany surowiec przetwórni (brak = dowolny z listy, najtańszy dostępny). */
+  input?: string;
 }
 
 export interface Job {
@@ -320,6 +324,8 @@ export type LedgerCategory =
   | 'subsidy'
   | 'soil-test'
   | 'tender'
+  | 'processing'
+  | 'shop'
   | 'consolidation'
   | 'land-buy'
   | 'land-sell'
@@ -391,6 +397,8 @@ export interface GameState {
   finance: FinanceState;
   /** Sąsiedzi, przetargi KOWR, pola scalone. */
   village: VillageState;
+  /** Doświadczenie gospodarza i wykupione umiejętności. */
+  skills: { xp: number; perks: string[]; notified?: number };
   economy: {
     /** Indeks cen ziemi (1 = poziom startowy) i jego historia [dayIndex, indeks]. */
     landIndex: number;

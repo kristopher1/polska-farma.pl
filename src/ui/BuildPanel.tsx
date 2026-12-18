@@ -1,3 +1,4 @@
+import { marginPerUnit } from '../core/systems/processing';
 import { env, toast, ui, useGameVersion } from '../app/store';
 import { run, setBuildMode } from '../app/session';
 import type { BuildingDef, StorageKind } from '../core/content/schema';
@@ -19,7 +20,65 @@ function provides(def: BuildingDef): string {
   if (p.pigs) out.push(`${p.pigs} tuczników`);
   if (p.cows) out.push(`${p.cows} krów`);
   if (p.manure) out.push(`obornik ${p.manure} t`);
+  const pr = def.process;
+  if (pr)
+    out.push(
+      `przerób ${pr.ratePerDay} ${pr.unitLabel}/dzień → ` +
+        pr.outputs.map((o) => sim().content.commodity(o.commodity).name.toLowerCase()).join(' + '),
+    );
+  if (def.shop) out.push(`sprzedaż bezpośrednia z narzutem ${Math.round((def.shop.premium - 1) * 100)}%`);
   return out.join(' · ');
+}
+
+/** Przetwórnia: surowiec, opłacalność po dzisiejszych cenach, wstrzymanie. */
+function ProcessorControls({ id }: { id: string }) {
+  const s = sim().state,
+    c = sim().content;
+  const b = s.buildings.find((x) => x.id === id)!;
+  const def = c.building(b.defId);
+  const ctx = pctx();
+  const pr = def.process;
+  return (
+    <div class="small" onClick={(e) => e.stopPropagation()}>
+      {pr && pr.inputs.length > 1 && (
+        <select
+          value={b.input ?? ''}
+          onChange={(e) => {
+            const v = (e.target as HTMLSelectElement).value;
+            run({ type: 'SetProcessor', buildingId: id, input: v || null });
+          }}
+        >
+          <option value="">najtańszy dostępny surowiec</option>
+          {pr.inputs.map((i) => (
+            <option key={i} value={i}>
+              {c.commodity(i).name} (masz {fmtAmount(s.inventory[i] ?? 0, c.commodity(i).unit)})
+            </option>
+          ))}
+        </select>
+      )}
+      {pr &&
+        (() => {
+          const inp = b.input ?? pr.inputs.find((i) => (s.inventory[i] ?? 0) > 0) ?? pr.inputs[0]!;
+          const m = marginPerUnit(ctx, def, inp);
+          const u = c.commodity(inp).unit;
+          return (
+            <div class="muted">
+              1 {u} {c.commodity(inp).name.toLowerCase()}: skup {fmtMoney(m.raw)} → po przerobie{' '}
+              <b class={m.value > m.raw ? 'green' : 'warn'}>{fmtMoney(m.value)}</b> · masz{' '}
+              {fmtAmount(s.inventory[inp] ?? 0, u)}
+            </div>
+          );
+        })()}
+      <label>
+        <input
+          type="checkbox"
+          checked={!b.paused}
+          onChange={() => run({ type: 'SetProcessor', buildingId: id, paused: !b.paused })}
+        />{' '}
+        pracuje
+      </label>
+    </div>
+  );
 }
 
 /** Pojemności magazynów i miejsca pod dachem (pulpit siedliska, także w magazynie). */
@@ -116,6 +175,7 @@ export function BuildPanel() {
               <b>{def.name}</b>
               <br />
               <span class="small muted">{b.status === 'building' ? `🏗 budowa ${pct}%` : provides(def)}</span>
+              {b.status === 'ready' && (def.process || def.shop) && <ProcessorControls id={b.id} />}
             </div>
             {!def.fixed && (
               <button

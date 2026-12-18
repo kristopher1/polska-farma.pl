@@ -31,6 +31,10 @@ export function addCash(ctx: Ctx, amount: number, category: LedgerCategory, note
   if (v === 0) return;
   ctx.state.cash = Math.round((ctx.state.cash + v) * 100) / 100;
   ctx.state.ledger.push({ tick: ctx.state.clock.tick, amount: v, category, note });
+  // doświadczenie handlowe: sprzedaż płodów i w sklepie
+  if (v > 0 && (category === 'sale' || category === 'shop') && ctx.state.skills)
+    ctx.state.skills.xp =
+      Math.round((ctx.state.skills.xp + v / ctx.content.balance.skills.xpPerSaleZl) * 10) / 10;
   if (ctx.state.ledger.length > 2000) ctx.state.ledger.splice(0, ctx.state.ledger.length - 2000);
   ctx.events.push({ type: 'MoneyChanged', amount: v, balance: ctx.state.cash, reason: note });
 }

@@ -15,6 +15,7 @@ export type PanelId =
   | 'workers'
   | 'bank'
   | 'village'
+  | 'skills'
   | 'machines'
   | 'storage'
   | 'market'
