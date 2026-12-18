@@ -1,3 +1,4 @@
+import { Logo } from './Icon';
 import { desktopBridge } from '../data-access/FileSaveRepository';
 import { useEffect, useState } from 'preact/hooks';
 import { env, toast, ui } from '../app/store';
@@ -44,7 +45,7 @@ export function StartMenu() {
     <div class="screen">
       <div class="menu-card">
         <h1 class="logo">
-          🌾 Polska <span>Farma</span>
+          <Logo size={40} /> Polska <span>Farma</span>
         </h1>
         <p class="muted">Dworzyska · gmina Izbica · powiat krasnostawski</p>
         {saves.length > 0 && (

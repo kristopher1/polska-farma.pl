@@ -1,9 +1,10 @@
-import { Application, Container, Culler, Graphics, Text, Rectangle } from 'pixi.js';
+import { Application, Container, Culler, Graphics, Text, Rectangle, Sprite, Texture } from 'pixi.js';
+import { hashString } from '../core/rng';
 import type { Simulation } from '../core';
 import type { FieldJobData, Job } from '../core/state';
 import { tickToDate } from '../core/time';
 import type { Pt, WorldParcel } from '../core/world';
-import { areaColor, hex, mix, PAL, parcelStyle, type FillStyle, type MapLayer } from './colors';
+import { areaColor, hex, mix, PAL, parcelStyle, shade, type FillStyle, type MapLayer } from './colors';
 import { boustrophedon, lerp, stripeSegments } from './passes';
 import { WeatherFx } from './weatherFx';
 import { pointAlong } from '../core/roads';
@@ -16,6 +17,8 @@ interface ParcelView {
   wp: WorldParcel;
   g: Graphics;
   box: [number, number, number, number];
+  /** Stała, drobna różnica odcienia – mozaika pól wygląda naturalnie, a nie jak z palety. */
+  tone: number;
   key: string; // podpis ostatniego rysunku – rysujemy ponownie tylko przy zmianie
 }
 
@@ -49,6 +52,8 @@ export class MapRenderer {
   private machinesLayer = new Container();
   private labels = new Container();
   private night = new Graphics();
+  /** Winieta: przyciemnione brzegi ekranu – głębia obrazu. */
+  private vignette = new Sprite(vignetteTexture());
   readonly weatherFx = new WeatherFx();
   private lastFrameTime = performance.now();
   /** Zaznaczenie wielu działek (Shift + klik). */
@@ -109,7 +114,7 @@ export class MapRenderer {
       this.yardLabels,
       this.ghostG,
     );
-    this.app.stage.addChild(this.world, this.night, this.weatherFx.g);
+    this.app.stage.addChild(this.world, this.night, this.weatherFx.g, this.vignette);
     for (const wp of w.parcels) {
       const g = new Graphics();
       g.cullable = true;
@@ -124,7 +129,13 @@ export class MapRenderer {
         x1 = Math.max(x1, x);
         y1 = Math.max(y1, y);
       }
-      this.views.push({ wp, g, box: [x0, y0, x1, y1], key: '' });
+      this.views.push({
+        wp,
+        g,
+        box: [x0, y0, x1, y1],
+        tone: ((hashString(wp.id) % 1000) / 1000 - 0.5) * 0.12,
+        key: '',
+      });
     }
     this.drawStatic();
   }
@@ -137,34 +148,91 @@ export class MapRenderer {
     const px = 1 / s;
     const bg = this.bg.clear();
     const b = w.bounds;
-    bg.rect(b.minX - 2000, b.minY - 2000, b.maxX - b.minX + 4000, b.maxY - b.minY + 4000).fill(PAL.ground);
-    for (const a of w.areas) bg.poly(a.polygon.flat()).fill({ color: areaColor(a.kind, month), alpha: 0.85 });
+    const winter = month === 12 || month <= 2;
+    bg.rect(b.minX - 2000, b.minY - 2000, b.maxX - b.minX + 4000, b.maxY - b.minY + 4000).fill(
+      winter ? 0x4a5240 : PAL.ground,
+    );
+    // użytki z BDOT: wypełnienie + miękka krawędź (las – ciemny skraj, woda – jasny brzeg)
+    for (const a of w.areas) {
+      const col = areaColor(a.kind, month);
+      const pts = a.polygon.flat();
+      bg.poly(pts).fill(col);
+      if (a.kind === 'forest') {
+        bg.poly(pts).stroke({ width: Math.max(6, 6 * px), color: shade(col, -0.35), alpha: 0.55 });
+        bg.poly(pts).stroke({ width: Math.max(1.5, 1.5 * px), color: shade(col, 0.25), alpha: 0.5 });
+      } else if (a.kind === 'water')
+        bg.poly(pts).stroke({ width: Math.max(2, 2 * px), color: 0x9fd2f5, alpha: 0.55 });
+    }
     for (const c of w.contextParcels)
-      bg.poly(c.polygon.flat()).stroke({ width: px, color: 0x000000, alpha: 0.25 });
-    if (w.boundary) bg.poly(w.boundary.flat()).stroke({ width: 2.5 * px, color: 0xf2c94c, alpha: 0.35 });
+      bg.poly(c.polygon.flat()).stroke({ width: px, color: 0x000000, alpha: 0.18 });
+    if (w.boundary) {
+      bg.poly(w.boundary.flat()).stroke({ width: 6 * px, color: 0x000000, alpha: 0.2 });
+      bg.poly(w.boundary.flat()).stroke({ width: 2 * px, color: 0xf4c34d, alpha: 0.55 });
+    }
 
+    // rowy i cieki: ciemniejszy brzeg + jasny nurt
     const rg = this.roadsG.clear();
     for (const ww of w.waterways)
-      rg.poly(ww.flat(), false).stroke({ width: Math.max(1.5, 1.5 * px), color: 0x3f74a8, alpha: 0.9 });
-    for (const r of w.roads) {
+      rg.poly(ww.flat(), false).stroke({
+        width: Math.max(2.6, 2.6 * px),
+        color: 0x1f4f7a,
+        alpha: 0.8,
+        cap: 'round',
+      });
+    for (const ww of w.waterways)
+      rg.poly(ww.flat(), false).stroke({ width: Math.max(1.4, 1.2 * px), color: 0x5aa8e6, cap: 'round' });
+    // drogi: obwódka (kontur), potem nawierzchnia, na głównych – jasna oś
+    const roads = w.roads.map((r) => {
       const [cat, surf] = r.cls.split('|');
       const major = cat === 'krajowa' || cat === 'wojewódzka' || cat === 'powiatowa';
-      const width = major ? 7 : cat === 'gminna' ? 5 : 3;
-      const color = surf === 'gruntowa' ? 0xa08a5e : major ? 0xcfc8b8 : 0xb3ab9a;
-      rg.poly(r.points.flat(), false).stroke({
-        width: Math.max(width, 1.2 * px),
-        color,
-        cap: 'round',
-        join: 'round',
+      const dirt = surf === 'gruntowa';
+      return {
+        pts: r.points.flat(),
+        major,
+        dirt,
+        width: major ? 7 : cat === 'gminna' ? 5 : 3,
+        color: dirt ? 0xb89a68 : major ? 0xe6e1d6 : 0xcac3b4,
+      };
+    });
+    roads.sort((x, y) => x.width - y.width);
+    const line = { cap: 'round', join: 'round' } as const;
+    for (const r of roads)
+      rg.poly(r.pts, false).stroke({
+        ...line,
+        width: Math.max(r.width + 2, (r.width > 3 ? 2.4 : 1.8) * px),
+        color: r.dirt ? 0x5a4428 : 0x2a2c2a,
+        alpha: r.dirt ? 0.55 : 0.75,
       });
-    }
+    for (const r of roads)
+      rg.poly(r.pts, false).stroke({ ...line, width: Math.max(r.width, 1.2 * px), color: r.color });
+    for (const r of roads)
+      if (r.major && s > 0.8)
+        rg.poly(r.pts, false).stroke({
+          ...line,
+          width: Math.max(0.35, 0.8 * px),
+          color: 0xffffff,
+          alpha: 0.5,
+        });
+
+    // budynki: cień rzucony na SE, ściany, dach z kalenicą
     const bgB = this.buildingsG.clear();
+    const off = Math.max(1.2, 2.5 * px);
+    for (const bd of w.buildings) bgB.poly(bd.polygon.flat().map((v, i) => v + off * (i % 2 ? 0.8 : 1)));
+    bgB.fill({ color: 0x000000, alpha: 0.32 });
     for (const bd of w.buildings) {
       const farm = bd.id === w.farm.buildingId;
+      const roof = farm ? 0xb4552f : bd.kind === 'm' ? 0x9c5a44 : bd.kind === 'g' ? 0x8a6a52 : 0x7d7f84;
       bgB
         .poly(bd.polygon.flat())
-        .fill(farm ? 0xa0522d : 0x6d6358)
-        .stroke({ width: farm ? 2 * px : px, color: farm ? PAL.player : 0x2a2622 });
+        .fill(roof)
+        .stroke({
+          width: farm ? 2 * px : Math.max(0.2, 0.8 * px),
+          color: farm ? PAL.player : shade(roof, -0.5),
+        });
+      if (s > 1.2)
+        bgB
+          .poly(bd.polygon.flat())
+          .stroke({ width: 1.2 * px, color: shade(roof, 0.3), alpha: 0.5, alignment: 1 });
     }
     this.lastMonth = month;
     this.dirty = true;
@@ -328,7 +396,8 @@ export class MapRenderer {
         v.key = key;
         this.dirty = true;
         const g = v.g.clear();
-        g.poly(v.wp.polygon.flat()).fill(style.color);
+        const base = this.layer === 'crops' ? shade(style.color, v.tone) : style.color;
+        g.poly(v.wp.polygon.flat()).fill(base);
         if (style.stripe !== null && s > 0.6 && this.textures) {
           for (const [a, b] of this.stripes(v.wp, style.spacing)) g.moveTo(a[0], a[1]).lineTo(b[0], b[1]);
           g.stroke({
@@ -340,7 +409,12 @@ export class MapRenderer {
           });
         }
         if (b && s > 0.6) this.drawBales(g, v.wp, b);
-        g.poly(v.wp.polygon.flat()).stroke({ width: Math.max(0.15, 0.8 / s), color: 0x1b1f16, alpha: 0.55 });
+        // miedza: miękka, ciemniejsza od pola linia zamiast czarnej kreski
+        g.poly(v.wp.polygon.flat()).stroke({
+          width: Math.max(0.2, 0.9 / s),
+          color: shade(base, -0.45),
+          alpha: 0.6,
+        });
       }
       if (ps?.owner === 'player')
         og.poly(v.wp.polygon.flat()).stroke({
@@ -608,6 +682,8 @@ export class MapRenderer {
     this.drawJobs(st.clock.tick + alpha);
     this.drawNight(st.clock.tick + alpha);
     const r = this.app.screen;
+    this.vignette.width = r.width;
+    this.vignette.height = r.height;
     Culler.shared.cull(this.parcelLayer, new Rectangle(0, 0, r.width, r.height));
     this.app.render();
     this.dirty = false;
@@ -707,6 +783,19 @@ export class MapRenderer {
   destroy(): void {
     this.app.destroy(true, { children: true });
   }
+}
+
+/** Tekstura winiety (radialny gradient) – raz, w pamięci. */
+function vignetteTexture(): Texture {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d')!;
+  const grd = g.createRadialGradient(128, 128, 70, 128, 128, 182);
+  grd.addColorStop(0, 'rgba(6,10,14,0)');
+  grd.addColorStop(1, 'rgba(6,10,14,0.55)');
+  g.fillStyle = grd;
+  g.fillRect(0, 0, 256, 256);
+  return Texture.from(c);
 }
 
 function pip(p: Pt, r: Pt[]): boolean {

@@ -31,19 +31,19 @@ export function mix(a: number, b: number, t: number): number {
 }
 
 export const PAL = {
-  ground: 0x2b3324,
-  stubble: 0xb8a06a,
-  ploughed: 0x6b4a2b,
-  furrow: 0x4a3119,
-  cultivated: 0x8c6c44,
-  seedling: 0x88a44c,
-  green: 0x4f8f34,
-  meadow: 0x77a855,
-  forest: 0x2e5b2c,
-  built: 0x8d8577,
-  water: 0x4a7fb5,
-  road: 0x9b9286,
-  context: 0x3a4232,
+  ground: 0x3a4a2c,
+  stubble: 0xd2b878,
+  ploughed: 0x7a5534,
+  furrow: 0x553820,
+  cultivated: 0x9b7748,
+  seedling: 0x9cc25a,
+  green: 0x5aa23c,
+  meadow: 0x7db85a,
+  forest: 0x2f6a34,
+  built: 0x9a9184,
+  water: 0x3d86c6,
+  road: 0xa8a092,
+  context: 0x4a5a3a,
   snow: 0xe9eef2,
   player: 0xf2c94c,
   forSale: 0x56a0e0,
@@ -72,6 +72,11 @@ export interface FillStyle {
   stripeWeight?: number;
   /** Bele leżące na działce. */
   bales?: { kind: 'square' | 'round'; color: number; count: number };
+}
+
+/** Rozjaśnienie (k>0) lub przyciemnienie (k<0) koloru. */
+export function shade(c: number, k: number): number {
+  return k >= 0 ? mix(c, 0xffffff, k) : mix(c, 0x000000, -k);
 }
 
 /** Kolor i „tekstura” (prążki wzdłuż dłuższego boku) działki w zależności od stanu i warstwy. */
@@ -186,15 +191,15 @@ export function areaColor(kind: string, month: number): number {
   const winter = month === 12 || month <= 2;
   switch (kind) {
     case 'forest':
-      return winter ? 0x2a4430 : 0x2c5a2b;
+      return winter ? 0x2c4a36 : 0x2a6332;
     case 'water':
-      return 0x3f74a8;
+      return 0x3a82c2;
     case 'meadow':
-      return winter ? 0x6f7552 : 0x5e8a45;
+      return winter ? 0x7a8360 : 0x6a9c4a;
     case 'built':
-      return 0x5d5a50;
+      return 0x77736a;
     default:
-      return winter ? 0x7a6f58 : 0x6d6a45;
+      return winter ? 0x8a7f64 : 0x7d7a4e;
   }
 }
 

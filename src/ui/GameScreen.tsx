@@ -9,7 +9,9 @@ import { SPEEDS } from '../core/time';
 import { TopBar } from './TopBar';
 import { ParcelCard } from './ParcelCard';
 import { DispatchModal } from './DispatchModal';
-import { Jobs, Panel, PANELS, SideNav } from './Panels';
+import { Jobs, Panel, PANELS } from './Panels';
+import { SpeedRail } from './SpeedRail';
+import { Icon } from './Icon';
 import { Minimap } from './Minimap';
 import { fmtHa } from './format';
 
@@ -28,20 +30,27 @@ function LayerBar() {
   };
   return (
     <div class="layerbar card">
+      <span class="lb-title">
+        <Icon name="layers" size={16} />
+      </span>
       {(Object.keys(LAYER_NAMES) as MapLayer[]).map((l) => (
         <button key={l} class={ui.layer.value === l ? 'active' : ''} onClick={() => set(l)}>
           {LAYER_NAMES[l]}
         </button>
       ))}
       <span class="sep" />
-      <button title="Przybliż (+)" onClick={() => env.game?.renderer?.zoomBy(1.4)}>
-        ＋
+      <button class="lb-ico" title="Przybliż (+)" onClick={() => env.game?.renderer?.zoomBy(1.4)}>
+        <Icon name="plus" size={16} />
       </button>
-      <button title="Oddal (−)" onClick={() => env.game?.renderer?.zoomBy(1 / 1.4)}>
-        －
+      <button class="lb-ico" title="Oddal (−)" onClick={() => env.game?.renderer?.zoomBy(1 / 1.4)}>
+        <Icon name="minus" size={16} />
       </button>
-      <button title="Siedlisko (H)" onClick={() => env.game?.renderer?.focus(env.world!.farm.center, 1.6)}>
-        🏠
+      <button
+        class="lb-ico"
+        title="Siedlisko (H)"
+        onClick={() => env.game?.renderer?.focus(env.world!.farm.center, 1.6)}
+      >
+        <Icon name="home" size={16} />
       </button>
     </div>
   );
@@ -157,7 +166,7 @@ export function GameScreen() {
     <div class="game">
       <MapHost />
       <TopBar />
-      <SideNav />
+      <SpeedRail />
       <Panel />
       <ParcelCard />
       <MultiCard />

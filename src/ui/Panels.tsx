@@ -20,41 +20,32 @@ import { WorkersPanel } from './WorkersPanel';
 import { BankPanel } from './BankPanel';
 import { VillagePanel } from './VillagePanel';
 import { SkillsPanel } from './SkillsPanel';
+import { Icon, type IconName } from './Icon';
 
-export const PANELS: { id: PanelId; icon: string; name: string; key: string }[] = [
-  { id: 'farm', icon: '▦', name: 'Pulpit', key: 'G' },
-  { id: 'build', icon: '🏗', name: 'Budowa', key: 'B' },
-  { id: 'animals', icon: '🐄', name: 'Zwierzęta', key: 'A' },
-  { id: 'workers', icon: '👷', name: 'Pracownicy', key: 'P' },
-  { id: 'bank', icon: '🏦', name: 'Bank i dopłaty', key: 'N' },
-  { id: 'village', icon: '🏘️', name: 'Wieś i przetargi', key: 'O' },
-  { id: 'skills', icon: '🎓', name: 'Rozwój gospodarza', key: 'U' },
-  { id: 'machines', icon: '🚜', name: 'Maszyny', key: 'M' },
-  { id: 'storage', icon: '▥', name: 'Magazyn', key: 'W' },
-  { id: 'market', icon: '⇄', name: 'Skup', key: 'S' },
-  { id: 'shop', icon: '🛒', name: 'Sklep', key: 'K' },
-  { id: 'jobs', icon: '⏱', name: 'Zadania', key: 'Z' },
-  { id: 'finance', icon: '＄', name: 'Finanse', key: 'F' },
-  { id: 'log', icon: '☷', name: 'Dziennik', key: 'D' },
+export const PANELS: { id: PanelId; icon: IconName; name: string; key: string; group: string }[] = [
+  { id: 'farm', icon: 'dashboard', name: 'Pulpit', key: 'G', group: 'farm' },
+  { id: 'build', icon: 'build', name: 'Budowa', key: 'B', group: 'farm' },
+  { id: 'animals', icon: 'animals', name: 'Zwierzęta', key: 'A', group: 'farm' },
+  { id: 'workers', icon: 'workers', name: 'Pracownicy', key: 'P', group: 'farm' },
+  { id: 'skills', icon: 'skills', name: 'Rozwój gospodarza', key: 'U', group: 'farm' },
+  { id: 'log', icon: 'log', name: 'Dziennik', key: 'D', group: 'farm' },
+  { id: 'machines', icon: 'tractor', name: 'Maszyny', key: 'M', group: 'machines' },
+  { id: 'jobs', icon: 'jobs', name: 'Zadania', key: 'Z', group: 'machines' },
+  { id: 'storage', icon: 'storage', name: 'Magazyn', key: 'W', group: 'trade' },
+  { id: 'market', icon: 'market', name: 'Skup', key: 'S', group: 'trade' },
+  { id: 'shop', icon: 'shop', name: 'Sklep', key: 'K', group: 'trade' },
+  { id: 'finance', icon: 'finance', name: 'Finanse', key: 'F', group: 'money' },
+  { id: 'bank', icon: 'bank', name: 'Bank i dopłaty', key: 'N', group: 'money' },
+  { id: 'village', icon: 'village', name: 'Wieś i przetargi', key: 'O', group: 'money' },
 ];
 
-export function SideNav() {
-  return (
-    <nav class={ui.panel.value ? 'sidenav has-panel' : 'sidenav'}>
-      {PANELS.map((p) => (
-        <button
-          key={p.id}
-          class={ui.panel.value === p.id ? 'active' : ''}
-          title={`${p.name} (${p.key})`}
-          onClick={() => (ui.panel.value = ui.panel.value === p.id ? null : p.id)}
-        >
-          <i>{p.icon}</i>
-          <span>{p.name}</span>
-        </button>
-      ))}
-    </nav>
-  );
-}
+/** Grupy menu głównego (górny pasek) – każda rozwija podmenu z panelami. */
+export const NAV_GROUPS: { id: string; name: string; icon: IconName }[] = [
+  { id: 'farm', name: 'Gospodarstwo', icon: 'home' },
+  { id: 'machines', name: 'Maszyny', icon: 'tractor' },
+  { id: 'trade', name: 'Handel', icon: 'market' },
+  { id: 'money', name: 'Finanse', icon: 'coins' },
+];
 
 export function Panel() {
   useGameVersion();
@@ -79,11 +70,14 @@ export function Panel() {
     settings: <Settings />,
   }[id];
   return (
-    <section class="panel card">
-      <div class="row">
+    <section class="panel card" key={id}>
+      <div class="panel-head">
+        <span class="panel-ico">
+          <Icon name={id === 'settings' ? 'settings' : PANELS.find((p) => p.id === id)!.icon} size={18} />
+        </span>
         <h2>{title}</h2>
-        <button class="icon" onClick={() => (ui.panel.value = null)}>
-          ✕
+        <button class="icon" title="Zamknij (Esc)" onClick={() => (ui.panel.value = null)}>
+          <Icon name="close" size={16} />
         </button>
       </div>
       <div class="panel-body">{body}</div>

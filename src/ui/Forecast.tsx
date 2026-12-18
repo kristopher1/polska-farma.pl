@@ -1,3 +1,4 @@
+import { Icon } from './Icon';
 import { env, useGameVersion } from '../app/store';
 import { forecast, WEATHER_NAMES } from '../core/systems/weather';
 import type { Weather } from '../core/state';
@@ -10,6 +11,19 @@ export const WEATHER_ICON: Record<Weather['kind'], string> = {
   snow: '🌨️',
   fog: '🌫️',
   storm: '⛈️',
+};
+
+/** Ikony SVG pogody (interfejs) – emoji zostają w treści. */
+export const WEATHER_ICON_NAME: Record<
+  Weather['kind'],
+  'sunny' | 'cloudy' | 'rain' | 'snow' | 'fog' | 'storm'
+> = {
+  sunny: 'sunny',
+  cloudy: 'cloudy',
+  rain: 'rain',
+  snow: 'snow',
+  fog: 'fog',
+  storm: 'storm',
 };
 
 /** Prognoza na najbliższe dni – im dalej, tym mniej pewna. */
@@ -30,7 +44,9 @@ export function Forecast({ days }: { days?: number }) {
             <span class="small muted">
               {tomorrow ? 'jutro' : `${d.day}.${String(d.month).padStart(2, '0')}`}
             </span>
-            <span class="ficon">{WEATHER_ICON[f.kind]}</span>
+            <span class="ficon">
+              <Icon name={WEATHER_ICON_NAME[f.kind]} size={22} />
+            </span>
             <b>{f.tempC}°</b>
             <span class={`small ${f.rainPct >= 60 ? 'warn' : 'muted'}`}>💧{f.rainPct}%</span>
           </div>
