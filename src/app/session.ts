@@ -115,6 +115,20 @@ export async function mountRenderer(host: HTMLElement): Promise<void> {
     ui.context.value = id ? { parcelId: id, x, y } : null;
   };
   r.onHover = (id) => (ui.hovered.value = id);
+  r.onBuildClick = (c, rr) => {
+    const b = ui.build.value;
+    if (!b) return;
+    if (run({ type: 'PlaceBuilding', defId: b.defId, c, r: rr, rot: b.rot })) {
+      sound.play('coin');
+      setBuildMode(null);
+    }
+  };
+  r.onBuildCancel = () => setBuildMode(null);
+  r.onBuildingClick = (id) => {
+    ui.building.value = id;
+    ui.panel.value = 'build';
+    sound.play('click');
+  };
   loop = new GameLoop(g.sim, (alpha, ticked) => {
     r.frame(alpha);
     if (ticked) {
@@ -192,6 +206,12 @@ function wireEvents(sim: Simulation): void {
     );
   });
   b.on('ParcelBought', () => env.game?.renderer?.select(ui.selected.value));
+}
+
+/** Włącza / wyłącza tryb budowy (stan UI + renderer). */
+export function setBuildMode(mode: { defId: string; rot: 0 | 1 } | null): void {
+  ui.build.value = mode;
+  env.game?.renderer?.setBuildMode(mode);
 }
 
 /** Wykonuje komendę i pokazuje błąd walidacji jako komunikat. */

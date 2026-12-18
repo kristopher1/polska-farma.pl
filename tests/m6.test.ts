@@ -4,6 +4,7 @@ import { previewFieldWork } from '../src/core/commands';
 import { migrate } from '../src/core/migrations';
 import { SCHEMA_VERSION } from '../src/core/state';
 import { breakdownRate } from '../src/core/systems/breakdowns';
+import { capacity } from '../src/core/systems/buildings';
 import { forecast } from '../src/core/systems/weather';
 import { stationFuelPrice } from '../src/core/systems/market';
 import { TICKS_PER_DAY } from '../src/core/time';
@@ -51,7 +52,7 @@ describe('paliwo', () => {
 
   it('zamówienie ON nie przekroczy pojemności zbiornika (z dostawami w drodze)', () => {
     const sim = newSim(3);
-    const tank = sim.content.balance.fuel.tankL;
+    const tank = capacity(ctxOf(sim), 'fuel');
     const free = tank - sim.state.inventory.diesel!;
     expect(sim.execute({ type: 'OrderMaterials', commodity: 'diesel', amount: free + 1 }).ok).toBe(false);
     expect(sim.execute({ type: 'OrderMaterials', commodity: 'diesel', amount: free - 100 }).ok).toBe(true);

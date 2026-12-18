@@ -1,10 +1,18 @@
-import { ContentSchema, type ContentData, type CropDef, type CommodityDef, type MachineDef } from './schema';
+import {
+  ContentSchema,
+  type BuildingDef,
+  type ContentData,
+  type CropDef,
+  type CommodityDef,
+  type MachineDef,
+} from './schema';
 
 /** Katalogi gry z indeksami po id. Tworzone raz przy starcie (walidacja zod). */
 export interface Content extends ContentData {
   crop(id: string): CropDef;
   commodity(id: string): CommodityDef;
   machine(id: string): MachineDef;
+  building(id: string): BuildingDef;
   machineName(id: string): string;
   brandModel(id: string): { brand: string; model: string };
   /** Wybór nakładki nazw (prawdziwe / fikcyjne marki). */
@@ -16,6 +24,9 @@ export function buildContent(raw: unknown): Content {
   const crops = new Map(data.crops.map((c) => [c.id, c]));
   const commodities = new Map(data.commodities.map((c) => [c.id, c]));
   const machines = new Map(data.machines.map((m) => [m.id, m]));
+  const buildings = new Map(data.buildings.map((b) => [b.id, b]));
+  if (buildings.size !== data.buildings.length)
+    throw new Error('Zdublowane id budynków w data/buildings.json');
   if (machines.size !== data.machines.length) throw new Error('Zdublowane id maszyn w data/machines.json');
   for (const c of data.crops) {
     if (!commodities.has(c.commodity)) throw new Error(`Uprawa ${c.id}: nieznany towar ${c.commodity}`);
@@ -43,6 +54,7 @@ export function buildContent(raw: unknown): Content {
     crop: get(crops, 'uprawa'),
     commodity: get(commodities, 'towar'),
     machine: get(machines, 'maszyna'),
+    building: get(buildings, 'budynek'),
     machineName: (id) => {
       const n = brandModel(id);
       return `${n.brand} ${n.model}`.trim();

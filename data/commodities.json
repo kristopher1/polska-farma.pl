@@ -1,5 +1,5 @@
 {
-  "_opis": "Towary. basePrice w zł za jednostkę (t, kg, l). Zmienność dzienna (sigma) i spadek ceny w żniwa (harvestDip) sterują rynkiem. marketPrice: materiał o zmiennej cenie zakupu (notowanie dzienne, np. olej napędowy).",
+  "_opis": "Towary. basePrice w zł za jednostkę (t, kg, l). Zmienność dzienna (sigma) i spadek ceny w żniwa (harvestDip) sterują rynkiem. marketPrice: materiał o zmiennej cenie zakupu (notowanie dzienne, np. olej napędowy). storage: rodzaj magazynu na siedlisku (grain/roots/hay) – pojemność dają budynki.",
   "commodities": [
     {
       "id": "wheat",
@@ -8,7 +8,8 @@
       "basePrice": 860,
       "sigma": 0.012,
       "harvestDip": 0.1,
-      "sellable": true
+      "sellable": true,
+      "storage": "grain"
     },
     {
       "id": "barley",
@@ -17,7 +18,8 @@
       "basePrice": 760,
       "sigma": 0.012,
       "harvestDip": 0.1,
-      "sellable": true
+      "sellable": true,
+      "storage": "grain"
     },
     {
       "id": "rye",
@@ -26,7 +28,8 @@
       "basePrice": 640,
       "sigma": 0.013,
       "harvestDip": 0.1,
-      "sellable": true
+      "sellable": true,
+      "storage": "grain"
     },
     {
       "id": "rapeseed",
@@ -35,7 +38,8 @@
       "basePrice": 1900,
       "sigma": 0.015,
       "harvestDip": 0.08,
-      "sellable": true
+      "sellable": true,
+      "storage": "grain"
     },
     {
       "id": "corn",
@@ -44,7 +48,8 @@
       "basePrice": 780,
       "sigma": 0.013,
       "harvestDip": 0.12,
-      "sellable": true
+      "sellable": true,
+      "storage": "grain"
     },
     {
       "id": "sugar-beet",
@@ -53,7 +58,8 @@
       "basePrice": 190,
       "sigma": 0.006,
       "harvestDip": 0.03,
-      "sellable": true
+      "sellable": true,
+      "storage": "roots"
     },
     {
       "id": "potato",
@@ -62,7 +68,8 @@
       "basePrice": 650,
       "sigma": 0.02,
       "harvestDip": 0.2,
-      "sellable": true
+      "sellable": true,
+      "storage": "roots"
     },
     {
       "id": "hay",
@@ -71,7 +78,8 @@
       "basePrice": 420,
       "sigma": 0.01,
       "harvestDip": 0.15,
-      "sellable": true
+      "sellable": true,
+      "storage": "hay"
     },
     {
       "id": "haylage",
@@ -80,7 +88,8 @@
       "basePrice": 230,
       "sigma": 0.05,
       "harvestDip": 0.08,
-      "sellable": true
+      "sellable": true,
+      "storage": "hay"
     },
     {
       "id": "seed-wheat",

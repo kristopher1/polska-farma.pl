@@ -28,6 +28,7 @@ import { buyPrice } from './systems/market';
 import { landValue } from './systems/land';
 import { breakdownRisk, rollBreakdown } from './systems/breakdowns';
 import { dealerOffer } from './systems/usedMarket';
+import { capacity, demolishBuilding, placeBuilding } from './systems/buildings';
 import { formatClock, formatDate, hoursToTicks, type Speed, SPEEDS, TICKS_PER_DAY } from './time';
 
 /** Komendy gracza. Każda jest walidowana w rdzeniu; UI tylko je wysyła. */
@@ -57,6 +58,8 @@ export type Command =
   | { type: 'RepairMachine'; machineId: string }
   | { type: 'BuyUsedMachine'; listingId: string }
   | { type: 'SellMachine'; machineId: string }
+  | { type: 'PlaceBuilding'; defId: string; c: number; r: number; rot: 0 | 1 }
+  | { type: 'DemolishBuilding'; buildingId: string }
   | { type: 'RenameFarm'; name: string }
   | { type: 'SetTheme'; theme: 'yellow' | 'green' | 'red' | 'blue' }
   | { type: 'SetNameSet'; nameSet: 'real' | 'fictional' };
@@ -308,6 +311,7 @@ export function execute(ctx: Ctx, c: Command): Result {
     case 'CancelJob': {
       const job = s.jobs.find((j) => j.id === c.jobId);
       if (!job) return fail('Nie ma takiego zadania.');
+      if (job.data.kind === 'construction') return demolishBuilding(ctx, job.data.buildingId);
       if (job.data.kind !== 'field') return fail('Zamówienia nie można anulować.');
       if (s.clock.tick >= job.phases[0]!.end)
         return fail('Zestaw jest już na polu – można tylko przyspieszyć.');
@@ -349,7 +353,7 @@ export function execute(ctx: Ctx, c: Command): Result {
         const free = fuelTankFree(ctx);
         if (c.amount > free + 1e-9)
           return fail(
-            `Zbiornik paliwa pomieści jeszcze ${fmtAmount(Math.max(0, free), 'l')} (pojemność ${fmtAmount(ctx.content.balance.fuel.tankL, 'l')}, z zamówieniami w drodze).`,
+            `Zbiorniki paliwa pomieszczą jeszcze ${fmtAmount(Math.max(0, free), 'l')} (pojemność ${fmtAmount(capacity(ctx, 'fuel'), 'l')}, z zamówieniami w drodze). Postaw większy zbiornik.`,
           );
       }
       const cost = Math.round(c.amount * buyPrice(ctx, c.commodity) * 100) / 100;
@@ -522,6 +526,10 @@ export function execute(ctx: Ctx, c: Command): Result {
       log(ctx, `Sprzedano maszynę ${name} za ${fmtMoney(price)}.`, 'good');
       return ok();
     }
+    case 'PlaceBuilding':
+      return placeBuilding(ctx, c.defId, c.c, c.r, c.rot);
+    case 'DemolishBuilding':
+      return demolishBuilding(ctx, c.buildingId);
     case 'RenameFarm':
       if (c.name.trim().length < 2) return fail('Nazwa musi mieć co najmniej 2 znaki.');
       s.meta.farmName = c.name.trim().slice(0, 40);
@@ -541,7 +549,7 @@ export function fuelTankFree(ctx: Ctx): number {
   for (const j of ctx.state.jobs)
     if (j.data.kind === 'delivery')
       for (const it of j.data.items) if (it.commodity === 'diesel') pending += it.amount;
-  return ctx.content.balance.fuel.tankL - (ctx.state.inventory.diesel ?? 0) - pending;
+  return capacity(ctx, 'fuel') - (ctx.state.inventory.diesel ?? 0) - pending;
 }
 
 export function repairCost(ctx: Ctx, machineId: string): number {

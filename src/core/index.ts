@@ -12,7 +12,8 @@ import { updatePrices } from './systems/market';
 import { npcDaily } from './systems/npc';
 import { fillWeatherAhead, nextDayWeather } from './systems/weather';
 import { usedMarketDaily } from './systems/usedMarket';
-import { TICKS_PER_DAY } from './time';
+import { TICKS_PER_DAY, tickToDate } from './time';
+import { buildingsDaily, ensureFarmyard } from './systems/buildings';
 import type { WorldIndex } from './world';
 
 /**
@@ -28,6 +29,8 @@ export class Simulation {
   ) {
     // zapisy sprzed M6: prognoza uzupełnia się przy wczytaniu
     if ((state.weatherAhead?.length ?? 0) < content.balance.forecastDays) fillWeatherAhead(this.ctx());
+    // zapisy sprzed M7: budynki startowe na placu siedliska
+    ensureFarmyard(this.ctx());
   }
 
   private ctx(): Ctx {
@@ -72,6 +75,7 @@ function dailyUpdate(ctx: Ctx): void {
   refreshListings(ctx, false);
   usedMarketDaily(ctx, false);
   economyDaily(ctx, day);
+  buildingsDaily(ctx, tickToDate(ctx.state.clock.tick).day);
   ctx.events.push({ type: 'DayStarted', dayIndex: day });
 }
 

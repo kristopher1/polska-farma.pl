@@ -9,7 +9,7 @@ import type { Content } from '../core/content/content';
 
 export type Phase = 'loading' | 'menu' | 'newgame' | 'playing' | 'error';
 export type PanelId =
-  'farm' | 'machines' | 'storage' | 'market' | 'shop' | 'jobs' | 'finance' | 'log' | 'settings';
+  'farm' | 'build' | 'machines' | 'storage' | 'market' | 'shop' | 'jobs' | 'finance' | 'log' | 'settings';
 
 export interface Toast {
   id: number;
@@ -42,6 +42,10 @@ export const ui = {
   floaters: signal<Floater[]>([]),
   layer: signal<MapLayer>('crops'),
   menuOpen: signal(false),
+  /** Tryb budowy: wybrany budynek i obrót (null = zwykła mapa). */
+  build: signal<{ defId: string; rot: 0 | 1 } | null>(null),
+  /** Budynek wskazany na mapie (podświetlenie w panelu budowy). */
+  building: signal<string | null>(null),
 };
 
 export interface Game {

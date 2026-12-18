@@ -1,5 +1,6 @@
 import type { SoilClass } from './content/schema';
 import type { RoadAccess, RoadGraph, RouteLength } from './roads';
+import { withFarmyard, type Farmyard } from './farmyard';
 
 /** Statyczny świat (wynik tools/import-geo). Nie trafia do zapisu gry – zapis trzyma tylko id działek. */
 export type Pt = [number, number]; // lokalne metry: x = wschód, y = południe (oś ekranu)
@@ -25,6 +26,9 @@ export interface WorldParcel {
   /** Dojazd z siedliska: punkt na grafie dróg i długości wg nawierzchni (null = brak drogi, jazda na przełaj). */
   access: RoadAccess | null;
   route: RouteLength | null;
+  /** Działka z siedliskiem: powierzchnia ewidencyjna i część zajęta przez plac (pole = reszta). */
+  registryAreaHa?: number;
+  farmyardHa?: number;
 }
 
 export interface WorldBuilding {
@@ -68,6 +72,8 @@ export interface World {
   boundary: Pt[] | null;
   sources: string[];
   notes: string[];
+  /** Plac siedliska z siatką budowy (wyznaczany przy indeksowaniu; null = brak). */
+  farmyard?: Farmyard | null;
 }
 
 export interface WorldIndex {
@@ -76,7 +82,8 @@ export interface WorldIndex {
   has(id: string): boolean;
 }
 
-export function indexWorld(world: World): WorldIndex {
+export function indexWorld(raw: World): WorldIndex {
+  const world = withFarmyard(raw);
   const m = new Map(world.parcels.map((p) => [p.id, p]));
   return {
     world,

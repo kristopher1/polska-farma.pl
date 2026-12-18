@@ -122,8 +122,10 @@ describe('pełny cykl: orka → uprawa → siew → nawożenie → oprysk → zb
       cropId: 'wheat-spring',
     });
     expect(sim.state.parcels['T.227']!.crop!.cropId).toBe('wheat-spring');
-    // zużycie nasion = 230 kg/ha × 0,6045 ha
-    expect(seedBefore - sim.state.inventory['seed-wheat']!).toBeCloseTo(Math.ceil(230 * 0.6045 * 10) / 10, 1);
+    // zużycie nasion = 230 kg/ha × powierzchnia pola (działka bez placu siedliska)
+    const ha = sim.world.parcel('T.227').areaHa;
+    expect(ha).toBeLessThan(0.6045);
+    expect(seedBefore - sim.state.inventory['seed-wheat']!).toBeCloseTo(Math.ceil(230 * ha * 10) / 10, 1);
     if (fertilize)
       run({
         type: 'DispatchFieldWork',
@@ -159,8 +161,9 @@ describe('pełny cykl: orka → uprawa → siew → nawożenie → oprysk → zb
   it('plon zależy od zabiegów; pominięcie nigdy nie pomaga', () => {
     const full = season(true, true);
     const none = season(false, false);
-    expect(full / 0.6045).toBeGreaterThan(3.5);
-    expect(full / 0.6045).toBeLessThan(7);
+    const ha = newSim().world.parcel('T.227').areaHa;
+    expect(full / ha).toBeGreaterThan(3.5);
+    expect(full / ha).toBeLessThan(7);
     expect(none).toBeLessThan(full);
   });
 });

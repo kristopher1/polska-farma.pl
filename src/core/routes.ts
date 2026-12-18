@@ -15,7 +15,7 @@ export function farmToParcelPath(world: World, wp: WorldParcel): Pt[] {
   if (hit) return hit;
   const farm = world.farm;
   let path: Pt[] = [farm.center, wp.entry];
-  if (farm.access && wp.access) {
+  if (farm.access && wp.access && !wp.farmyardHa) {
     let tree = trees.get(world);
     if (tree === undefined) {
       tree = shortestTree(world.roadGraph, farm.access);

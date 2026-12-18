@@ -2,6 +2,7 @@ import type { Content } from './content/content';
 import type { Ctx } from './ctx';
 import { fillWeatherAhead, rollWeather } from './systems/weather';
 import { usedMarketDaily } from './systems/usedMarket';
+import { ensureFarmyard } from './systems/buildings';
 import { updatePrices, seasonalTarget } from './systems/market';
 import { refreshListings } from './systems/land';
 import { stageFor } from './systems/crops';
@@ -45,6 +46,7 @@ export function newGame(content: Content, world: WorldIndex, opts: NewGameOption
     weather: { dayIndex: 0, tempC: 0, rain: false, kind: 'sunny' },
     weatherAhead: [],
     usedMachines: [],
+    buildings: [],
     economy: { landIndex: 1, landHistory: [], daily: [] },
     log: [],
     tutorial: opts.tutorial ? 0 : null,
@@ -133,6 +135,7 @@ export function newGame(content: Content, world: WorldIndex, opts: NewGameOption
   fillWeatherAhead(ctx);
   refreshListings(ctx, true);
   usedMarketDaily(ctx, true);
+  ensureFarmyard(ctx);
   const d = tickToDate(startTick);
   state.log.unshift({
     tick: startTick,

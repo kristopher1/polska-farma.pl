@@ -28,6 +28,9 @@ export type DomainEvent =
   | { type: 'MachineRepaired'; machineId: string; cost: number }
   | { type: 'MachineBrokeDown'; machineId: string; jobId: string; cost: number }
   | { type: 'MachineSold'; machineId: string; price: number }
+  | { type: 'BuildingPlaced'; buildingId: string }
+  | { type: 'BuildingCompleted'; buildingId: string }
+  | { type: 'BuildingRemoved'; buildingId: string }
   | { type: 'DayStarted'; dayIndex: number }
   | { type: 'Log'; text: string; kind: 'info' | 'good' | 'bad'; tick: Tick };
 

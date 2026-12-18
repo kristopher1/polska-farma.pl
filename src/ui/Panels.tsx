@@ -6,6 +6,7 @@ import { fuelTankFree, repairCost } from '../core/commands';
 import { buyPrice, sellPrice, stationFuelPrice } from '../core/systems/market';
 import { breakdownRate, isBrokenDown } from '../core/systems/breakdowns';
 import { dealerOffer } from '../core/systems/usedMarket';
+import { capacity, machinesUnderRoof } from '../core/systems/buildings';
 import { jobLabel, speedUpCost, OP_NAMES } from '../core/systems/jobs';
 import { formatClock, formatDate } from '../core/time';
 import { fmtAmount, fmtMoney, fmtTicks } from './format';
@@ -13,9 +14,11 @@ import { MachineIcon } from './MachineIcon';
 import { PriceChart } from './PriceChart';
 import { THEME_NAMES, type Theme } from './theme';
 import { Farm, Finance } from './Dashboard';
+import { BuildPanel, Capacities } from './BuildPanel';
 
 export const PANELS: { id: PanelId; icon: string; name: string; key: string }[] = [
   { id: 'farm', icon: '▦', name: 'Pulpit', key: 'G' },
+  { id: 'build', icon: '🏗', name: 'Budowa', key: 'B' },
   { id: 'machines', icon: '🚜', name: 'Maszyny', key: 'M' },
   { id: 'storage', icon: '▥', name: 'Magazyn', key: 'W' },
   { id: 'market', icon: '⇄', name: 'Skup', key: 'S' },
@@ -50,6 +53,7 @@ export function Panel() {
   const title = id === 'settings' ? 'Ustawienia' : PANELS.find((p) => p.id === id)!.name;
   const body = {
     farm: <Farm />,
+    build: <BuildPanel />,
     machines: <Machines />,
     storage: <Storage />,
     market: <Market />,
@@ -78,11 +82,13 @@ const pctx = () => ({ state: sim().state, content: sim().content, world: sim().w
 function Machines() {
   const s = sim().state,
     c = sim().content;
+  const roof = machinesUnderRoof(pctx());
   return (
     <div class="mgrid">
       {Object.values(s.machines).map((m) => {
         const d = c.machine(m.defId);
         const cost = repairCost(pctx(), m.id);
+        const roofed = roof.has(m.id);
         // awarie na 100 mth → szansa awarii w ciągu 10 h pracy
         const risk10 = 1 - Math.exp(-breakdownRate(pctx(), m) * 10);
         return (
@@ -101,7 +107,8 @@ function Machines() {
               />
             </div>
             <span class="small">
-              {m.busyJobId ? '⏳ w pracy' : '🏚 w garażu'} · {Math.round(m.hours)} mth
+              {m.busyJobId ? '⏳ w pracy' : roofed ? '🏚 pod dachem' : '🌧 pod chmurką'} · {Math.round(m.hours)}{' '}
+              mth
             </span>
             <span
               class={`small ${risk10 > 0.15 ? 'warn' : 'muted'}`}
@@ -141,6 +148,7 @@ function Storage() {
   const items = Object.entries(s.inventory).filter(([k, v]) => v > 0 && k !== 'diesel');
   return (
     <>
+      <Capacities />
       <FuelTank />
       {items.length ? <StorageTable items={items} /> : <p class="empty">Magazyn jest pusty.</p>}
     </>
@@ -148,16 +156,16 @@ function Storage() {
 }
 
 function FuelTank() {
-  const s = sim().state,
-    b = sim().content.balance.fuel;
+  const s = sim().state;
+  const tankL = capacity(pctx(), 'fuel');
   const have = s.inventory.diesel ?? 0;
-  const pct = Math.min(100, (have / b.tankL) * 100);
+  const pct = tankL > 0 ? Math.min(100, (have / tankL) * 100) : 0;
   return (
     <div class="tank">
       <div class="row">
         <b class="small">⛽ Zbiornik ON</b>
         <span class="small">
-          {fmtAmount(have, 'l')} / {fmtAmount(b.tankL, 'l')}
+          {fmtAmount(have, 'l')} / {fmtAmount(tankL, 'l')}
         </span>
       </div>
       <div class="bar">
@@ -433,9 +441,11 @@ export function Jobs({ compact = false }: { compact?: boolean }) {
         const phase = j.phases.find((p) => s.clock.tick < p.end)?.type ?? 'return';
         const phaseName = queued
           ? `w kolejce, start za ${fmtTicks(j.start - s.clock.tick)}`
-          : isBrokenDown(j, s.clock.tick)
-            ? '🔧 awaria – czeka na mechanika'
-            : { travel: 'dojazd', work: 'praca', return: 'powrót', wait: 'w drodze' }[phase];
+          : j.data.kind === 'construction'
+            ? 'budowa'
+            : isBrokenDown(j, s.clock.tick)
+              ? '🔧 awaria – czeka na mechanika'
+              : { travel: 'dojazd', work: 'praca', return: 'powrót', wait: 'w drodze' }[phase];
         const cost = speedUpCost(ctx, j);
         return (
           <div key={j.id} class="job">

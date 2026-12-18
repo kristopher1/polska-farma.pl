@@ -940,3 +940,43 @@ input[type='range'] {
 .tank {
   margin: 4px 0 10px;
 }
+
+/* ── M7: siedlisko i budowa ── */
+.build-hint {
+  position: absolute;
+  top: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+}
+.build-hint kbd,
+.bcard kbd {
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 0 4px;
+  font-size: 11px;
+}
+.bcard {
+  display: grid;
+  grid-template-columns: 34px 1fr auto;
+  gap: 4px 10px;
+  align-items: center;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  margin-bottom: 6px;
+}
+.bcard.sel {
+  border-color: var(--accent, #f2c94c);
+}
+.bcard .bico {
+  font-size: 24px;
+  text-align: center;
+}
+.caps td:first-child {
+  white-space: nowrap;
+}

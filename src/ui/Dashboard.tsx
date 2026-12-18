@@ -3,6 +3,7 @@ import { env, ui } from '../app/store';
 import type { Simulation } from '../core';
 import { fieldOpBlocker } from '../core/commands';
 import { netWorth } from '../core/systems/economy';
+import { capacity } from '../core/systems/buildings';
 import { STAGE_NAMES } from '../core/systems/crops';
 import { formatDate, inWindow, MONTH_NAMES_GEN, tickToDate, TICKS_PER_DAY } from '../core/time';
 import { LineChart, MonthBars } from './Charts';
@@ -100,7 +101,7 @@ function todos(s: Simulation): Todo[] {
     }
   }
   const tank = st.inventory.diesel ?? 0;
-  if (tank < s.content.balance.fuel.tankL * 0.15)
+  if (tank < capacity(ctx, 'fuel') * 0.15)
     out.push({
       ico: '⛽',
       text: `Mało paliwa w zbiorniku (${Math.round(tank)} l) – zamów ON w sklepie, na stacji jest drożej`,

@@ -6,6 +6,7 @@ import { hoursToTicks } from '../time';
 import { sowTimingFactor, yieldPerHa } from './crops';
 import { sellPrice, stationFuelPrice } from './market';
 import { applyBreakdown } from './breakdowns';
+import { completeConstruction, storeProduce } from './buildings';
 import { applyMeadowEffect, isMeadowOp, meadowWorkOverride } from './meadow';
 
 export const OP_NAMES: Record<Operation, string> = {
@@ -206,8 +207,9 @@ function applyFieldEffect(ctx: Ctx, job: Job, d: FieldJobData): void {
         const price = sellPrice(ctx, def.commodity);
         const sold = d.destination === 'sell';
         const value = Math.round(amount * price);
+        let overflow = 0;
         if (sold) addCash(ctx, value, 'sale', `Sprzedaż z pola: ${def.name} ${fmtAmount(amount, 't')}`);
-        else addInventory(ctx, def.commodity, amount);
+        else overflow = storeProduce(ctx, def.commodity, amount).sold;
         st.crop = null;
         st.surface = 'stubble';
         ctx.events.push({
@@ -222,7 +224,11 @@ function applyFieldEffect(ctx: Ctx, job: Job, d: FieldJobData): void {
           ctx,
           `Zebrano ${def.name.toLowerCase()} z działki ${wp.nr}: ${fmtAmount(amount, 't')} ` +
             `(${(amount / wp.areaHa).toFixed(2)} t/ha)` +
-            (sold ? `, sprzedano za ${fmtMoney(value)}.` : ', do magazynu.'),
+            (sold
+              ? `, sprzedano za ${fmtMoney(value)}.`
+              : overflow > 0
+                ? `, do magazynu ${fmtAmount(amount - overflow, 't')} (reszta do skupu).`
+                : ', do magazynu.'),
           'good',
         );
         break;
@@ -257,6 +263,8 @@ function completeJob(ctx: Ctx, job: Job): void {
     const hours = ((job.end - job.start) * 10) / 60;
     wearMachines(ctx, job, d, hours);
     log(ctx, `Zestaw wrócił z działki ${ctx.world.parcel(d.parcelId).nr} (${OP_NAMES[d.op].toLowerCase()}).`);
+  } else if (d.kind === 'construction') {
+    completeConstruction(ctx, job);
   } else {
     for (const it of d.items) addInventory(ctx, it.commodity, it.amount);
     if (d.machineDefId) {
@@ -328,6 +336,7 @@ export function finishJobNow(ctx: Ctx, job: Job): void {
 export function jobLabel(ctx: Ctx, job: Job): string {
   const d = job.data;
   if (d.kind === 'delivery') return `Dostawa: ${d.label}`;
+  if (d.kind === 'construction') return `Budowa: ${d.label}`;
   const machine = d.tractorId ?? d.implementId;
   const name = machine ? ctx.content.machineName(ctx.state.machines[machine]!.defId) : '';
   return `${OP_NAMES[d.op]} · działka ${ctx.world.parcel(d.parcelId).nr} · ${name}`;

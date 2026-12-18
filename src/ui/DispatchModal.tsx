@@ -3,6 +3,8 @@ import { env, toast, ui, useGameVersion } from '../app/store';
 import { run } from '../app/session';
 import { previewFieldWork } from '../core/commands';
 import { OP_NAMES } from '../core/systems/jobs';
+import { yieldPerHa } from '../core/systems/crops';
+import { freeCapacity, STORAGE_NAMES } from '../core/systems/buildings';
 import { meadowMachineBlocker } from '../core/systems/meadow';
 import { formatClock, formatDate, inWindow, tickToDate, MONTH_NAMES_GEN } from '../core/time';
 import { fmtAmount, fmtHa, fmtHours, fmtMoney } from './format';
@@ -153,6 +155,7 @@ function Inner({
             </select>
           </label>
         )}
+        {op === 'harvest' && dest === 'store' && <HarvestSpace parcelId={parcelId} />}
         {op === 'harvest' && (
           <div class="choice-row">
             <button class={`choice ${dest === 'store' ? 'active' : ''}`} onClick={() => setDest('store')}>
@@ -255,5 +258,27 @@ function Inner({
         </div>
       </div>
     </div>
+  );
+}
+
+/** Ostrzeżenie: szacowany plon nie zmieści się w magazynie (nadwyżka pojedzie do skupu taniej). */
+function HarvestSpace({ parcelId }: { parcelId: string }) {
+  const sim = env.game!.sim;
+  // kopia stanu RNG: szacunek plonu nie może zmieniać przebiegu gry
+  const state = { ...sim.state, rng: [...sim.state.rng] as typeof sim.state.rng };
+  const ctx = { state, content: sim.content, world: sim.world, events: [] };
+  const crop = sim.state.parcels[parcelId]?.crop;
+  if (!crop) return null;
+  const cd = sim.content.commodity(sim.content.crop(crop.cropId).commodity);
+  if (!cd.storage) return null;
+  const est = yieldPerHa(ctx, parcelId, crop) * sim.world.parcel(parcelId).areaHa;
+  const free = Math.max(0, freeCapacity(ctx, cd.storage));
+  if (est <= free) return null;
+  return (
+    <p class="notice bad">
+      Magazyn ({STORAGE_NAMES[cd.storage].toLowerCase()}) ma wolne {fmtAmount(free, 't')}, a plon to ok.{' '}
+      {fmtAmount(est, 't')}. Nadwyżka pojedzie prosto do skupu po{' '}
+      {Math.round(sim.content.balance.buildings.overflowSellFactor * 100)}% ceny.
+    </p>
   );
 }

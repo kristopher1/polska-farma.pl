@@ -5,6 +5,7 @@ import { env, ui } from './app/store';
 import { createRepositories } from './data-access/factory';
 import { applyTheme } from './ui/theme';
 import { sound } from './audio/sound';
+import { indexWorld } from './core/world';
 
 async function boot(): Promise<void> {
   applyTheme('yellow');
@@ -13,7 +14,8 @@ async function boot(): Promise<void> {
     const repos = createRepositories();
     env.repos = repos;
     env.content = repos.content();
-    env.world = await repos.worlds.load('dworzyska');
+    // plac siedliska wycięty z pola raz, przy wczytaniu świata (mapa i symulacja widzą to samo)
+    env.world = indexWorld(await repos.worlds.load('dworzyska')).world;
     ui.phase.value = 'menu';
   } catch (e) {
     ui.error.value = (e as Error).message;

@@ -96,6 +96,12 @@ export function ParcelCard() {
             <td>Powierzchnia</td>
             <td>
               <b>{fmtHa(wp.areaHa)}</b>
+              {wp.registryAreaHa && (
+                <span class="small muted">
+                  {' '}
+                  pola · ewid. {fmtHa(wp.registryAreaHa)}, w tym siedlisko {fmtHa(wp.farmyardHa ?? 0)}
+                </span>
+              )}
             </td>
           </tr>
           <tr>

@@ -174,8 +174,7 @@
   },
   "_opis_difficulty": "Poziomy trudności: gotówka startowa (tryb normalny), mnożnik plonów i cen skupu.",
   "fuel": {
-    "_opis": "Zbiornik ON na siedlisku (l). Brakujące paliwo kupowane na stacji drożej o stationPremium.",
-    "tankL": 2000,
+    "_opis": "Pojemność zbiorników ON dają budynki siedliska. Brakujące paliwo kupowane na stacji drożej o stationPremium.",
     "stationPremium": 0.15
   },
   "breakdown": {
@@ -203,5 +202,12 @@
     "maxJitter": 0.12,
     "dealerMargin": 0.15
   },
-  "forecastDays": 7
+  "forecastDays": 7,
+  "buildings": {
+    "_opis": "Siedlisko: nadwyżka płodów ponad pojemność magazynu idzie od razu do skupu (overflowSellFactor ceny). Maszyny bez miejsca pod dachem tracą outdoorWearPerDay pkt stanu dziennie. Rozbiórka kosztuje demolishFactor ceny; anulowanie budowy zwraca cancelRefund.",
+    "overflowSellFactor": 0.9,
+    "outdoorWearPerDay": 0.02,
+    "demolishFactor": 0.08,
+    "cancelRefund": 0.7
+  }
 }

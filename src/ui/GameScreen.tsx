@@ -3,7 +3,7 @@ import { MultiCard } from './MultiCard';
 import { Tutorial } from './Tutorial';
 import { useEffect, useRef } from 'preact/hooks';
 import { env, ui, useGameVersion } from '../app/store';
-import { mountRenderer, run, saveNow } from '../app/session';
+import { mountRenderer, run, saveNow, setBuildMode } from '../app/session';
 import { LAYER_NAMES, type MapLayer } from '../render/colors';
 import { SPEEDS } from '../core/time';
 import { TopBar } from './TopBar';
@@ -42,6 +42,24 @@ function LayerBar() {
       </button>
       <button title="Siedlisko (H)" onClick={() => env.game?.renderer?.focus(env.world!.farm.center, 1.6)}>
         🏠
+      </button>
+    </div>
+  );
+}
+
+/** Pasek podpowiedzi w trybie budowy. */
+function BuildHint() {
+  const b = ui.build.value;
+  if (!b || !env.game) return null;
+  const def = env.game.sim.content.building(b.defId);
+  return (
+    <div class="build-hint card">
+      🏗 <b>{def.name}</b> – kliknij na placu siedliska · <kbd>R</kbd> obróć · <kbd>Esc</kbd> / PPM anuluj
+      <button class="small" onClick={() => setBuildMode({ ...b, rot: b.rot ? 0 : 1 })}>
+        ⟳ Obróć
+      </button>
+      <button class="small danger" onClick={() => setBuildMode(null)}>
+        Anuluj
       </button>
     </div>
   );
@@ -98,8 +116,13 @@ function useKeys() {
         run({ type: 'SetSpeed', speed: SPEEDS[n]! });
         return;
       }
+      if (ui.build.value && e.key.toLowerCase() === 'r') {
+        setBuildMode({ ...ui.build.value, rot: ui.build.value.rot ? 0 : 1 });
+        return;
+      }
       if (e.key === 'Escape') {
-        if (ui.context.value) ui.context.value = null;
+        if (ui.build.value) setBuildMode(null);
+        else if (ui.context.value) ui.context.value = null;
         else if (ui.dispatch.value) ui.dispatch.value = null;
         else if (ui.multi.value.length) {
           ui.multi.value = [];
@@ -149,6 +172,7 @@ export function GameScreen() {
       </div>
       <Minimap />
       <DispatchModal />
+      <BuildHint />
       <footer class="attribution">
         Dane: GUGiK (geoportal.gov.pl), BDOT10k, EGiB · klasy gleb szacunkowe
       </footer>

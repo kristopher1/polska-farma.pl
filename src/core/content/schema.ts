@@ -36,6 +36,8 @@ export const CommodityDefSchema = z.object({
   sellable: z.boolean(),
   /** Materiał o zmiennej cenie zakupu (notowanie dzienne), np. olej napędowy. */
   marketPrice: z.boolean().optional(),
+  /** Rodzaj magazynu na siedlisku (pojemność dają budynki); brak = bez limitu. */
+  storage: z.enum(['grain', 'roots', 'hay']).optional(),
 });
 export type CommodityDef = z.infer<typeof CommodityDefSchema>;
 
@@ -96,6 +98,35 @@ export const MachineDefSchema = z.object({
 });
 export type MachineDef = z.infer<typeof MachineDefSchema>;
 
+export const STORAGE_KINDS = ['grain', 'roots', 'hay', 'fuel'] as const;
+export type StorageKind = (typeof STORAGE_KINDS)[number];
+
+export const BuildingDefSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  category: z.enum(['house', 'fuel', 'machines', 'storage', 'animals', 'other']),
+  /** Wymiary w komórkach siatki (w – wzdłuż pasa, h – w poprzek). */
+  w: z.number().int().positive(),
+  h: z.number().int().positive(),
+  price: z.number().nonnegative(),
+  buildDays: z.number().nonnegative(),
+  maintenancePerYear: z.number().nonnegative(),
+  provides: z.object({
+    machineSlots: z.number().int().nonnegative().optional(),
+    grain: z.number().nonnegative().optional(),
+    roots: z.number().nonnegative().optional(),
+    hay: z.number().nonnegative().optional(),
+    fuel: z.number().nonnegative().optional(),
+  }),
+  /** Budynek istniejący (z mapy) – nie do rozbiórki ani kupna. */
+  fixed: z.boolean().optional(),
+  round: z.boolean().optional(),
+  color: z.string(),
+  roof: z.string(),
+  icon: z.string(),
+});
+export type BuildingDef = z.infer<typeof BuildingDefSchema>;
+
 export const NameSetSchema = z.object({
   names: z.record(z.string(), z.object({ brand: z.string(), model: z.string() })),
 });
@@ -131,7 +162,13 @@ export const BalanceSchema = z.object({
     speedUpZlPerGameHour: z.number(),
   }),
   fuelPricePerL: z.number(),
-  fuel: z.object({ tankL: z.number().positive(), stationPremium: z.number().nonnegative() }),
+  fuel: z.object({ stationPremium: z.number().nonnegative() }),
+  buildings: z.object({
+    overflowSellFactor: z.number(),
+    outdoorWearPerDay: z.number(),
+    demolishFactor: z.number(),
+    cancelRefund: z.number(),
+  }),
   breakdown: z.object({
     perHour: z.object({ old: z.number(), mid: z.number(), new: z.number() }),
     conditionScale: z.number().positive(),
@@ -213,6 +250,7 @@ export const ContentSchema = z.object({
   crops: z.array(CropDefSchema),
   commodities: z.array(CommodityDefSchema),
   machines: z.array(MachineDefSchema),
+  buildings: z.array(BuildingDefSchema),
   starter: z.object({ tractorChoices: z.array(z.string()), equipment: z.array(z.string()) }),
   nameSets: z.object({
     real: z.record(z.string(), z.object({ brand: z.string(), model: z.string() })),

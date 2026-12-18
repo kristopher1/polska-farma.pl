@@ -9,6 +9,8 @@ import { WeatherFx } from './weatherFx';
 import { pointAlong } from '../core/roads';
 import { farmToParcelPath } from '../core/routes';
 import { drawMachine, OP_AFTER_COLOR } from './machines';
+import { pointInPolygon, yardCellAt, yardPoint, yardRect } from '../core/farmyard';
+import { footprint, placementBlocker } from '../core/systems/buildings';
 
 interface ParcelView {
   wp: WorldParcel;
@@ -32,6 +34,16 @@ export class MapRenderer {
   private overlay = new Graphics(); // postęp prac
   private roadsG = new Graphics();
   private buildingsG = new Graphics();
+  /** Budynki gracza na placu siedliska i siatka budowy (tryb budowy). */
+  private yardG = new Graphics();
+  private yardLabels = new Container();
+  private ghostG = new Graphics();
+  private yardKey = '';
+  private buildMode: { defId: string; rot: 0 | 1 } | null = null;
+  private ghost: { c: number; r: number } | null = null;
+  onBuildClick: (c: number, r: number) => void = () => {};
+  onBuildCancel: () => void = () => {};
+  onBuildingClick: (id: string) => void = () => {};
   private outlineG = new Graphics();
   private selectG = new Graphics();
   private machinesLayer = new Container();
@@ -89,10 +101,13 @@ export class MapRenderer {
       this.overlay,
       this.roadsG,
       this.buildingsG,
+      this.yardG,
       this.outlineG,
       this.selectG,
       this.machinesLayer,
       this.labels,
+      this.yardLabels,
+      this.ghostG,
     );
     this.app.stage.addChild(this.world, this.night, this.weatherFx.g);
     for (const wp of w.parcels) {
@@ -153,6 +168,139 @@ export class MapRenderer {
     }
     this.lastMonth = month;
     this.dirty = true;
+  }
+
+  // ── siedlisko ──
+  private yardSignature(): string {
+    const st = this.sim.state;
+    const t = st.clock.tick;
+    const parts = (st.buildings ?? []).map((b) => {
+      const job = b.jobId ? st.jobs.find((j) => j.id === b.jobId) : null;
+      const pct = job ? Math.floor(((t - job.start) / Math.max(1, job.end - job.start)) * 20) : 20;
+      return `${b.id}:${b.status}:${pct}`;
+    });
+    return `${parts.join(',')}|${this.buildMode ? 'B' : ''}|${Math.round(this.world.scale.x * 4)}`;
+  }
+
+  private drawYard(): void {
+    const y = this.sim.world.world.farmyard;
+    const g = this.yardG.clear();
+    this.yardLabels.removeChildren().forEach((c) => c.destroy());
+    this.dirty = true;
+    if (!y) return;
+    const s = this.world.scale.x || 1;
+    const st = this.sim.state;
+    if (this.buildMode) {
+      // siatka: komórki pod budowę jasne, poza działką – brak
+      g.poly(y.polygon.flat()).fill({ color: 0x000000, alpha: 0.25 });
+      for (let r = 0; r < y.rows; r++)
+        for (let c = 0; c < y.cols; c++)
+          if (y.buildable[r * y.cols + c]) g.poly(yardRect(y, c, r, 1, 1).flat());
+      g.fill({ color: 0xffffff, alpha: 0.06 }).stroke({ width: 0.6 / s, color: 0xffffff, alpha: 0.35 });
+    } else {
+      // plac: ubita nawierzchnia podwórza
+      g.poly(y.polygon.flat()).fill({ color: 0x8a8070, alpha: 0.55 });
+    }
+    for (const b of st.buildings ?? []) {
+      const def = this.sim.content.building(b.defId);
+      if (def.fixed) continue; // dom z mapy rysuje warstwa statyczna
+      const { w, h } = footprint(def, b.rot);
+      const rect = yardRect(y, b.c, b.r, w, h);
+      const ready = b.status === 'ready';
+      const job = b.jobId ? st.jobs.find((j) => j.id === b.jobId) : null;
+      const k = job
+        ? Math.max(0, Math.min(1, (st.clock.tick - job.start) / Math.max(1, job.end - job.start)))
+        : 1;
+      const center = yardPoint(y, b.c + w / 2, b.r + h / 2);
+      if (def.round) {
+        const rad = (Math.min(w, h) * y.cellM) / 2 - 0.3;
+        g.circle(center[0], center[1], rad)
+          .fill({ color: hex(def.color), alpha: ready ? 1 : 0.35 })
+          .stroke({ width: Math.max(0.15, 1 / s), color: 0x222222 });
+        if (ready) g.circle(center[0], center[1], rad * 0.45).fill(hex(def.roof));
+      } else {
+        g.poly(rect.flat())
+          .fill({ color: hex(def.color), alpha: ready ? 1 : 0.3 })
+          .stroke({ width: Math.max(0.15, 1 / s), color: 0x222222 });
+        if (ready) {
+          // dach dwuspadowy: kalenica wzdłuż dłuższego boku
+          const inset = yardRect(y, b.c + 0.15, b.r + 0.15, w - 0.3, h - 0.3);
+          g.poly(inset.flat()).fill({ color: hex(def.roof), alpha: 0.9 });
+          const ridge: [Pt, Pt] =
+            w >= h
+              ? [yardPoint(y, b.c + 0.15, b.r + h / 2), yardPoint(y, b.c + w - 0.15, b.r + h / 2)]
+              : [yardPoint(y, b.c + w / 2, b.r + 0.15), yardPoint(y, b.c + w / 2, b.r + h - 0.15)];
+          g.moveTo(ridge[0][0], ridge[0][1])
+            .lineTo(ridge[1][0], ridge[1][1])
+            .stroke({ width: Math.max(0.2, 1.2 / s), color: 0x000000, alpha: 0.45 });
+        } else {
+          // budowa: postęp narasta wzdłuż budynku, rusztowanie po obwodzie
+          const done = yardRect(y, b.c, b.r, Math.max(0.01, w * k), h);
+          g.poly(done.flat()).fill({ color: hex(def.color), alpha: 0.75 });
+        }
+      }
+      if (!ready) g.poly(rect.flat()).stroke({ width: Math.max(0.25, 2 / s), color: 0xf2c94c, alpha: 0.9 });
+      if (s > 1.2) {
+        const t = new Text({
+          text: ready ? def.icon : `🏗 ${Math.round(k * 100)}%`,
+          style: {
+            fontFamily: 'Inter, Segoe UI, sans-serif',
+            fontSize: 13,
+            fill: 0xffffff,
+            stroke: { color: 0x000000, width: 3 },
+          },
+        });
+        t.anchor.set(0.5);
+        t.scale.set(1 / s);
+        t.position.set(center[0], center[1]);
+        this.yardLabels.addChild(t);
+      }
+    }
+    this.drawGhost();
+  }
+
+  private drawGhost(): void {
+    const g = this.ghostG.clear();
+    this.dirty = true;
+    const y = this.sim.world.world.farmyard;
+    if (!y || !this.buildMode || !this.ghost) return;
+    const def = this.sim.content.building(this.buildMode.defId);
+    const { w, h } = footprint(def, this.buildMode.rot);
+    const ctx = { state: this.sim.state, content: this.sim.content, world: this.sim.world, events: [] };
+    const okPlace = !placementBlocker(ctx, def.id, this.ghost.c, this.ghost.r, this.buildMode.rot);
+    const s = this.world.scale.x || 1;
+    g.poly(yardRect(y, this.ghost.c, this.ghost.r, w, h).flat())
+      .fill({ color: okPlace ? 0x4caf50 : 0xe53935, alpha: 0.45 })
+      .stroke({ width: 2 / s, color: okPlace ? 0x81c784 : 0xff8a80 });
+  }
+
+  /** Tryb budowy: budynek-widmo za kursorem, klik stawia (zgłasza przez onBuildClick). */
+  setBuildMode(mode: { defId: string; rot: 0 | 1 } | null): void {
+    this.buildMode = mode;
+    if (!mode) this.ghost = null;
+    this.yardKey = '';
+    this.dirty = true;
+  }
+
+  private ghostAt(p: Pt): { c: number; r: number } | null {
+    const y = this.sim.world.world.farmyard;
+    if (!y || !this.buildMode) return null;
+    const def = this.sim.content.building(this.buildMode.defId);
+    const { w, h } = footprint(def, this.buildMode.rot);
+    const cell = yardCellAt(y, p);
+    // kursor w środku budynku
+    return { c: cell.c - Math.floor((w - 1) / 2), r: cell.r - Math.floor((h - 1) / 2) };
+  }
+
+  private buildingAt(p: Pt): string | null {
+    const y = this.sim.world.world.farmyard;
+    if (!y || !pointInPolygon(p, y.polygon)) return null;
+    const { c, r } = yardCellAt(y, p);
+    for (const b of this.sim.state.buildings ?? []) {
+      const { w, h } = footprint(this.sim.content.building(b.defId), b.rot);
+      if (c >= b.c && c < b.c + w && r >= b.r && r < b.r + h) return b.id;
+    }
+    return null;
   }
 
   private stripes(wp: WorldParcel, spacing: number): [Pt, Pt][] {
@@ -342,6 +490,15 @@ export class MapRenderer {
         }
         return;
       }
+      if (this.buildMode) {
+        const gh = this.ghostAt(this.screenToWorld(e.clientX - r.left, e.clientY - r.top));
+        if (gh?.c !== this.ghost?.c || gh?.r !== this.ghost?.r) {
+          this.ghost = gh;
+          this.drawGhost();
+        }
+        c.style.cursor = 'crosshair';
+        return;
+      }
       const id = this.parcelAt(this.screenToWorld(e.clientX - r.left, e.clientY - r.top));
       if (id !== this.hovered) {
         this.hovered = id;
@@ -352,11 +509,14 @@ export class MapRenderer {
     });
     c.addEventListener('pointerup', (e) => {
       const r = c.getBoundingClientRect();
-      if (drag && !drag.moved)
-        this.onParcelClick(
-          this.parcelAt(this.screenToWorld(e.clientX - r.left, e.clientY - r.top)),
-          e.shiftKey,
-        );
+      if (drag && !drag.moved) {
+        const p = this.screenToWorld(e.clientX - r.left, e.clientY - r.top);
+        const gh = this.buildMode ? this.ghostAt(p) : null;
+        const bid = this.buildMode ? null : this.buildingAt(p);
+        if (gh) this.onBuildClick(gh.c, gh.r);
+        else if (bid) this.onBuildingClick(bid);
+        else this.onParcelClick(this.parcelAt(p), e.shiftKey);
+      }
       drag = null;
       c.style.cursor = 'default';
     });
@@ -371,6 +531,10 @@ export class MapRenderer {
     );
     c.addEventListener('contextmenu', (e) => {
       e.preventDefault();
+      if (this.buildMode) {
+        this.onBuildCancel();
+        return;
+      }
       const r = c.getBoundingClientRect();
       this.onParcelContext(
         this.parcelAt(this.screenToWorld(e.clientX - r.left, e.clientY - r.top)),
@@ -417,6 +581,11 @@ export class MapRenderer {
     const month = tickToDate(st.clock.tick).month;
     if (month !== this.lastMonth) this.drawStatic();
     this.drawParcels();
+    const yk = this.yardSignature();
+    if (yk !== this.yardKey) {
+      this.yardKey = yk;
+      this.drawYard();
+    }
     const camera = `${this.world.position.x}|${this.world.position.y}|${this.world.scale.x}`;
     const moving = st.jobs.some((j) => j.data.kind === 'field' && j.start <= st.clock.tick);
     const now = performance.now();

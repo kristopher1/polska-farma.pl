@@ -520,7 +520,7 @@ Kolejność: najpierw to, co rozszerza istniejącą pętlę polową (bez nowych 
   Sprzedaż własnych maszyn handlarzowi z marżą (brak arbitrażu).
 - Zapis v4 (migracja v3 → v4).
 
-**M7 — Siedlisko i budowa**
+**M7 — Siedlisko i budowa** _(zrobione)_
 
 - Osobny widok siedliska: siatka budowy (np. 2 × 2 m) na działce z zabudową; tryb budowy z podglądem
   kolizji, obracanie, rozbiórka.
@@ -604,5 +604,13 @@ Kolejność: najpierw to, co rozszerza istniejącą pętlę polową (bez nowych 
   - **M6** (2026-12-18) – Etap 2, część 1: paliwo (zbiornik + stacja, cena dnia ON), awarie maszyn
     (przestój, koszt, ryzyko w oknie wysyłki), prognoza pogody na 7 dni z niepewnością, giełda
     maszyn używanych i sprzedaż maszyn, migracja v3→v4. Plan Etapu 2 rozpisany na M6–M9 (sekcja 7).
-  - Dalej: M7 – siedlisko i budowa (limity magazynu), potem M8 zwierzęta, M9 pracownicy.
+  - **M7** (2026-12-18) – siedlisko i budowa. Plac siedliska to wschodni koniec działki 227 (ok. 82 × 13 m,
+    siatka 2 × 2 m wzdłuż pasa), wycięty z pola: pole 227 ma teraz ok. 0,50 ha (ewid. 0,6039 ha).
+    Tryb budowy na mapie (widmo, R – obrót, PPM/Esc – anuluj), budowa jako zadanie w kolejce,
+    przerwanie (zwrot 70%) i rozbiórka. Katalog `data/buildings.json`: zbiorniki ON, garaż, wiata,
+    silos, magazyn zbożowy, przechowalnia, stodoła. Pojemności magazynów (zboża / okopowe / siano / ON):
+    nadwyżka zbioru idzie do skupu po 90% ceny. Maszyny bez miejsca pod dachem tracą stan, utrzymanie
+    budynków co miesiąc. Zapis v5 (dom i zbiornik stawiane przy wczytaniu starego zapisu).
+    Zmiana względem planu: zamiast osobnego widoku siedliska tryb budowy na mapie (ta sama kamera i kontekst).
+  - Dalej: M8 – zwierzęta (budynki inwentarskie na placu), M9 – pracownicy.
 - Przy przejęciu działki (zakup, dzierżawa) uprawa sąsiada zostaje u niego – bez darmowych plonów.

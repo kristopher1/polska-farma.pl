@@ -1,6 +1,7 @@
 import type { MachineDef, Operation } from '../content/schema';
 import type { Ctx } from '../ctx';
-import { addInventory, fmtAmount, log } from '../ctx';
+import { fmtAmount, log } from '../ctx';
+import { storeProduce } from './buildings';
 import { rngNext } from '../rng';
 import type { BaleLot, FieldJobData, MeadowState, ParcelState } from '../state';
 import { tickToDate } from '../time';
@@ -239,7 +240,7 @@ export function applyMeadowEffect(ctx: Ctx, d: FieldJobData): void {
       if (!b) break;
       // jakość przekłada się na ilość pełnowartościowej paszy w magazynie
       const amount = round2(b.tons * b.quality);
-      addInventory(ctx, b.commodity, amount);
+      storeProduce(ctx, b.commodity, amount);
       md.bales = null;
       log(
         ctx,

@@ -2,7 +2,7 @@ import type { Tick, Speed } from './time';
 import type { RngState } from './rng';
 import type { Operation, SoilClass } from './content/schema';
 
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 
 export type Difficulty = 'easy' | 'normal' | 'hard';
 
@@ -135,13 +135,34 @@ export interface DeliveryJobData {
   label: string;
 }
 
+export interface ConstructionJobData {
+  kind: 'construction';
+  buildingId: string;
+  label: string;
+}
+
+/** Budynek na placu siedliska: pozycja w komórkach siatki, obrót o 90° zamienia w ↔ h. */
+export interface BuildingInstance {
+  id: string;
+  defId: string;
+  c: number;
+  r: number;
+  rot: 0 | 1;
+  status: 'building' | 'ready';
+  /** Zadanie budowy (do anulowania / przyspieszenia). */
+  jobId: string | null;
+  placedTick: Tick;
+  /** Zapłacona cena (do zwrotu przy anulowaniu budowy). */
+  paid: number;
+}
+
 export interface Job {
   id: string;
   createdTick: Tick;
   start: Tick;
   end: Tick;
   phases: JobPhase[];
-  data: FieldJobData | DeliveryJobData;
+  data: FieldJobData | DeliveryJobData | ConstructionJobData;
   /** Czy skutek pracy (np. zasiew) został już naniesiony na działkę. */
   effectApplied?: boolean;
 }
@@ -151,6 +172,8 @@ export type LedgerCategory =
   | 'purchase-materials'
   | 'purchase-machine'
   | 'machine-sell'
+  | 'building'
+  | 'maintenance'
   | 'land-buy'
   | 'land-sell'
   | 'repair'
@@ -211,6 +234,8 @@ export interface GameState {
   weatherAhead: Weather[];
   /** Giełda maszyn używanych. */
   usedMachines: UsedListing[];
+  /** Budynki siedliska (plac z siatką budowy). */
+  buildings: BuildingInstance[];
   economy: {
     /** Indeks cen ziemi (1 = poziom startowy) i jego historia [dayIndex, indeks]. */
     landIndex: number;
