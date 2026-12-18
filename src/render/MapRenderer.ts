@@ -12,6 +12,7 @@ import { farmToParcelPath } from '../core/routes';
 import { drawMachine, OP_AFTER_COLOR } from './machines';
 import { pointInPolygon, yardCellAt, yardPoint, yardRect } from '../core/farmyard';
 import { footprint, placementBlocker } from '../core/systems/buildings';
+import { drawPad, drawRoof, drawShadow, drawSilo, drawTank, mapRoofColor, SHADOW_DIR } from './buildings';
 
 interface ParcelView {
   wp: WorldParcel;
@@ -214,25 +215,20 @@ export class MapRenderer {
           alpha: 0.5,
         });
 
-    // budynki: cień rzucony na SE, ściany, dach z kalenicą
+    // budynki z mapy: cień rzucony + dach dopasowany do obrysu (kierunek kalenicy wg dłuższego boku)
     const bgB = this.buildingsG.clear();
-    const off = Math.max(1.2, 2.5 * px);
-    for (const bd of w.buildings) bgB.poly(bd.polygon.flat().map((v, i) => v + off * (i % 2 ? 0.8 : 1)));
-    bgB.fill({ color: 0x000000, alpha: 0.32 });
-    for (const bd of w.buildings) {
+    const looks = w.buildings.map((bd) => ({ bd, look: mapRoofColor(bd.kind, hashString(bd.id)) }));
+    for (const { bd, look } of looks) drawShadow(bgB, bd.polygon, look.height);
+    bgB.fill({ color: 0x0a1206, alpha: 0.3 });
+    const detail = s > 1.1;
+    for (const { bd, look } of looks) {
       const farm = bd.id === w.farm.buildingId;
-      const roof = farm ? 0xb4552f : bd.kind === 'm' ? 0x9c5a44 : bd.kind === 'g' ? 0x8a6a52 : 0x7d7f84;
-      bgB
-        .poly(bd.polygon.flat())
-        .fill(roof)
-        .stroke({
-          width: farm ? 2 * px : Math.max(0.2, 0.8 * px),
-          color: farm ? PAL.player : shade(roof, -0.5),
-        });
-      if (s > 1.2)
-        bgB
-          .poly(bd.polygon.flat())
-          .stroke({ width: 1.2 * px, color: shade(roof, 0.3), alpha: 0.5, alignment: 1 });
+      drawRoof(bgB, bd.polygon, farm ? 0xb4552f : look.color, look.roof, {
+        px,
+        detail,
+        chimney: look.roof === 'hip',
+      });
+      if (farm) bgB.poly(bd.polygon.flat()).stroke({ width: 2 * px, color: PAL.player, alpha: 0.9 });
     }
     this.lastMonth = month;
     this.dirty = true;
@@ -280,42 +276,67 @@ export class MapRenderer {
         ? Math.max(0, Math.min(1, (st.clock.tick - job.start) / Math.max(1, job.end - job.start)))
         : 1;
       const center = yardPoint(y, b.c + w / 2, b.r + h / 2);
+      const px = 1 / s;
+      const detail = s > 1.1;
+      const height = def.round ? 9 : def.id.includes('tank') ? 2 : def.id === 'manure-pad' ? 0.8 : 5;
+      if (ready) {
+        // cień rzucony (na SE)
+        if (def.round) {
+          const rad = (Math.min(w, h) * y.cellM) / 2 - 0.3;
+          const k = height * 0.35;
+          g.circle(center[0] + SHADOW_DIR[0] * k, center[1] + SHADOW_DIR[1] * k, rad);
+        } else drawShadow(g, rect, height);
+        g.fill({ color: 0x0a1206, alpha: 0.3 });
+      }
       if (def.round) {
         const rad = (Math.min(w, h) * y.cellM) / 2 - 0.3;
-        g.circle(center[0], center[1], rad)
-          .fill({ color: hex(def.color), alpha: ready ? 1 : 0.35 })
-          .stroke({ width: Math.max(0.15, 1 / s), color: 0x222222 });
-        if (ready) g.circle(center[0], center[1], rad * 0.45).fill(hex(def.roof));
-      } else {
-        g.poly(rect.flat())
-          .fill({ color: hex(def.color), alpha: ready ? 1 : 0.3 })
-          .stroke({ width: Math.max(0.15, 1 / s), color: 0x222222 });
-        if (ready) {
-          // dach dwuspadowy: kalenica wzdłuż dłuższego boku
-          const inset = yardRect(y, b.c + 0.15, b.r + 0.15, w - 0.3, h - 0.3);
-          g.poly(inset.flat()).fill({ color: hex(def.roof), alpha: 0.9 });
-          const ridge: [Pt, Pt] =
-            w >= h
-              ? [yardPoint(y, b.c + 0.15, b.r + h / 2), yardPoint(y, b.c + w - 0.15, b.r + h / 2)]
-              : [yardPoint(y, b.c + w / 2, b.r + 0.15), yardPoint(y, b.c + w / 2, b.r + h - 0.15)];
-          g.moveTo(ridge[0][0], ridge[0][1])
-            .lineTo(ridge[1][0], ridge[1][1])
-            .stroke({ width: Math.max(0.2, 1.2 / s), color: 0x000000, alpha: 0.45 });
-        } else {
-          // budowa: postęp narasta wzdłuż budynku, rusztowanie po obwodzie
-          const done = yardRect(y, b.c, b.r, Math.max(0.01, w * k), h);
-          g.poly(done.flat()).fill({ color: hex(def.color), alpha: 0.75 });
+        if (ready) drawSilo(g, center, rad, hex(def.color), hex(def.roof), px);
+        else {
+          g.circle(center[0], center[1], rad).fill({ color: 0x9a968c, alpha: 0.5 });
+          g.circle(center[0], center[1], rad * k).stroke({
+            width: Math.max(0.3, 2 * px),
+            color: hex(def.color),
+          });
         }
+      } else if (ready) {
+        if (def.id.includes('tank')) {
+          g.poly(rect.flat()).fill({ color: 0x9c978c, alpha: 0.8 }); // betonowa taca
+          drawTank(g, rect, hex(def.color), px);
+        } else if (def.id === 'manure-pad') drawPad(g, rect, px);
+        else
+          drawRoof(
+            g,
+            rect,
+            hex(def.roof),
+            def.id === 'machine-shed' || def.id === 'grain-store' ? 'gable' : w * h <= 9 ? 'hip' : 'gable',
+            {
+              px,
+              detail,
+            },
+          );
+      } else {
+        // budowa: fundament, postęp ścian wzdłuż budynku, krokwie
+        g.poly(rect.flat()).fill({ color: 0xb8b2a6, alpha: 0.65 });
+        const done = yardRect(y, b.c, b.r, Math.max(0.01, w * k), h);
+        g.poly(done.flat()).fill({ color: hex(def.color), alpha: 0.85 });
+        if (detail)
+          for (let i = 0.5; i < w * k; i += 0.5) {
+            const p0 = yardPoint(y, b.c + i, b.r),
+              p1 = yardPoint(y, b.c + i, b.r + h);
+            g.moveTo(p0[0], p0[1]).lineTo(p1[0], p1[1]);
+          }
+        g.stroke({ width: Math.max(0.08, 0.6 * px), color: 0x6b4a2a, alpha: 0.8 });
       }
       if (!ready) g.poly(rect.flat()).stroke({ width: Math.max(0.25, 2 / s), color: 0xf2c94c, alpha: 0.9 });
       if (s > 1.2) {
         const t = new Text({
-          text: ready ? def.icon : `🏗 ${Math.round(k * 100)}%`,
+          text: ready ? def.name : `${def.name} · ${Math.round(k * 100)}%`,
           style: {
             fontFamily: 'Inter, Segoe UI, sans-serif',
-            fontSize: 13,
+            fontSize: 11,
+            fontWeight: '600',
             fill: 0xffffff,
-            stroke: { color: 0x000000, width: 3 },
+            stroke: { color: 0x0b0f14, width: 3 },
           },
         });
         t.anchor.set(0.5);
@@ -708,6 +729,13 @@ export class MapRenderer {
       mv.rotation = pose.heading;
       const s = this.world.scale.x;
       mv.scale.set(Math.max(1, 16 / (6 * s)));
+      // cień zawsze na SE – przeciwobrót wektora przesunięcia o kurs maszyny
+      const shadow = mv.children[0];
+      if (shadow?.label === 'shadow') {
+        const c = Math.cos(-pose.heading),
+          sn = Math.sin(-pose.heading);
+        shadow.position.set(0.45 * c - 0.55 * sn, 0.45 * sn + 0.55 * c);
+      }
     }
     for (const [id, mv] of this.machineViews)
       if (!seen.has(id)) {
