@@ -178,6 +178,10 @@ function wireEvents(sim: Simulation): void {
     if (j?.data.kind === 'field' && j.start <= sim.state.clock.tick) sound.play('engine');
   });
   b.on('JobCompleted', () => sound.play('done'));
+  b.on('Reminder', (e) => {
+    toast(`📝 ${e.text}`, 'bad');
+    sound.play('error');
+  });
   b.on('DayStarted', () => {
     if (sim.state.weather.kind === 'storm') sound.play('thunder');
   });

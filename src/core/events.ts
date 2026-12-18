@@ -34,7 +34,9 @@ export type DomainEvent =
   | { type: 'BuildingCompleted'; buildingId: string }
   | { type: 'BuildingRemoved'; buildingId: string }
   | { type: 'DayStarted'; dayIndex: number }
-  | { type: 'Log'; text: string; kind: 'info' | 'good' | 'bad'; tick: Tick };
+  | { type: 'Log'; text: string; kind: 'info' | 'good' | 'bad'; tick: Tick }
+  /** Ważny termin dla gracza (np. nabór dopłat) – UI pokazuje dymek, nie tylko wpis w dzienniku. */
+  | { type: 'Reminder'; text: string };
 
 export type EventOf<T extends DomainEvent['type']> = Extract<DomainEvent, { type: T }>;
 

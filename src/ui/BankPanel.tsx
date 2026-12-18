@@ -12,7 +12,7 @@ import {
   subsidyAmount,
   totalDebt,
 } from '../core/systems/bank';
-import { tickToDate } from '../core/time';
+import { dayOfYearOf, MONTH_NAMES_GEN, tickToDate } from '../core/time';
 import { fmtHa, fmtMoney } from './format';
 
 const sim = () => env.game!.sim;
@@ -124,6 +124,19 @@ function Subsidies() {
   const est = subsidyAmount(ctx, parcels, year, false);
   const active = subsidyAmount(ctx, parcels, year, true);
   const open = inSubsidyWindow(ctx);
+  // powód, dla którego wniosku nie da się teraz złożyć (pod przyciskiem)
+  const md = (w: [number, number]) => `${w[1]} ${MONTH_NAMES_GEN[w[0] - 1]}`;
+  const doy = tickToDate(sim().state.clock.tick).dayOfYear;
+  const startDoy = dayOfYearOf(b.window[0][0], b.window[0][1]);
+  const daysTo = (startDoy - doy + 365) % 365;
+  const missing = b.minHa - est.ha;
+  const blocker = !open
+    ? doy < startDoy
+      ? `Nabór wniosków rusza ${md(b.window[0])} – ${daysTo === 1 ? 'jutro' : `za ${daysTo} dni`}.`
+      : `Nabór zakończył się ${md(b.window[1])}. Następny od ${md(b.window[0])} (za ${daysTo} dni).`
+    : missing > 1e-9
+      ? `Brakuje ${fmtHa(missing)} do minimum ${b.minHa} ha użytków rolnych – kup albo weź w dzierżawę działkę.`
+      : null;
   return (
     <>
       <h3>Dopłaty obszarowe</h3>
@@ -165,9 +178,12 @@ function Subsidies() {
         </tbody>
       </table>
       {!claim && (
-        <button class="primary" disabled={!open} onClick={() => run({ type: 'ApplySubsidy' })}>
-          Złóż wniosek o dopłaty
-        </button>
+        <>
+          <button class="primary" disabled={!!blocker} onClick={() => run({ type: 'ApplySubsidy' })}>
+            Złóż wniosek o dopłaty
+          </button>
+          {blocker && <p class="small warn">{blocker}</p>}
+        </>
       )}
     </>
   );

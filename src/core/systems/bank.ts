@@ -2,7 +2,7 @@ import { perk } from './skills';
 import type { Ctx, Result } from '../ctx';
 import { addCash, fail, fmtMoney, log, newId, ok } from '../ctx';
 import type { FinanceState, Loan } from '../state';
-import { dateToTick, formatDate, tickToDate } from '../time';
+import { dateToTick, dayOfYearOf, formatDate, MONTH_NAMES_GEN, tickToDate } from '../time';
 import { herdValue } from './animals';
 import { landValue } from './land';
 import { machineValue } from './economy';
@@ -202,11 +202,39 @@ export function applySubsidy(ctx: Ctx): Result {
 }
 
 /** Codziennie: przypomnienie o wniosku, wypłata zaliczki i reszty. */
+/** Przypomnienia o naborze: pierwszy dzień, tydzień przed końcem i ostatni dzień – gdy brak wniosku. */
+function subsidyReminders(ctx: Ctx): void {
+  const b = ctx.content.balance.subsidies;
+  const doy = tickToDate(ctx.state.clock.tick).dayOfYear;
+  const start = dayOfYearOf(b.window[0][0], b.window[0][1]);
+  const end = dayOfYearOf(b.window[1][0], b.window[1][1]);
+  if (doy !== start && doy !== end - 7 && doy !== end) return;
+  const md = (w: [number, number]) => `${w[1]} ${MONTH_NAMES_GEN[w[0] - 1]}`;
+  const ha = farmedParcels(ctx).reduce((a, id) => a + ctx.world.parcel(id).areaHa, 0);
+  const missing = b.minHa - ha;
+  const when =
+    doy === start
+      ? `Ruszył nabór wniosków o dopłaty – potrwa do ${md(b.window[1])}.`
+      : doy === end
+        ? 'Dziś ostatni dzień naboru wniosków o dopłaty!'
+        : `Za tydzień (${md(b.window[1])}) kończy się nabór wniosków o dopłaty.`;
+  const what =
+    missing > 1e-9
+      ? ` Masz ${ha.toLocaleString('pl-PL', { maximumFractionDigits: 2 })} ha – brakuje ` +
+        `${missing.toLocaleString('pl-PL', { maximumFractionDigits: 2 })} ha do minimum ${b.minHa} ha. Kup albo weź w dzierżawę działkę.`
+      : ' Złóż wniosek w panelu Bank i dopłaty.';
+  log(ctx, when + what, 'bad');
+  ctx.events.push({ type: 'Reminder', text: when + what });
+}
+
 export function subsidiesDaily(ctx: Ctx): void {
   const b = ctx.content.balance.subsidies;
   const d = tickToDate(ctx.state.clock.tick);
   const claim = currentClaim(ctx);
-  if (!claim) return;
+  if (!claim) {
+    subsidyReminders(ctx);
+    return;
+  }
   if (d.month === b.advanceDate[0] && d.day === b.advanceDate[1] && claim.advancePaid === 0) {
     const amt = subsidyAmount(ctx, claim.parcels, claim.year, true);
     const adv = Math.round(amt.total * b.advanceShare * 100) / 100;

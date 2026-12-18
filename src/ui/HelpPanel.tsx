@@ -385,9 +385,9 @@ function Calendar() {
   // co się dzieje w danym miesiącu (z danych upraw + stałe terminy)
   const rows = MONTHS.map((name, i) => {
     const m = i + 1;
-    const mid = toDoy([m, 15]);
-    const first = toDoy([m, 1]);
-    const last = toDoy([m, DAYS_IN_MONTH[i]!]);
+    const mid = toDoy([m, 15]) - 1; // inWindow liczy dni roku od 0
+    const first = toDoy([m, 1]) - 1;
+    const last = toDoy([m, DAYS_IN_MONTH[i]!]) - 1;
     const sow = crops.filter(
       (x) =>
         inWindow(first, x.sowWindow[0], x.sowWindow[1]) ||
