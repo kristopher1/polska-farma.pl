@@ -203,13 +203,14 @@ function Market() {
                 <td>
                   {have > 0 && (
                     <button
-                      class="small primary"
+                      class={`small ${sel === cd.id ? 'primary' : ''}`}
+                      title="Wybierz ilość do sprzedaży"
                       onClick={(e) => {
                         e.stopPropagation();
-                        run({ type: 'SellCommodity', commodity: cd.id, amount: have });
+                        setSel(cd.id);
                       }}
                     >
-                      Sprzedaj
+                      Sprzedaj…
                     </button>
                   )}
                 </td>
@@ -218,12 +219,82 @@ function Market() {
           })}
         </tbody>
       </table>
+      <SellBox key={sel} commodity={sel} />
       <h3>
-        {c.commodity(sel).name} – {fmtMoney(sellPrice(pctx(), sel))}/t{' '}
+        {c.commodity(sel).name} – {fmtMoney(sellPrice(pctx(), sel))}/{c.commodity(sel).unit}{' '}
         <span class="small muted">(tydzień temu {fmtMoney(prev)})</span>
       </h3>
       <PriceChart data={hist} />
     </>
+  );
+}
+
+/** Sprzedaż części zapasu: ilość wpisana, suwakiem albo szybkim procentem. */
+function SellBox({ commodity }: { commodity: string }) {
+  const s = sim().state;
+  const cd = sim().content.commodity(commodity);
+  const have = s.inventory[commodity] ?? 0;
+  const step = cd.unit === 't' ? 0.1 : 1;
+  const round = (x: number) => Math.round(x / step) * step;
+  const [amount, setAmount] = useState(have);
+  if (!(have > 0)) return null;
+  const amt = Math.max(0, Math.min(have, amount));
+  const price = sellPrice(pctx(), commodity);
+  const set = (x: number) => setAmount(Math.max(0, Math.min(have, round(x))));
+  return (
+    <div class="sellbox notice">
+      <div class="row">
+        <b class="small">
+          Sprzedaj: {cd.name.toLowerCase()} · masz {fmtAmount(have, cd.unit)}
+        </b>
+        <span class="small">
+          {fmtAmount(amt, cd.unit)} × {fmtMoney(price)} = <b>{fmtMoney(amt * price)}</b>
+        </span>
+      </div>
+      <div class="row">
+        <input
+          type="range"
+          min="0"
+          max={have}
+          step={step}
+          value={amt}
+          aria-label="Ilość do sprzedaży"
+          onInput={(e) => set(+(e.target as HTMLInputElement).value)}
+        />
+        <input
+          type="number"
+          min="0"
+          max={have}
+          step={step}
+          value={+amt.toFixed(step < 1 ? 1 : 0)}
+          style={{ width: '90px' }}
+          aria-label={`Ilość (${cd.unit})`}
+          onInput={(e) => set(+(e.target as HTMLInputElement).value)}
+        />
+        <span class="small muted">{cd.unit}</span>
+      </div>
+      <div class="actions">
+        {[0.25, 0.5, 0.75].map((k) => (
+          <button key={k} class="small" onClick={() => set(have * k)}>
+            {k * 100}%
+          </button>
+        ))}
+        <button class="small" onClick={() => setAmount(have)}>
+          Wszystko
+        </button>
+        <button
+          class="small primary"
+          disabled={!(amt > 0)}
+          onClick={() => {
+            // „Wszystko” sprzedaje dokładny zapas (bez zaokrąglenia), reszta – wybraną ilość
+            if (run({ type: 'SellCommodity', commodity, amount: amt >= have - 1e-9 ? have : amt }))
+              setAmount(0);
+          }}
+        >
+          Sprzedaj {fmtAmount(amt, cd.unit)}
+        </button>
+      </div>
+    </div>
   );
 }
 

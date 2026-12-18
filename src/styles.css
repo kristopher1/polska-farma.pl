@@ -1896,3 +1896,18 @@ button.link:hover {
   background: color-mix(in srgb, var(--accent) 8%, transparent);
   border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
 }
+
+/* ── Skup: sprzedaż części zapasu ─────────────────────────────── */
+.sellbox {
+  margin: 8px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.sellbox .row {
+  align-items: center;
+  gap: 8px;
+}
+.sellbox input[type='range'] {
+  flex: 1;
+}
