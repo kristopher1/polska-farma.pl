@@ -24,6 +24,8 @@ export type PanelId =
   | 'jobs'
   | 'finance'
   | 'log'
+  | 'fields'
+  | 'help'
   | 'settings';
 
 export interface Toast {

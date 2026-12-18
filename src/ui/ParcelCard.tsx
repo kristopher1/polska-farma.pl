@@ -23,22 +23,31 @@ const USE_NAMES = {
   road: 'droga',
   other: 'inne',
 };
-const SURFACE_NAMES = {
+export const SURFACE_NAMES = {
   stubble: 'ściernisko',
   ploughed: 'zaorane',
   cultivated: 'uprawione (gotowe do siewu)',
   sown: 'zasiane',
   grass: 'ruń łąkowa',
 };
-const OPS: Operation[] = ['manure', 'lime', 'plough', 'cultivate', 'sow', 'fertilize', 'spray', 'harvest'];
-const MEADOW_OPS: Operation[] = ['mow', 'ted', 'rake', 'bale', 'wrap', 'collect'];
-const SWATH_NAMES = {
+export const OPS: Operation[] = [
+  'manure',
+  'lime',
+  'plough',
+  'cultivate',
+  'sow',
+  'fertilize',
+  'spray',
+  'harvest',
+];
+export const MEADOW_OPS: Operation[] = ['mow', 'ted', 'rake', 'bale', 'wrap', 'collect'];
+export const SWATH_NAMES = {
   mown: 'skoszona, leży w pokosie',
   tedded: 'przetrząśnięta, schnie',
   raked: 'zgrabiona w wały',
 };
 const km = (m: number) => (m / 1000).toLocaleString('pl-PL', { maximumFractionDigits: 2 });
-const OP_ICON: Record<Operation, string> = {
+export const OP_ICON: Record<Operation, string> = {
   plough: '⛏',
   cultivate: '〰',
   sow: '🌱',

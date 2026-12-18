@@ -20,14 +20,18 @@ import { BankPanel } from './BankPanel';
 import { VillagePanel } from './VillagePanel';
 import { SkillsPanel } from './SkillsPanel';
 import { Icon, type IconName } from './Icon';
+import { FieldsPanel } from './FieldsPanel';
+import { HelpPanel } from './HelpPanel';
 
 export const PANELS: { id: PanelId; icon: IconName; name: string; key: string; group: string }[] = [
   { id: 'farm', icon: 'dashboard', name: 'Pulpit', key: 'G', group: 'farm' },
+  { id: 'fields', icon: 'fields', name: 'Pola', key: 'E', group: 'farm' },
   { id: 'build', icon: 'build', name: 'Budowa', key: 'B', group: 'farm' },
   { id: 'animals', icon: 'animals', name: 'Zwierzęta', key: 'A', group: 'farm' },
   { id: 'workers', icon: 'workers', name: 'Pracownicy', key: 'P', group: 'farm' },
   { id: 'skills', icon: 'skills', name: 'Rozwój gospodarza', key: 'U', group: 'farm' },
   { id: 'log', icon: 'log', name: 'Dziennik', key: 'D', group: 'farm' },
+  { id: 'help', icon: 'help', name: 'Pomoc', key: 'I', group: 'farm' },
   { id: 'machines', icon: 'tractor', name: 'Maszyny', key: 'M', group: 'machines' },
   { id: 'dealer', icon: 'tractor', name: 'Salon maszyn', key: 'C', group: 'machines' },
   { id: 'jobs', icon: 'jobs', name: 'Zadania', key: 'Z', group: 'machines' },
@@ -54,6 +58,8 @@ export function Panel() {
   const title = id === 'settings' ? 'Ustawienia' : PANELS.find((p) => p.id === id)!.name;
   const body = {
     farm: <Farm />,
+    fields: <FieldsPanel />,
+    help: <HelpPanel />,
     build: <BuildPanel />,
     animals: <AnimalsPanel />,
     workers: <WorkersPanel />,
@@ -71,7 +77,10 @@ export function Panel() {
     settings: <Settings />,
   }[id];
   return (
-    <section class={`panel card ${id === 'dealer' || id === 'machines' ? 'wide' : ''}`} key={id}>
+    <section
+      class={`panel card ${id === 'dealer' || id === 'machines' || id === 'fields' || id === 'help' ? 'wide' : ''}`}
+      key={id}
+    >
       <div class="panel-head">
         <span class="panel-ico">
           <Icon name={id === 'settings' ? 'settings' : PANELS.find((p) => p.id === id)!.icon} size={18} />

@@ -1812,3 +1812,87 @@ h3 .count {
   background: rgba(255, 255, 255, 0.03);
   margin: 6px 0 4px;
 }
+
+/* ── Panel „Pola”: lista działek ─────────────────────────────── */
+.fields-filters {
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 6px 0;
+}
+.fields-filters select {
+  margin-left: auto;
+}
+.fields-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  align-items: center;
+  margin: 4px 0 8px;
+}
+.fields-sel {
+  margin-bottom: 8px;
+}
+.fields-table td {
+  vertical-align: top;
+}
+.fields-table td:first-child,
+.fields-table th:first-child {
+  width: 22px;
+}
+.fields-table .tag {
+  margin-left: 4px;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+.bar.thin {
+  height: 4px;
+  margin: 3px 0;
+  max-width: 160px;
+}
+.ops.compact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 0;
+}
+button.link {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--accent);
+  cursor: pointer;
+  font: inherit;
+}
+button.link:hover {
+  text-decoration: underline;
+}
+
+/* ── Panel „Pomoc” ───────────────────────────────────────────── */
+.help-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 4px 0 10px;
+}
+.help-body h3 {
+  margin-top: 14px;
+}
+.help-body p,
+.help-body li {
+  line-height: 1.5;
+}
+.help-body ul,
+.help-body ol {
+  padding-left: 20px;
+  margin: 4px 0 8px;
+}
+.help-body .table td,
+.help-body .table th {
+  font-size: 12px;
+}
+.help-body .tip {
+  padding: 8px 12px;
+  margin: 8px 0;
+  border-left: 3px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+}

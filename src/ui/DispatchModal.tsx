@@ -6,7 +6,7 @@ import { OP_NAMES } from '../core/systems/jobs';
 import { yieldPerHa } from '../core/systems/crops';
 import { knownPh, phFactor, rotationFactor } from '../core/systems/agronomy';
 import { freeCapacity, STORAGE_NAMES } from '../core/systems/buildings';
-import { meadowMachineBlocker } from '../core/systems/meadow';
+import { defaultRig } from './dispatchDefaults';
 import { formatClock, formatDate, inWindow, tickToDate, MONTH_NAMES_GEN } from '../core/time';
 import { fmtAmount, fmtHa, fmtHours, fmtMoney, fmtTicks } from './format';
 import { busyUntil, drivers } from '../core/systems/workers';
@@ -41,17 +41,11 @@ function Inner({
   const machines = Object.values(sim.state.machines);
   const implementsFor = machines.filter((m) => c.machine(m.defId).operations.includes(op));
   const tractors = machines.filter((m) => c.machine(m.defId).category === 'tractor');
-  const free = <T extends { busyJobId: string | null }>(xs: T[]) => xs.find((x) => !x.busyJobId) ?? xs[0];
-  // na łące domyślnie maszyna pasująca do stanu (np. TUR do bel okrągłych, prasa zwijająca do mokrej trawy)
   const ctx0 = { state: sim.state, content: c, world: sim.world, events: [] };
-  const fitting =
-    sim.world.parcel(parcelId).landUse === 'meadow'
-      ? implementsFor.filter((m) => !meadowMachineBlocker(ctx0, parcelId, op, c.machine(m.defId)))
-      : implementsFor;
-  const [implId, setImpl] = useState(free(fitting)?.id ?? free(implementsFor)?.id ?? '');
+  const [def0] = useState(() => defaultRig(sim, parcelId, op));
+  const [implId, setImpl] = useState(def0.implId);
   const iDef = implId ? c.machine(sim.state.machines[implId]!.defId) : null;
-  const okTractors = tractors.filter((t) => (c.machine(t.defId).powerHp ?? 0) >= (iDef?.requiredHp ?? 0));
-  const [trId, setTr] = useState(free(okTractors)?.id ?? free(tractors)?.id ?? '');
+  const [trId, setTr] = useState(def0.trId);
   const doy = tickToDate(sim.state.clock.tick).dayOfYear;
   const crops = c.crops.filter((x) => x.id !== 'grass');
   const [cropId, setCrop] = useState(

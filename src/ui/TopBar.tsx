@@ -139,6 +139,13 @@ export function TopBar() {
           <Icon name="save" />
         </button>
         <button
+          class={`icon-btn ${ui.panel.value === 'help' ? 'active' : ''}`}
+          title="Pomoc (I)"
+          onClick={() => openPanel('help')}
+        >
+          <Icon name="help" />
+        </button>
+        <button
           class={`icon-btn ${ui.panel.value === 'settings' ? 'active' : ''}`}
           title="Ustawienia"
           onClick={() => openPanel('settings')}
