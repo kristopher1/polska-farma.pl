@@ -47,6 +47,7 @@ export function newGame(content: Content, world: WorldIndex, opts: NewGameOption
     weatherAhead: [],
     usedMachines: [],
     buildings: [],
+    animals: { groups: {}, pending: {}, lastCollect: {}, feedBlocked: [], lastFeed: {} },
     economy: { landIndex: 1, landHistory: [], daily: [] },
     log: [],
     tutorial: opts.tutorial ? 0 : null,

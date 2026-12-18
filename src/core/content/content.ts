@@ -1,5 +1,6 @@
 import {
   ContentSchema,
+  type AnimalDef,
   type BuildingDef,
   type ContentData,
   type CropDef,
@@ -13,6 +14,7 @@ export interface Content extends ContentData {
   commodity(id: string): CommodityDef;
   machine(id: string): MachineDef;
   building(id: string): BuildingDef;
+  animal(id: string): AnimalDef;
   machineName(id: string): string;
   brandModel(id: string): { brand: string; model: string };
   /** Wybór nakładki nazw (prawdziwe / fikcyjne marki). */
@@ -25,6 +27,11 @@ export function buildContent(raw: unknown): Content {
   const commodities = new Map(data.commodities.map((c) => [c.id, c]));
   const machines = new Map(data.machines.map((m) => [m.id, m]));
   const buildings = new Map(data.buildings.map((b) => [b.id, b]));
+  const animals = new Map(data.animals.map((a) => [a.id, a]));
+  for (const a of data.animals) {
+    const ref = a.product?.commodity ?? a.fattening?.commodity;
+    if (ref && !commodities.has(ref)) throw new Error(`Zwierzę ${a.id}: nieznany towar ${ref}`);
+  }
   if (buildings.size !== data.buildings.length)
     throw new Error('Zdublowane id budynków w data/buildings.json');
   if (machines.size !== data.machines.length) throw new Error('Zdublowane id maszyn w data/machines.json');
@@ -55,6 +62,7 @@ export function buildContent(raw: unknown): Content {
     commodity: get(commodities, 'towar'),
     machine: get(machines, 'maszyna'),
     building: get(buildings, 'budynek'),
+    animal: get(animals, 'zwierzę'),
     machineName: (id) => {
       const n = brandModel(id);
       return `${n.brand} ${n.model}`.trim();

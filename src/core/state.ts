@@ -2,7 +2,7 @@ import type { Tick, Speed } from './time';
 import type { RngState } from './rng';
 import type { Operation, SoilClass } from './content/schema';
 
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 6;
 
 export type Difficulty = 'easy' | 'normal' | 'hard';
 
@@ -71,6 +71,8 @@ export interface ParcelState {
   busyJobId: string | null;
   /** Tylko łąki (tworzone leniwie przy pierwszej aktualizacji dziennej). */
   meadow?: MeadowState;
+  /** Obornik rozrzucony przed siewem – następna uprawa liczy się jako nawieziona. */
+  manured?: boolean;
   /** Ostatnie wykonane zabiegi (do karty działki). */
   lastOps: { op: Operation; tick: Tick }[];
 }
@@ -141,6 +143,36 @@ export interface ConstructionJobData {
   label: string;
 }
 
+/** Partia tuczników zakupiona razem (rośnie razem). */
+export interface PigBatch {
+  id: string;
+  count: number;
+  weightKg: number;
+  boughtTick: Tick;
+  readyNotified: boolean;
+}
+
+export interface AnimalGroup {
+  count: number;
+  health: number; // 0–100
+  /** Najedzenie z ostatniej doby (0–1). */
+  fed: number;
+  /** Tylko tuczniki: partie o różnej masie. */
+  batches?: PigBatch[];
+}
+
+export interface AnimalsState {
+  groups: Record<string, AnimalGroup>;
+  /** Produkty czekające na odbiór (mleko l, jaja szt.). */
+  pending: Record<string, number>;
+  /** Dzień ostatniego odbioru produktu. */
+  lastCollect: Record<string, number>;
+  /** Płody, których gracz nie chce skarmiać. */
+  feedBlocked: string[];
+  /** Zużycie pasz z ostatniej doby (do panelu). */
+  lastFeed: Record<string, number>;
+}
+
 /** Budynek na placu siedliska: pozycja w komórkach siatki, obrót o 90° zamienia w ↔ h. */
 export interface BuildingInstance {
   id: string;
@@ -174,6 +206,7 @@ export type LedgerCategory =
   | 'machine-sell'
   | 'building'
   | 'maintenance'
+  | 'animals'
   | 'land-buy'
   | 'land-sell'
   | 'repair'
@@ -236,6 +269,8 @@ export interface GameState {
   usedMachines: UsedListing[];
   /** Budynki siedliska (plac z siatką budowy). */
   buildings: BuildingInstance[];
+  /** Zwierzęta gospodarskie. */
+  animals: AnimalsState;
   economy: {
     /** Indeks cen ziemi (1 = poziom startowy) i jego historia [dayIndex, indeks]. */
     landIndex: number;

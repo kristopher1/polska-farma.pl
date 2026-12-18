@@ -15,6 +15,10 @@ function provides(def: BuildingDef): string {
   if (p.roots) out.push(`okopowe ${p.roots} t`);
   if (p.hay) out.push(`siano ${p.hay} t`);
   if (p.fuel) out.push(`ON ${fmtAmount(p.fuel, 'l')}`);
+  if (p.hens) out.push(`${p.hens} kur`);
+  if (p.pigs) out.push(`${p.pigs} tuczników`);
+  if (p.cows) out.push(`${p.cows} krów`);
+  if (p.manure) out.push(`obornik ${p.manure} t`);
   return out.join(' · ');
 }
 
@@ -22,7 +26,7 @@ function provides(def: BuildingDef): string {
 export function Capacities() {
   useGameVersion();
   const ctx = pctx();
-  const kinds: StorageKind[] = ['grain', 'roots', 'hay', 'fuel'];
+  const kinds: StorageKind[] = ['grain', 'roots', 'hay', 'fuel', 'manure'];
   const slots = machineSlots(ctx);
   const machines = Object.keys(sim().state.machines).length;
   return (
@@ -32,6 +36,7 @@ export function Capacities() {
           const cap = capacity(ctx, k),
             have = stored(ctx, k);
           const unit = k === 'fuel' ? 'l' : 't';
+          if (k === 'manure' && cap === 0) return null;
           const pct = cap > 0 ? Math.min(100, (have / cap) * 100) : 100;
           return (
             <tr key={k}>

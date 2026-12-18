@@ -15,10 +15,12 @@ import { PriceChart } from './PriceChart';
 import { THEME_NAMES, type Theme } from './theme';
 import { Farm, Finance } from './Dashboard';
 import { BuildPanel, Capacities } from './BuildPanel';
+import { AnimalsPanel } from './AnimalsPanel';
 
 export const PANELS: { id: PanelId; icon: string; name: string; key: string }[] = [
   { id: 'farm', icon: '▦', name: 'Pulpit', key: 'G' },
   { id: 'build', icon: '🏗', name: 'Budowa', key: 'B' },
+  { id: 'animals', icon: '🐄', name: 'Zwierzęta', key: 'A' },
   { id: 'machines', icon: '🚜', name: 'Maszyny', key: 'M' },
   { id: 'storage', icon: '▥', name: 'Magazyn', key: 'W' },
   { id: 'market', icon: '⇄', name: 'Skup', key: 'S' },
@@ -54,6 +56,7 @@ export function Panel() {
   const body = {
     farm: <Farm />,
     build: <BuildPanel />,
+    animals: <AnimalsPanel />,
     machines: <Machines />,
     storage: <Storage />,
     market: <Market />,
@@ -271,7 +274,7 @@ function Market() {
 function Shop() {
   const s = sim().state,
     c = sim().content;
-  const mats = c.commodities.filter((x) => !x.sellable);
+  const mats = c.commodities.filter((x) => !x.sellable && !x.produced);
   const [qty, setQty] = useState<Record<string, number>>({});
   const defaultQty = (id: string, unit: string) =>
     id === 'diesel' ? 500 : unit === 'l' ? 10 : unit === 'szt' ? 2 : 100;

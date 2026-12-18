@@ -531,7 +531,7 @@ Kolejność: najpierw to, co rozszerza istniejącą pętlę polową (bez nowych 
 - Budowa jako zadanie w kolejce (materiały, czas, koszt); utrzymanie budynków w kosztach rocznych.
 - Migracja: istniejące zapisy dostają budynek startowy i pojemności, które nie obcinają zapasów.
 
-**M8 — Zwierzęta**
+**M8 — Zwierzęta** _(zrobione)_
 
 - Kury nioski → tuczniki → bydło mleczne (odblokowanie budynkiem inwentarskim).
 - Dzienne żywienie z magazynu: zboże, siano, sianokiszonka, pasza z zakupu. Braki paszy obniżają
@@ -612,5 +612,14 @@ Kolejność: najpierw to, co rozszerza istniejącą pętlę polową (bez nowych 
     nadwyżka zbioru idzie do skupu po 90% ceny. Maszyny bez miejsca pod dachem tracą stan, utrzymanie
     budynków co miesiąc. Zapis v5 (dom i zbiornik stawiane przy wczytaniu starego zapisu).
     Zmiana względem planu: zamiast osobnego widoku siedliska tryb budowy na mapie (ta sama kamera i kontekst).
-  - Dalej: M8 – zwierzęta (budynki inwentarskie na placu), M9 – pracownicy.
+  - **M8** (2026-12-18) – zwierzęta: kury nioski (30 miejsc w domu, kurnik 200), tuczniki w partiach
+    (chlewnia 40, tucz 30 → 115 kg, sprzedaż wg masy i ceny żywca), krowy mleczne (obora 12).
+    Dzienne żywienie z magazynu: pasza treściwa i objętościowa, najpierw najtańsza, z możliwością
+    wyłączenia płodów; mieszanka paszowa w sklepie. Zdrowie (głód → spadek, padnięcia), weterynarz,
+    koszty bieżące. Mleko odbierane co 2 dni, jaja co tydzień (ceny rynkowe). Obornik na płycie
+    obornikowej, nowy zabieg „rozrzucanie obornika” (Fortschritt T 088) – uprawa po oborniku liczy
+    się jako nawieziona. Stado w majątku netto. Zapis v6.
+    Ograniczenie: plac siedliska (ok. 82 × 13 m) mieści obora + chlewnię albo oborę + magazyny –
+    do rozważenia powiększanie siedliska kosztem pola.
+  - Dalej: M9 – pracownicy.
 - Przy przejęciu działki (zakup, dzierżawa) uprawa sąsiada zostaje u niego – bez darmowych plonów.

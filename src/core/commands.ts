@@ -29,6 +29,7 @@ import { landValue } from './systems/land';
 import { breakdownRisk, rollBreakdown } from './systems/breakdowns';
 import { dealerOffer } from './systems/usedMarket';
 import { capacity, demolishBuilding, placeBuilding } from './systems/buildings';
+import { buyAnimals, callVet, sellAnimals, setFeedBlocked } from './systems/animals';
 import { formatClock, formatDate, hoursToTicks, type Speed, SPEEDS, TICKS_PER_DAY } from './time';
 
 /** Komendy gracza. Każda jest walidowana w rdzeniu; UI tylko je wysyła. */
@@ -60,6 +61,10 @@ export type Command =
   | { type: 'SellMachine'; machineId: string }
   | { type: 'PlaceBuilding'; defId: string; c: number; r: number; rot: 0 | 1 }
   | { type: 'DemolishBuilding'; buildingId: string }
+  | { type: 'BuyAnimals'; animalId: string; count: number }
+  | { type: 'SellAnimals'; animalId: string; count: number; batchId?: string }
+  | { type: 'CallVet'; animalId: string }
+  | { type: 'SetFeedBlocked'; commodity: string; blocked: boolean }
   | { type: 'RenameFarm'; name: string }
   | { type: 'SetTheme'; theme: 'yellow' | 'green' | 'red' | 'blue' }
   | { type: 'SetNameSet'; nameSet: 'real' | 'fictional' };
@@ -76,6 +81,9 @@ export function fieldOpBlocker(ctx: Ctx, parcelId: string, op: Operation): strin
   if (isMeadowOp(op)) return 'Koszenie i prasowanie wykonuje się na łąkach.';
   const c = st.crop;
   switch (op) {
+    case 'manure':
+      if (c) return 'Obornik rozrzuca się przed siewem – na ściernisko albo zaoraną działkę.';
+      return st.manured ? 'Obornik jest już rozrzucony – teraz siew.' : null;
     case 'plough':
       if (c) return 'Na działce rośnie uprawa – najpierw zbiór.';
       if (st.surface === 'ploughed') return 'Działka jest już zaorana.';
@@ -530,6 +538,14 @@ export function execute(ctx: Ctx, c: Command): Result {
       return placeBuilding(ctx, c.defId, c.c, c.r, c.rot);
     case 'DemolishBuilding':
       return demolishBuilding(ctx, c.buildingId);
+    case 'BuyAnimals':
+      return buyAnimals(ctx, c.animalId, c.count);
+    case 'SellAnimals':
+      return sellAnimals(ctx, c.animalId, c.count, c.batchId);
+    case 'CallVet':
+      return callVet(ctx, c.animalId);
+    case 'SetFeedBlocked':
+      return setFeedBlocked(ctx, c.commodity, c.blocked);
     case 'RenameFarm':
       if (c.name.trim().length < 2) return fail('Nazwa musi mieć co najmniej 2 znaki.');
       s.meta.farmName = c.name.trim().slice(0, 40);

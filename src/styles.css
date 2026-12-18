@@ -980,3 +980,23 @@ input[type='range'] {
 .caps td:first-child {
   white-space: nowrap;
 }
+
+/* ── M8: zwierzęta ── */
+.herd {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  margin-bottom: 8px;
+}
+.herd .batch {
+  padding: 2px 0;
+  border-top: 1px dashed var(--line);
+}
+.feedlist {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px 10px;
+}

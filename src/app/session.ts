@@ -197,6 +197,12 @@ function wireEvents(sim: Simulation): void {
     if (e.stage === 5)
       toast(`Działka ${sim.world.parcel(e.parcelId).nr}: uprawa dojrzała – czas na zbiór!`, 'good');
   });
+  b.on('AnimalsReady', (e) =>
+    toast(`Tuczniki gotowe do sprzedaży (${e.count} szt.) – panel Zwierzęta.`, 'good'),
+  );
+  b.on('AnimalsDied', (e) =>
+    toast(`Padło ${e.count} szt. – sprawdź paszę i zdrowie (panel Zwierzęta).`, 'bad'),
+  );
   b.on('MachineBrokeDown', (e) => {
     sound.play('error');
     const m = sim.state.machines[e.machineId];

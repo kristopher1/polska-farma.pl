@@ -19,6 +19,7 @@ export const OP_AFTER_COLOR: Record<Operation, { color: number; alpha: number }>
   bale: { color: 0x9fb35a, alpha: 0.6 },
   wrap: { color: 0x000000, alpha: 0 },
   collect: { color: 0x000000, alpha: 0 },
+  manure: { color: 0x5a4632, alpha: 0.55 },
 };
 
 /**

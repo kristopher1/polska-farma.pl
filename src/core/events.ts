@@ -29,6 +29,8 @@ export type DomainEvent =
   | { type: 'MachineBrokeDown'; machineId: string; jobId: string; cost: number }
   | { type: 'MachineSold'; machineId: string; price: number }
   | { type: 'BuildingPlaced'; buildingId: string }
+  | { type: 'AnimalsReady'; animalId: string; count: number }
+  | { type: 'AnimalsDied'; animalId: string; count: number }
   | { type: 'BuildingCompleted'; buildingId: string }
   | { type: 'BuildingRemoved'; buildingId: string }
   | { type: 'DayStarted'; dayIndex: number }

@@ -3,6 +3,7 @@ import { addCash, log } from '../ctx';
 import { rngNormal } from '../rng';
 import { dateToTick, formatDate, tickToDate, TICKS_PER_DAY } from '../time';
 import { landValue } from './land';
+import { herdValue } from './animals';
 
 /**
  * Ekonomia gospodarstwa: koniunktura na rynku ziemi, dzierżawy, odsetki, podatek rolny
@@ -115,6 +116,7 @@ export function netWorth(ctx: Ctx): {
   land: number;
   machines: number;
   stock: number;
+  animals: number;
   total: number;
 } {
   const s = ctx.state;
@@ -126,8 +128,9 @@ export function netWorth(ctx: Ctx): {
   let stock = 0;
   for (const [k, v] of Object.entries(s.inventory))
     stock += v * (s.market.prices[k] ?? ctx.content.commodity(k).basePrice);
-  const total = Math.round(s.cash + land + machines + stock);
-  return { cash: s.cash, land, machines, stock: Math.round(stock), total };
+  const animals = herdValue(ctx);
+  const total = Math.round(s.cash + land + machines + stock + animals);
+  return { cash: s.cash, land, machines, stock: Math.round(stock), animals, total };
 }
 
 /** Wywoływane raz na dobę (po cenach). */

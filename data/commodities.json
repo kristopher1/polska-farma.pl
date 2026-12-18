@@ -1,5 +1,5 @@
 {
-  "_opis": "Towary. basePrice w zł za jednostkę (t, kg, l). Zmienność dzienna (sigma) i spadek ceny w żniwa (harvestDip) sterują rynkiem. marketPrice: materiał o zmiennej cenie zakupu (notowanie dzienne, np. olej napędowy). storage: rodzaj magazynu na siedlisku (grain/roots/hay) – pojemność dają budynki.",
+  "_opis": "Towary. basePrice w zł za jednostkę (t, kg, l). Zmienność dzienna (sigma) i spadek ceny w żniwa (harvestDip) sterują rynkiem. marketPrice: materiał o zmiennej cenie zakupu (notowanie dzienne, np. olej napędowy). storage: rodzaj magazynu na siedlisku (grain/roots/hay) – pojemność dają budynki. feed: grupa paszy (grain – treściwa, roughage – objętościowa) i wartość względem 1 kg zboża / siana. collected: produkt zwierzęcy sprzedawany przy odbiorze (nie trafia do magazynu). produced: powstaje w gospodarstwie, nie do kupienia.",
   "commodities": [
     {
       "id": "wheat",
@@ -9,7 +9,11 @@
       "sigma": 0.012,
       "harvestDip": 0.1,
       "sellable": true,
-      "storage": "grain"
+      "storage": "grain",
+      "feed": {
+        "group": "grain",
+        "value": 1
+      }
     },
     {
       "id": "barley",
@@ -19,7 +23,11 @@
       "sigma": 0.012,
       "harvestDip": 0.1,
       "sellable": true,
-      "storage": "grain"
+      "storage": "grain",
+      "feed": {
+        "group": "grain",
+        "value": 1
+      }
     },
     {
       "id": "rye",
@@ -29,7 +37,11 @@
       "sigma": 0.013,
       "harvestDip": 0.1,
       "sellable": true,
-      "storage": "grain"
+      "storage": "grain",
+      "feed": {
+        "group": "grain",
+        "value": 0.95
+      }
     },
     {
       "id": "rapeseed",
@@ -49,7 +61,11 @@
       "sigma": 0.013,
       "harvestDip": 0.12,
       "sellable": true,
-      "storage": "grain"
+      "storage": "grain",
+      "feed": {
+        "group": "grain",
+        "value": 1.05
+      }
     },
     {
       "id": "sugar-beet",
@@ -59,7 +75,11 @@
       "sigma": 0.006,
       "harvestDip": 0.03,
       "sellable": true,
-      "storage": "roots"
+      "storage": "roots",
+      "feed": {
+        "group": "grain",
+        "value": 0.2
+      }
     },
     {
       "id": "potato",
@@ -69,7 +89,11 @@
       "sigma": 0.02,
       "harvestDip": 0.2,
       "sellable": true,
-      "storage": "roots"
+      "storage": "roots",
+      "feed": {
+        "group": "grain",
+        "value": 0.22
+      }
     },
     {
       "id": "hay",
@@ -79,7 +103,11 @@
       "sigma": 0.01,
       "harvestDip": 0.15,
       "sellable": true,
-      "storage": "hay"
+      "storage": "hay",
+      "feed": {
+        "group": "roughage",
+        "value": 1
+      }
     },
     {
       "id": "haylage",
@@ -89,7 +117,11 @@
       "sigma": 0.05,
       "harvestDip": 0.08,
       "sellable": true,
-      "storage": "hay"
+      "storage": "hay",
+      "feed": {
+        "group": "roughage",
+        "value": 0.55
+      }
     },
     {
       "id": "seed-wheat",
@@ -199,6 +231,60 @@
       "harvestDip": 0.03,
       "sellable": false,
       "marketPrice": true
+    },
+    {
+      "id": "milk",
+      "name": "Mleko",
+      "unit": "l",
+      "basePrice": 1.95,
+      "sigma": 0.006,
+      "harvestDip": 0,
+      "sellable": true,
+      "collected": true
+    },
+    {
+      "id": "eggs",
+      "name": "Jaja",
+      "unit": "szt",
+      "basePrice": 0.46,
+      "sigma": 0.008,
+      "harvestDip": 0,
+      "sellable": true,
+      "collected": true
+    },
+    {
+      "id": "pork-live",
+      "name": "Żywiec wieprzowy",
+      "unit": "kg",
+      "basePrice": 6.2,
+      "sigma": 0.012,
+      "harvestDip": 0,
+      "sellable": true,
+      "collected": true
+    },
+    {
+      "id": "feed-mix",
+      "name": "Mieszanka paszowa",
+      "unit": "kg",
+      "basePrice": 1.55,
+      "sigma": 0,
+      "harvestDip": 0,
+      "sellable": false,
+      "feed": {
+        "group": "grain",
+        "value": 1.15
+      }
+    },
+    {
+      "id": "manure",
+      "name": "Obornik",
+      "unit": "t",
+      "basePrice": 45,
+      "sigma": 0,
+      "harvestDip": 0,
+      "sellable": false,
+      "storage": "manure",
+      "produced": true
     }
   ]
 }

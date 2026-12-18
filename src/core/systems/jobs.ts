@@ -23,6 +23,7 @@ export const OP_NAMES: Record<Operation, string> = {
   bale: 'Prasowanie',
   wrap: 'Owijanie bel',
   collect: 'Zbiór bel',
+  manure: 'Rozrzucanie obornika',
 };
 
 export interface FieldPlan {
@@ -53,6 +54,8 @@ export function rigDefs(ctx: Ctx, tractor: MachineInstance | null, implement: Ma
 /** Materiał potrzebny do zabiegu (nasiona, nawóz, środek ochrony). */
 export function inputsFor(ctx: Ctx, op: Operation, parcelId: string, cropId: string | null) {
   const area = ctx.world.parcel(parcelId).areaHa;
+  if (op === 'manure')
+    return [{ commodity: 'manure', amount: Math.ceil(ctx.content.balance.manure.tPerHa * area * 10) / 10 }];
   const st = ctx.state.parcels[parcelId]!;
   const cid = op === 'sow' ? cropId : (st.crop?.cropId ?? null);
   if (!cid) return [];
@@ -103,7 +106,7 @@ export function planFieldWork(
   // uzupełnianie zbiornika: każdy dodatkowy kurs to dojazd tam i z powrotem + 15 min załadunku
   let refillH = 0;
   const cap = worker.capacity;
-  if (cap && inputs[0] && (cap.unit === 'kg' || cap.unit === 'l')) {
+  if (cap && inputs[0] && (cap.unit === 'kg' || cap.unit === 'l' || (op === 'manure' && cap.unit === 't'))) {
     const trips = Math.ceil(inputs[0].amount / cap.amount);
     refillH = Math.max(0, trips - 1) * (2 * travelH + 0.25);
   }
@@ -172,6 +175,9 @@ function applyFieldEffect(ctx: Ctx, job: Job, d: FieldJobData): void {
         st.surface = 'ploughed';
         st.crop = null;
         break;
+      case 'manure':
+        st.manured = true;
+        break;
       case 'cultivate':
         st.surface = 'cultivated';
         break;
@@ -184,11 +190,13 @@ function applyFieldEffect(ctx: Ctx, job: Job, d: FieldJobData): void {
           gdd: 0,
           stage: 0,
           sowFactor: prepared * sowTimingFactor(ctx, cropId, now),
-          fertilized: false,
+          // uprawa po oborniku liczy się jako nawieziona
+          fertilized: !!st.manured,
           sprayed: false,
           rainDays: 0,
           growDays: 0,
         };
+        st.manured = false;
         st.surface = 'sown';
         ctx.events.push({ type: 'CropSown', parcelId: d.parcelId, cropId });
         break;

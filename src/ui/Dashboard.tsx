@@ -4,6 +4,7 @@ import type { Simulation } from '../core';
 import { fieldOpBlocker } from '../core/commands';
 import { netWorth } from '../core/systems/economy';
 import { capacity } from '../core/systems/buildings';
+import { dailyNeed, feedStock } from '../core/systems/animals';
 import { STAGE_NAMES } from '../core/systems/crops';
 import { formatDate, inWindow, MONTH_NAMES_GEN, tickToDate, TICKS_PER_DAY } from '../core/time';
 import { LineChart, MonthBars } from './Charts';
@@ -100,6 +101,34 @@ function todos(s: Simulation): Todo[] {
       out.push({ ico: '⛏', text: `Działka ${nr} czeka na orkę (trwa okres siewu)`, parcelId: id });
     }
   }
+  // zwierzęta: pasza, zdrowie, gotowe tuczniki
+  const need = dailyNeed(ctx);
+  for (const grp of ['grain', 'roughage'] as const)
+    if (need[grp] > 0) {
+      const days = Math.floor(feedStock(ctx, grp) / need[grp]);
+      if (days < 5)
+        out.push({
+          ico: '🌾',
+          text: `Pasza ${grp === 'grain' ? 'treściwa' : 'objętościowa'} starczy na ${days} d – dokup albo odblokuj płody`,
+          urgent: days < 2,
+        });
+    }
+  for (const a of s.content.animals) {
+    const g = st.animals?.groups[a.id];
+    if (!g || g.count <= 0) continue;
+    if (g.health < 60)
+      out.push({
+        ico: '🩺',
+        text: `${a.name}: zdrowie ${Math.round(g.health)}% – wezwij weterynarza`,
+        urgent: true,
+      });
+    const ready = (g.batches ?? []).filter((b) => a.fattening && b.weightKg >= a.fattening.readyKg);
+    if (ready.length)
+      out.push({
+        ico: a.icon,
+        text: `${a.name}: ${ready.reduce((x, b) => x + b.count, 0)} szt. gotowych do sprzedaży`,
+      });
+  }
   const tank = st.inventory.diesel ?? 0;
   if (tank < capacity(ctx, 'fuel') * 0.15)
     out.push({
@@ -168,6 +197,7 @@ export function Farm() {
       </div>
       <p class="small muted">
         Ziemia {fmtMoney(worth.land)} · maszyny {fmtMoney(worth.machines)} · zapasy {fmtMoney(worth.stock)}
+        {worth.animals > 0 ? ` · zwierzęta ${fmtMoney(worth.animals)}` : ''}
       </p>
       <h3>Prognoza pogody</h3>
       <Forecast />
@@ -284,6 +314,9 @@ const CATEGORY_NAMES: Record<string, string> = {
   'purchase-materials': 'Materiały',
   'purchase-machine': 'Maszyny',
   'machine-sell': 'Sprzedaż maszyn',
+  building: 'Budowa',
+  maintenance: 'Utrzymanie budynków',
+  animals: 'Zwierzęta (zakup, utrzymanie, weterynarz)',
   'land-buy': 'Zakup ziemi',
   'land-sell': 'Sprzedaż ziemi',
   repair: 'Naprawy',

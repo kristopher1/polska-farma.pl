@@ -9,7 +9,17 @@ import type { Content } from '../core/content/content';
 
 export type Phase = 'loading' | 'menu' | 'newgame' | 'playing' | 'error';
 export type PanelId =
-  'farm' | 'build' | 'machines' | 'storage' | 'market' | 'shop' | 'jobs' | 'finance' | 'log' | 'settings';
+  | 'farm'
+  | 'build'
+  | 'animals'
+  | 'machines'
+  | 'storage'
+  | 'market'
+  | 'shop'
+  | 'jobs'
+  | 'finance'
+  | 'log'
+  | 'settings';
 
 export interface Toast {
   id: number;

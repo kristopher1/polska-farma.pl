@@ -7,6 +7,7 @@ import { v1_to_v2 } from './v1_to_v2';
 import { v2_to_v3 } from './v2_to_v3';
 import { v3_to_v4 } from './v3_to_v4';
 import { v4_to_v5 } from './v4_to_v5';
+import { v5_to_v6 } from './v5_to_v6';
 
 /**
  * Łańcuch migracji: zapis z dowolnej wersji → bieżąca SCHEMA_VERSION.
@@ -18,6 +19,7 @@ const STEPS: Record<number, Step> = {
   2: v2_to_v3,
   3: v3_to_v4,
   4: v4_to_v5,
+  5: v5_to_v6,
 };
 
 export function migrate(raw: unknown, content: Content, world: WorldIndex): GameState {

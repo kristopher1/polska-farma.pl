@@ -1,5 +1,5 @@
 {
-  "_opis": "Budynki siedliska. Wymiary w komórkach siatki 2 × 2 m (w – wzdłuż pasa, h – w poprzek). provides: miejsca na maszyny (machineSlots), pojemności magazynów (grain/roots/hay w t, fuel w l). buildDays – czas budowy, maintenancePerYear – ułamek ceny rocznie (utrzymanie i ubezpieczenie).",
+  "_opis": "Budynki siedliska. Wymiary w komórkach siatki 2 × 2 m (w – wzdłuż pasa, h – w poprzek). provides: miejsca na maszyny (machineSlots), pojemności magazynów (grain/roots/hay w t, fuel w l). buildDays – czas budowy, maintenancePerYear – ułamek ceny rocznie (utrzymanie i ubezpieczenie). Miejsca dla zwierząt: hens/pigs/cows (szt.), obornik: manure (t).",
   "buildings": [
     {
       "id": "start-house",
@@ -10,7 +10,14 @@
       "price": 0,
       "buildDays": 0,
       "maintenancePerYear": 0,
-      "provides": { "machineSlots": 4, "grain": 25, "roots": 10, "hay": 8 },
+      "provides": {
+        "machineSlots": 4,
+        "grain": 25,
+        "roots": 10,
+        "hay": 8,
+        "hens": 30,
+        "manure": 10
+      },
       "fixed": true,
       "color": "#a0522d",
       "roof": "#6e3b22",
@@ -25,7 +32,9 @@
       "price": 9000,
       "buildDays": 2,
       "maintenancePerYear": 0.01,
-      "provides": { "fuel": 2000 },
+      "provides": {
+        "fuel": 2000
+      },
       "color": "#2e7d32",
       "roof": "#1b5e20",
       "icon": "⛽"
@@ -39,7 +48,9 @@
       "price": 19000,
       "buildDays": 3,
       "maintenancePerYear": 0.01,
-      "provides": { "fuel": 5000 },
+      "provides": {
+        "fuel": 5000
+      },
       "color": "#2e7d32",
       "roof": "#1b5e20",
       "icon": "⛽"
@@ -53,7 +64,9 @@
       "price": 32000,
       "buildDays": 14,
       "maintenancePerYear": 0.01,
-      "provides": { "machineSlots": 2 },
+      "provides": {
+        "machineSlots": 2
+      },
       "color": "#b0a090",
       "roof": "#7a3b2e",
       "icon": "🏚"
@@ -67,7 +80,9 @@
       "price": 48000,
       "buildDays": 10,
       "maintenancePerYear": 0.012,
-      "provides": { "machineSlots": 6 },
+      "provides": {
+        "machineSlots": 6
+      },
       "color": "#8d8d8d",
       "roof": "#5d6d7e",
       "icon": "🛖"
@@ -81,7 +96,9 @@
       "price": 38000,
       "buildDays": 7,
       "maintenancePerYear": 0.01,
-      "provides": { "grain": 60 },
+      "provides": {
+        "grain": 60
+      },
       "round": true,
       "color": "#c9ccd1",
       "roof": "#9aa1a9",
@@ -96,7 +113,9 @@
       "price": 85000,
       "buildDays": 21,
       "maintenancePerYear": 0.01,
-      "provides": { "grain": 150 },
+      "provides": {
+        "grain": 150
+      },
       "color": "#d8c9a8",
       "roof": "#8e5b3a",
       "icon": "🌾"
@@ -110,7 +129,9 @@
       "price": 62000,
       "buildDays": 18,
       "maintenancePerYear": 0.012,
-      "provides": { "roots": 120 },
+      "provides": {
+        "roots": 120
+      },
       "color": "#bfae94",
       "roof": "#6d5a45",
       "icon": "🥔"
@@ -124,10 +145,78 @@
       "price": 52000,
       "buildDays": 16,
       "maintenancePerYear": 0.01,
-      "provides": { "hay": 90 },
+      "provides": {
+        "hay": 90
+      },
       "color": "#a1704a",
       "roof": "#5b3a24",
       "icon": "🌿"
+    },
+    {
+      "id": "henhouse",
+      "name": "Kurnik (200 kur)",
+      "category": "animals",
+      "w": 6,
+      "h": 4,
+      "price": 26000,
+      "buildDays": 12,
+      "maintenancePerYear": 0.012,
+      "provides": {
+        "hens": 200
+      },
+      "color": "#d9c7a0",
+      "roof": "#8b4a2b",
+      "icon": "🐔"
+    },
+    {
+      "id": "piggery",
+      "name": "Chlewnia (40 tuczników)",
+      "category": "animals",
+      "w": 9,
+      "h": 5,
+      "price": 72000,
+      "buildDays": 24,
+      "maintenancePerYear": 0.012,
+      "provides": {
+        "pigs": 40,
+        "manure": 10
+      },
+      "color": "#e0c9b5",
+      "roof": "#7d3f2a",
+      "icon": "🐷"
+    },
+    {
+      "id": "cowshed",
+      "name": "Obora (12 krów)",
+      "category": "animals",
+      "w": 12,
+      "h": 5,
+      "price": 125000,
+      "buildDays": 35,
+      "maintenancePerYear": 0.012,
+      "provides": {
+        "cows": 12,
+        "manure": 15
+      },
+      "color": "#e8e0d0",
+      "roof": "#6b3a2a",
+      "icon": "🐄"
+    },
+    {
+      "id": "manure-pad",
+      "name": "Płyta obornikowa 80 t",
+      "category": "storage",
+      "w": 5,
+      "h": 4,
+      "price": 16000,
+      "buildDays": 6,
+      "maintenancePerYear": 0.008,
+      "provides": {
+        "manure": 80
+      },
+      "color": "#5d4a36",
+      "roof": "#4a3a2a",
+      "icon": "💩"
     }
   ]
 }

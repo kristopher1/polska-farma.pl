@@ -27,7 +27,7 @@ const SURFACE_NAMES = {
   sown: 'zasiane',
   grass: 'ruń łąkowa',
 };
-const OPS: Operation[] = ['plough', 'cultivate', 'sow', 'fertilize', 'spray', 'harvest'];
+const OPS: Operation[] = ['manure', 'plough', 'cultivate', 'sow', 'fertilize', 'spray', 'harvest'];
 const MEADOW_OPS: Operation[] = ['mow', 'ted', 'rake', 'bale', 'wrap', 'collect'];
 const SWATH_NAMES = {
   mown: 'skoszona, leży w pokosie',
@@ -49,6 +49,7 @@ const OP_ICON: Record<Operation, string> = {
   bale: '▣',
   wrap: '◎',
   collect: '🚜',
+  manure: '🟫',
 };
 
 export function ParcelCard() {
@@ -167,6 +168,7 @@ export function ParcelCard() {
                 ) : (
                   SURFACE_NAMES[st.surface]
                 )}
+                {st.manured && <span class="small green"> · obornik rozrzucony</span>}
               </td>
             </tr>
           )}

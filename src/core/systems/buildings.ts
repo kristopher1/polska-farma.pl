@@ -5,6 +5,7 @@ import type { BuildingInstance, Job } from '../state';
 import { hoursToTicks } from '../time';
 import { machineValue } from './economy';
 import { sellPrice } from './market';
+import { animalsBlockDemolish } from './animals';
 
 /**
  * Siedlisko: budynki na siatce placu, pojemności magazynów, miejsca pod dachem dla maszyn,
@@ -16,6 +17,7 @@ export const STORAGE_NAMES: Record<StorageKind, string> = {
   roots: 'Ziemniaki i buraki',
   hay: 'Siano i sianokiszonka',
   fuel: 'Olej napędowy',
+  manure: 'Obornik',
 };
 
 /** Wymiary budynku w komórkach po obrocie. */
@@ -231,7 +233,9 @@ export function demolishBuilding(ctx: Ctx, id: string): Result {
     log(ctx, `Przerwano budowę: ${def.name}. Zwrot ${fmtMoney(refund)} (materiały odsprzedane).`);
     return ok();
   }
-  for (const kind of ['grain', 'roots', 'hay', 'fuel'] as const) {
+  const herd = animalsBlockDemolish(ctx, def.id);
+  if (herd) return fail(herd);
+  for (const kind of ['grain', 'roots', 'hay', 'fuel', 'manure'] as const) {
     const cap = def.provides[kind] ?? 0;
     if (cap > 0 && capacity(ctx, kind) - cap + 1e-9 < stored(ctx, kind))
       return fail(

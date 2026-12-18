@@ -361,6 +361,24 @@
       "operations": ["collect"],
       "icon": "loader",
       "color": "#455a64"
+    },
+    {
+      "id": "manure-spreader-t088",
+      "category": "spreader",
+      "tier": "eastern",
+      "ageClass": "old",
+      "requiredHp": 45,
+      "workWidthM": 6,
+      "workSpeedKmh": 7,
+      "roadSpeedKmh": 25,
+      "capacity": {
+        "amount": 5,
+        "unit": "t"
+      },
+      "price": 9800,
+      "operations": ["manure"],
+      "icon": "trailer",
+      "color": "#2e6b3a"
     }
   ],
   "starter": {

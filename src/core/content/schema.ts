@@ -37,7 +37,13 @@ export const CommodityDefSchema = z.object({
   /** Materiał o zmiennej cenie zakupu (notowanie dzienne), np. olej napędowy. */
   marketPrice: z.boolean().optional(),
   /** Rodzaj magazynu na siedlisku (pojemność dają budynki); brak = bez limitu. */
-  storage: z.enum(['grain', 'roots', 'hay']).optional(),
+  storage: z.enum(['grain', 'roots', 'hay', 'manure']).optional(),
+  /** Pasza: grupa (treściwa / objętościowa) i wartość względem 1 kg zboża / siana. */
+  feed: z.object({ group: z.enum(['grain', 'roughage']), value: z.number().positive() }).optional(),
+  /** Produkt zwierzęcy sprzedawany przy odbiorze (mleko, jaja, żywiec) – nie trafia do magazynu. */
+  collected: z.boolean().optional(),
+  /** Powstaje w gospodarstwie (obornik) – nie do kupienia w sklepie. */
+  produced: z.boolean().optional(),
 });
 export type CommodityDef = z.infer<typeof CommodityDefSchema>;
 
@@ -56,6 +62,8 @@ export const OPERATIONS = [
   'bale',
   'wrap',
   'collect',
+  // obornik: rozrzucanie przed orką / siewem
+  'manure',
 ] as const;
 export const OperationSchema = z.enum(OPERATIONS);
 export type Operation = z.infer<typeof OperationSchema>;
@@ -98,7 +106,41 @@ export const MachineDefSchema = z.object({
 });
 export type MachineDef = z.infer<typeof MachineDefSchema>;
 
-export const STORAGE_KINDS = ['grain', 'roots', 'hay', 'fuel'] as const;
+export const STORAGE_KINDS = ['grain', 'roots', 'hay', 'fuel', 'manure'] as const;
+export const ANIMAL_PLACES = ['hens', 'pigs', 'cows'] as const;
+export type AnimalPlace = (typeof ANIMAL_PLACES)[number];
+
+export const AnimalDefSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  unit: z.string(),
+  icon: z.string(),
+  place: z.enum(ANIMAL_PLACES),
+  price: z.number().positive(),
+  saleValue: z.number().nonnegative(),
+  ration: z.object({ grain: z.number().nonnegative(), roughage: z.number().nonnegative() }),
+  product: z
+    .object({
+      commodity: z.string(),
+      perDay: z.number().positive(),
+      collectEveryDays: z.number().int().positive(),
+    })
+    .optional(),
+  fattening: z
+    .object({
+      startKg: z.number().positive(),
+      gainKgPerDay: z.number().positive(),
+      readyKg: z.number().positive(),
+      maxKg: z.number().positive(),
+      commodity: z.string(),
+    })
+    .optional(),
+  manurePerDay: z.number().nonnegative(),
+  upkeepPerDay: z.number().nonnegative(),
+  vetCostPerHead: z.number().nonnegative(),
+  buyStep: z.number().int().positive(),
+});
+export type AnimalDef = z.infer<typeof AnimalDefSchema>;
 export type StorageKind = (typeof STORAGE_KINDS)[number];
 
 export const BuildingDefSchema = z.object({
@@ -117,6 +159,10 @@ export const BuildingDefSchema = z.object({
     roots: z.number().nonnegative().optional(),
     hay: z.number().nonnegative().optional(),
     fuel: z.number().nonnegative().optional(),
+    manure: z.number().nonnegative().optional(),
+    hens: z.number().int().nonnegative().optional(),
+    pigs: z.number().int().nonnegative().optional(),
+    cows: z.number().int().nonnegative().optional(),
   }),
   /** Budynek istniejący (z mapy) – nie do rozbiórki ani kupna. */
   fixed: z.boolean().optional(),
@@ -163,6 +209,16 @@ export const BalanceSchema = z.object({
   }),
   fuelPricePerL: z.number(),
   fuel: z.object({ stationPremium: z.number().nonnegative() }),
+  animals: z.object({
+    healthGainFed: z.number(),
+    healthLossUnfed: z.number(),
+    sickHealth: z.number(),
+    baseDeathChance: z.number(),
+    sickDeathChance: z.number(),
+    vetHealth: z.number(),
+    newAnimalHealth: z.number(),
+  }),
+  manure: z.object({ tPerHa: z.number().positive() }),
   buildings: z.object({
     overflowSellFactor: z.number(),
     outdoorWearPerDay: z.number(),
@@ -251,6 +307,7 @@ export const ContentSchema = z.object({
   commodities: z.array(CommodityDefSchema),
   machines: z.array(MachineDefSchema),
   buildings: z.array(BuildingDefSchema),
+  animals: z.array(AnimalDefSchema),
   starter: z.object({ tractorChoices: z.array(z.string()), equipment: z.array(z.string()) }),
   nameSets: z.object({
     real: z.record(z.string(), z.object({ brand: z.string(), model: z.string() })),

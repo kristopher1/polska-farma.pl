@@ -209,5 +209,19 @@
     "outdoorWearPerDay": 0.02,
     "demolishFactor": 0.08,
     "cancelRefund": 0.7
+  },
+  "animals": {
+    "_opis": "Zwierzęta: zdrowie spada przy niedożywieniu (healthLossUnfed × niedobór), rośnie przy pełnej dawce. Padnięcia: dzienne prawdopodobieństwo bazowe, przy zdrowiu < sickHealth – sickDeathChance. Wydajność = najedzenie × (0,5 + 0,5 × zdrowie).",
+    "healthGainFed": 2,
+    "healthLossUnfed": 18,
+    "sickHealth": 35,
+    "baseDeathChance": 5e-5,
+    "sickDeathChance": 0.004,
+    "vetHealth": 95,
+    "newAnimalHealth": 90
+  },
+  "manure": {
+    "_opis": "Obornik: dawka t/ha przy rozrzucaniu; uprawa po oborniku liczy się jako nawieziona.",
+    "tPerHa": 25
   }
 }
