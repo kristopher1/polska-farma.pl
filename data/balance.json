@@ -45,7 +45,9 @@
   },
   "wear": {
     "conditionPerWorkHour": 0.4,
-    "repairCostPerPointPerHp": 6
+    "repairCostPerPointPerHp": 6,
+    "_opis_repair": "Koszt naprawy: brakujące punkty × KM × repairCostPerPointPerHp, ale najwyżej repairMaxPriceShare ceny nowej maszyny za pełną naprawę (0 → 100%). Próg ≥ 0,4 (wzrost wartości odsprzedaży), żeby „napraw i sprzedaj” nie dawało zysku.",
+    "repairMaxPriceShare": 0.5
   },
   "delivery": {
     "materialsHours": 4,

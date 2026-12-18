@@ -220,7 +220,11 @@ export const BalanceSchema = z.object({
     dirtSpeedFactor: z.number(),
     offroadSpeedFactor: z.number(),
   }),
-  wear: z.object({ conditionPerWorkHour: z.number(), repairCostPerPointPerHp: z.number() }),
+  wear: z.object({
+    conditionPerWorkHour: z.number(),
+    repairCostPerPointPerHp: z.number(),
+    repairMaxPriceShare: z.number(),
+  }),
   delivery: z.object({
     materialsHours: z.number(),
     machineHours: z.number(),

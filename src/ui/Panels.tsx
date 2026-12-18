@@ -1,3 +1,4 @@
+import { Fragment } from 'preact';
 import { useState } from 'preact/hooks';
 import { env, setGfx, ui, type PanelId, useGameVersion } from '../app/store';
 import { sound } from '../audio/sound';
@@ -140,42 +141,68 @@ function FuelTank() {
 
 function StorageTable({ items }: { items: [string, number][] }) {
   const c = sim().content;
+  const [sel, setSel] = useState<string | null>(null);
+  const selOk = sel && items.some(([k]) => k === sel) ? sel : null;
   return (
-    <table class="table">
-      <thead>
-        <tr>
-          <th>Towar</th>
-          <th>Ilość</th>
-          <th>Wartość</th>
-        </tr>
-      </thead>
-      <tbody>
-        {items.map(([k, v]) => {
-          const cd = c.commodity(k);
-          const price = cd.sellable ? sellPrice(pctx(), k) : cd.basePrice;
-          return (
-            <tr key={k}>
-              <td>{cd.name}</td>
-              <td>{fmtAmount(v, cd.unit)}</td>
-              <td>{cd.sellable ? fmtMoney(v * price) : <span class="muted">materiał</span>}</td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </table>
+    <>
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Towar</th>
+            <th>Ilość</th>
+            <th>Wartość</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {items.map(([k, v]) => {
+            const cd = c.commodity(k);
+            const price = cd.sellable ? sellPrice(pctx(), k) : cd.basePrice;
+            return (
+              <Fragment key={k}>
+                <tr class={selOk === k ? 'sel' : ''}>
+                  <td>{cd.name}</td>
+                  <td>{fmtAmount(v, cd.unit)}</td>
+                  <td>{cd.sellable ? fmtMoney(v * price) : <span class="muted">materiał</span>}</td>
+                  <td>
+                    {cd.sellable && (
+                      <button
+                        class={`small ${selOk === k ? 'primary' : ''}`}
+                        title="Wybierz ilość do sprzedaży"
+                        onClick={() => setSel(selOk === k ? null : k)}
+                      >
+                        Sprzedaj…
+                      </button>
+                    )}
+                  </td>
+                </tr>
+                {selOk === k && (
+                  <tr class="expand">
+                    <td colSpan={4}>
+                      <SellBox commodity={k} />
+                    </td>
+                  </tr>
+                )}
+              </Fragment>
+            );
+          })}
+        </tbody>
+      </table>
+    </>
   );
 }
 
 function Market() {
   const s = sim().state,
     c = sim().content;
-  const [sel, setSel] = useState('wheat');
+  const [sel, setSel] = useState<string | null>(null);
   const sellable = c.commodities.filter((x) => x.sellable);
-  const hist = s.market.history[sel] ?? [];
-  const prev = hist.length > 8 ? hist[hist.length - 8]![1] : (hist[0]?.[1] ?? 0);
+  const toggle = (id: string) => setSel(sel === id ? null : id);
   return (
     <>
-      <p class="small muted">Ceny zmieniają się codziennie; w żniwa spadają. Wykres: ostatnie 2 lata.</p>
+      <p class="small muted">
+        Ceny zmieniają się codziennie; w żniwa spadają. Kliknij towar, aby zobaczyć wykres z 2 lat i sprzedać.
+      </p>
       <table class="table">
         <thead>
           <tr>
@@ -193,37 +220,58 @@ function Market() {
             const p = s.market.prices[cd.id] ?? cd.basePrice;
             const tr = p > wk * 1.005 ? '▲' : p < wk * 0.995 ? '▼' : '•';
             return (
-              <tr key={cd.id} class={`click ${sel === cd.id ? 'sel' : ''}`} onClick={() => setSel(cd.id)}>
-                <td>{cd.name}</td>
-                <td>
-                  {fmtMoney(sellPrice(pctx(), cd.id))}/{cd.unit}{' '}
-                  <span class={tr === '▲' ? 'green' : tr === '▼' ? 'red' : 'muted'}>{tr}</span>
-                </td>
-                <td>{have ? fmtAmount(have, cd.unit) : '–'}</td>
-                <td>
-                  {have > 0 && (
-                    <button
-                      class={`small ${sel === cd.id ? 'primary' : ''}`}
-                      title="Wybierz ilość do sprzedaży"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setSel(cd.id);
-                      }}
-                    >
-                      Sprzedaj…
-                    </button>
-                  )}
-                </td>
-              </tr>
+              <Fragment key={cd.id}>
+                <tr class={`click ${sel === cd.id ? 'sel' : ''}`} onClick={() => toggle(cd.id)}>
+                  <td>{cd.name}</td>
+                  <td>
+                    {fmtMoney(sellPrice(pctx(), cd.id))}/{cd.unit}{' '}
+                    <span class={tr === '▲' ? 'green' : tr === '▼' ? 'red' : 'muted'}>{tr}</span>
+                  </td>
+                  <td>{have ? fmtAmount(have, cd.unit) : '–'}</td>
+                  <td>
+                    {have > 0 && (
+                      <button
+                        class={`small ${sel === cd.id ? 'primary' : ''}`}
+                        title="Wybierz ilość do sprzedaży"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggle(cd.id);
+                        }}
+                      >
+                        Sprzedaj…
+                      </button>
+                    )}
+                  </td>
+                </tr>
+                {sel === cd.id && (
+                  <tr class="expand">
+                    <td colSpan={4}>
+                      <MarketDetail commodity={cd.id} />
+                    </td>
+                  </tr>
+                )}
+              </Fragment>
             );
           })}
         </tbody>
       </table>
-      <SellBox key={sel} commodity={sel} />
-      <h3>
-        {c.commodity(sel).name} – {fmtMoney(sellPrice(pctx(), sel))}/{c.commodity(sel).unit}{' '}
-        <span class="small muted">(tydzień temu {fmtMoney(prev)})</span>
-      </h3>
+    </>
+  );
+}
+
+/** Rozwinięcie towaru w Skupie: sprzedaż części zapasu i wykres cen. */
+function MarketDetail({ commodity }: { commodity: string }) {
+  const s = sim().state;
+  const cd = sim().content.commodity(commodity);
+  const hist = s.market.history[commodity] ?? [];
+  const prev = hist.length > 8 ? hist[hist.length - 8]![1] : (hist[0]?.[1] ?? 0);
+  return (
+    <>
+      <SellBox commodity={commodity} />
+      <p class="small">
+        <b>{cd.name}</b> – {fmtMoney(sellPrice(pctx(), commodity))}/{cd.unit}{' '}
+        <span class="muted">(tydzień temu {fmtMoney(prev)})</span>
+      </p>
       <PriceChart data={hist} />
     </>
   );
@@ -266,7 +314,7 @@ function SellBox({ commodity }: { commodity: string }) {
           min="0"
           max={have}
           step={step}
-          value={+amt.toFixed(step < 1 ? 1 : 0)}
+          value={+amt.toFixed(1)}
           style={{ width: '90px' }}
           aria-label={`Ilość (${cd.unit})`}
           onInput={(e) => set(+(e.target as HTMLInputElement).value)}

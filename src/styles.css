@@ -1911,3 +1911,9 @@ button.link:hover {
 .sellbox input[type='range'] {
   flex: 1;
 }
+.table tr.expand > td {
+  padding-top: 0;
+}
+.table tr.expand:hover {
+  background: none;
+}

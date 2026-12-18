@@ -621,6 +621,12 @@ export function fuelTankFree(ctx: Ctx): number {
 export function repairCost(ctx: Ctx, machineId: string): number {
   const m = ctx.state.machines[machineId]!;
   const def = ctx.content.machine(m.defId);
+  const w = ctx.content.balance.wear;
   const hp = def.powerHp ?? def.requiredHp ?? 20;
-  return Math.round((100 - m.condition) * hp * ctx.content.balance.wear.repairCostPerPointPerHp);
+  const missing = 100 - m.condition;
+  // narzędzia liczyły się wg mocy wymaganej od ciągnika – tania brona kosztowała w naprawie więcej niż
+  // nowa; koszt ograniczamy udziałem w cenie nowej maszyny
+  const byHp = missing * hp * w.repairCostPerPointPerHp;
+  const byPrice = (missing / 100) * def.price * w.repairMaxPriceShare;
+  return Math.round(Math.min(byHp, byPrice));
 }
