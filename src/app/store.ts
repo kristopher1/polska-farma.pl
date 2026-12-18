@@ -20,6 +20,7 @@ export type PanelId =
   | 'storage'
   | 'market'
   | 'shop'
+  | 'dealer'
   | 'jobs'
   | 'finance'
   | 'log'

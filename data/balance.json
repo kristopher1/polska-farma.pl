@@ -200,7 +200,13 @@
     "priceNoise": 0.06,
     "deliveryHours": 12,
     "maxJitter": 0.12,
-    "dealerMargin": 0.15
+    "dealerMargin": 0.15,
+    "tierWeights": {
+      "pl-classic": 4,
+      "eastern": 3,
+      "western-old": 2,
+      "western-new": 1
+    }
   },
   "forecastDays": 7,
   "buildings": {

@@ -48,7 +48,17 @@ const BUFFER_M = 300;
 const START_BUILDING_ID = '060604_5.0002.2_BUD';
 const SIMPLIFY_TOL = 0.2; // pasy mają 6 m szerokości – większa tolerancja zniekształca kształt
 /** Obręby dołączone do świata jako grywalne (działki z WFS EGiB w startFiles/ms_dzialki*.gml). */
-const EXTRA_OBREBY = [{ id: '060605_2.0009', name: 'Latyczów' }];
+const EXTRA_OBREBY = [
+  { id: '060605_2.0009', name: 'Latyczów', src: 'gml' },
+  // Wólka Orłowska: gmina Izbica nie jest w usłudze zbiorczej WFS – działki z ULDK (fetch-uldk.ts)
+  { id: '060604_5.0022', name: 'Wólka Orłowska', src: 'uldk' },
+  { id: '060605_2.0012', name: 'Małochwiej Mały', src: 'gml' },
+  { id: '060605_2.0011', name: 'Małochwiej Duży', src: 'gml' },
+  { id: '060604_5.0008', name: 'Orłów Drewniany', src: 'gml' },
+  { id: '060604_5.0011', name: 'Orłów Murowany Kolonia', src: 'gml' },
+  { id: '060604_5.0010', name: 'Orłów Murowany', src: 'gml' },
+  { id: '060604_5.0019', name: 'Topola', src: 'gml' },
+];
 
 const log = (...a: unknown[]) => console.log('[import-geo]', ...a);
 const r1 = (v: number) => Math.round(v * 10) / 10;
@@ -78,6 +88,8 @@ const startIds = startParcels.map((p) => p.id);
 const rawDir = join(ROOT, 'geodata/raw');
 const parcels = new Map<string, RawParcel>();
 const context: RawParcel[] = [];
+const extraRings: P[] = [];
+const extraCount: Record<string, number> = {};
 if (existsSync(rawDir)) {
   for (const f of readdirSync(rawDir).filter((n) => /^uldk_.*\.jsonl$/.test(n))) {
     for (const line of readFileSync(join(rawDir, f), 'utf8').split('\n')) {
@@ -86,16 +98,19 @@ if (existsSync(rawDir)) {
       const rings = parseWktPolygons(r.wkt).sort((a, b) => area(b) - area(a));
       if (!rings[0]) continue;
       const rp = { id: r.id, ring: rings[0], synthetic: false };
+      const ob = EXTRA_OBREBY.find((o) => r.id.startsWith(o.id + '.'));
       if (r.id.startsWith(OBREB_ID + '.')) parcels.set(r.id, rp);
-      else context.push(rp);
+      else if (ob && !parcels.has(r.id) && area(rings[0]) >= 20) {
+        parcels.set(r.id, rp);
+        extraRings.push(...rings[0]);
+        extraCount[ob.id] = (extraCount[ob.id] ?? 0) + 1;
+      } else context.push(rp);
     }
   }
 }
 for (const p of startParcels) parcels.set(p.id, p); // geometria startowa ma pierwszeństwo
 
 // ── 2b. dołączone obręby (np. Latyczów) z GML EGiB ──
-const extraRings: P[] = [];
-const extraCount: Record<string, number> = {};
 for (const f of readdirSync(join(ROOT, 'startFiles')).filter((n) => /^ms_dzialki.*\.gml$/.test(n))) {
   for (const ft of parseGml(readFileSync(join(ROOT, 'startFiles', f), 'utf8'), {
     member: /<wfs:member>/,
@@ -145,6 +160,17 @@ const bufBox: [number, number, number, number] = [
   fullExtent[2] + BUFFER_M,
   fullExtent[3] + BUFFER_M,
 ];
+
+/** Granica dołączonego obrębu, jeśli pobrano ją z ULDK (geodata/raw/obreb_<id>.txt). */
+function extraBoundary(id: string): Pt[] | null {
+  const f = join(rawDir, `obreb_${id}.txt`);
+  if (!existsSync(f)) return null;
+  const line = readFileSync(f, 'utf8')
+    .split('\n')
+    .find((l) => l.includes('POLYGON'));
+  const ring = line ? parseWktPolygons(line.slice(line.indexOf('SRID')))[0] : null;
+  return ring ? simplifyRing(ring, 0.5).map(toLocal) : null;
+}
 
 // ── 4. budynki EGiB ──
 const buildings: WorldBuilding[] = [];
@@ -462,7 +488,7 @@ const world: World = {
     ...EXTRA_OBREBY.map((o) => ({
       id: o.id,
       name: o.name,
-      boundary: null,
+      boundary: extraBoundary(o.id),
       parcels: worldParcels.filter((p) => p.obreb === o.id).length,
     })),
   ],
@@ -474,7 +500,10 @@ const world: World = {
   notes: [
     'Klasy gleby są szacunkowe (soilSource: estimated) – usługa zbiorcza EGiB nie udostępnia klasoużytków.',
     'Dojazdy liczone po grafie dróg BDOT10k (ostatni odcinek po miedzy, linią prostą).',
-    ...EXTRA_OBREBY.map((o) => `Obręb ${o.name} (${o.id}) dołączony z WFS EGiB (GML w startFiles).`),
+    ...EXTRA_OBREBY.map(
+      (o) =>
+        `Obręb ${o.name} (${o.id}) dołączony z ${o.src === 'uldk' ? 'ULDK (geodata/raw/uldk_' + o.id + '.jsonl)' : 'WFS EGiB (GML w startFiles)'}.`,
+    ),
     ...(haveReal ? [] : ['Działki poza startowymi są TYMCZASOWE (synthetic: true).']),
   ],
 };

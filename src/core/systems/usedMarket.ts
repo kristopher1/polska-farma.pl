@@ -27,7 +27,11 @@ function makeListing(ctx: Ctx): UsedListing {
   const b = ctx.content.balance.usedMarket;
   const rng = ctx.state.rng;
   const defs = ctx.content.machines;
-  const def = defs[Math.floor(rngNext(rng) * defs.length)]!;
+  // losowanie ważone epoką: na giełdzie najwięcej starszych maszyn, nowe zachodnie rzadko
+  const weight = (t: string) => b.tierWeights?.[t] ?? 1;
+  const total = defs.reduce((a, d) => a + weight(d.tier), 0);
+  let pick = rngNext(rng) * total;
+  const def = defs.find((d) => (pick -= weight(d.tier)) < 0) ?? defs[defs.length - 1]!;
   const condition = Math.round(rngRange(rng, b.condition[0], b.condition[1]));
   const hours = Math.round((100 - condition) * b.hoursPerConditionPoint * rngRange(rng, 0.7, 1.3));
   const jitter = Math.max(-b.maxJitter, Math.min(b.maxJitter, rngNormal(rng, 0, b.priceNoise)));

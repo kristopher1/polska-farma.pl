@@ -17,7 +17,8 @@ describe('świat z dwoma obrębami', () => {
   it('Latyczów dołączony: działki z numerem i obrębem, dojazdy policzone, Dworzyska bez zmian', () => {
     const lat = raw.parcels.filter((p) => p.obreb === LAT);
     expect(lat.length).toBeGreaterThan(1500);
-    expect(raw.obreby?.map((o) => o.name)).toEqual(['Dworzyska', 'Latyczów']);
+    expect(raw.obreby?.map((o) => o.name).slice(0, 3)).toEqual(['Dworzyska', 'Latyczów', 'Wólka Orłowska']);
+    expect(raw.obreby?.length).toBe(9);
     expect(lat[0]!.nr).toMatch(/\(Latyczów\)$/);
     const farmland = lat.filter((p) => p.landUse === 'arable' || p.landUse === 'meadow');
     expect(farmland.length).toBeGreaterThan(1000);

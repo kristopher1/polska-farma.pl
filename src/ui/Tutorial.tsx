@@ -55,13 +55,13 @@ const STEPS: Step[] = [
     title: 'Siew',
     text:
       'Kliknij „Siew” i wybierz uprawę oznaczoną ✓ (teraz jest jej termin). ' +
-      'Nasiona pszenicy masz w magazynie, inne kupisz w Sklepie (K).',
+      'Nasiona pszenicy masz w magazynie, inne kupisz w Sklepie rolniczym (K).',
     done: (sim, home) => !!sim.state.parcels[home]!.crop,
   },
   {
     title: 'Gotowe – gospodarz!',
     text:
-      'Uprawa rośnie z temperaturą. Pulpit (G) podpowiada, co zrobić dalej, Sklep (K) to nawozy i nasiona, ' +
+      'Uprawa rośnie z temperaturą. Pulpit (G) podpowiada, co zrobić dalej, Sklep rolniczy (K) to nawozy i nasiona, Salon maszyn (C) – ciągniki i maszyny, ' +
       'Skup (S) – sprzedaż plonów. Shift + klik zaznacza kilka działek, prawy przycisk myszy otwiera menu działki. Powodzenia!',
   },
 ];

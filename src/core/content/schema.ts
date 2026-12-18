@@ -344,6 +344,7 @@ export const BalanceSchema = z.object({
     maxJitter: z.number(),
     dealerMargin: z.number(),
     deliveryHours: z.number(),
+    tierWeights: z.record(z.string(), z.number()).optional(),
   }),
   forecastDays: z.number().int().min(1).max(14),
   meadow: z.object({

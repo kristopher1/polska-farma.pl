@@ -104,6 +104,326 @@
     "manure-spreader-t088": {
       "brand": "Fortschritt",
       "model": "T 088"
+    },
+    "ursus-c385": {
+      "brand": "Ursus",
+      "model": "C-385"
+    },
+    "ursus-1224": {
+      "brand": "Ursus",
+      "model": "1224"
+    },
+    "mf-255": {
+      "brand": "Massey Ferguson",
+      "model": "255"
+    },
+    "mtz-1221": {
+      "brand": "MTZ",
+      "model": "Belarus 1221"
+    },
+    "farmtrac-675": {
+      "brand": "Farmtrac",
+      "model": "675 DT"
+    },
+    "pronar-5235": {
+      "brand": "Pronar",
+      "model": "5235"
+    },
+    "ursus-8014h": {
+      "brand": "Ursus",
+      "model": "8014H"
+    },
+    "zetor-proxima-100": {
+      "brand": "Zetor",
+      "model": "Proxima 100"
+    },
+    "zetor-forterra-140": {
+      "brand": "Zetor",
+      "model": "Forterra 140"
+    },
+    "deutz-agrotron-120": {
+      "brand": "Deutz-Fahr",
+      "model": "Agrotron 120"
+    },
+    "jd-6430": {
+      "brand": "John Deere",
+      "model": "6430"
+    },
+    "nh-tm140": {
+      "brand": "New Holland",
+      "model": "TM140"
+    },
+    "fendt-412": {
+      "brand": "Fendt",
+      "model": "412 Vario"
+    },
+    "mf-5s-145": {
+      "brand": "Massey Ferguson",
+      "model": "5S.145"
+    },
+    "claas-arion-450": {
+      "brand": "Claas",
+      "model": "Arion 450"
+    },
+    "kubota-m7-173": {
+      "brand": "Kubota",
+      "model": "M7-173"
+    },
+    "deutz-6165": {
+      "brand": "Deutz-Fahr",
+      "model": "6165 TTV"
+    },
+    "jd-6r150": {
+      "brand": "John Deere",
+      "model": "6R 150"
+    },
+    "valtra-n175": {
+      "brand": "Valtra",
+      "model": "N175 Direct"
+    },
+    "case-puma-185": {
+      "brand": "Case IH",
+      "model": "Puma 185"
+    },
+    "nh-t7-210": {
+      "brand": "New Holland",
+      "model": "T7.210"
+    },
+    "fendt-724": {
+      "brand": "Fendt",
+      "model": "724 Vario"
+    },
+    "claas-axion-870": {
+      "brand": "Claas",
+      "model": "Axion 870"
+    },
+    "jd-8r410": {
+      "brand": "John Deere",
+      "model": "8R 410"
+    },
+    "fendt-942": {
+      "brand": "Fendt",
+      "model": "942 Vario"
+    },
+    "unia-ibis-4": {
+      "brand": "Unia",
+      "model": "Ibis 4-skibowy"
+    },
+    "kverneland-ab-4": {
+      "brand": "Kverneland",
+      "model": "AB 4-skibowy"
+    },
+    "lemken-juwel-8-5": {
+      "brand": "Lemken",
+      "model": "Juwel 8 (5 skib)"
+    },
+    "kuhn-multimaster-6": {
+      "brand": "Kuhn",
+      "model": "Multi-Master 6"
+    },
+    "expom-kos-3": {
+      "brand": "Expom",
+      "model": "KOS 3,0 m"
+    },
+    "agromasz-at-30": {
+      "brand": "Agro-Masz",
+      "model": "AT 30 (talerzowa)"
+    },
+    "amazone-catros-3": {
+      "brand": "Amazone",
+      "model": "Catros 3001"
+    },
+    "lemken-karat-9-4": {
+      "brand": "Lemken",
+      "model": "Karat 9 (4 m)"
+    },
+    "vaderstad-carrier-500": {
+      "brand": "Väderstad",
+      "model": "Carrier 500"
+    },
+    "horsch-joker-6rt": {
+      "brand": "Horsch",
+      "model": "Joker 6 RT"
+    },
+    "poznaniak-s043-3": {
+      "brand": "Poznaniak",
+      "model": "S043 3,0 m"
+    },
+    "amazone-d9-3000": {
+      "brand": "Amazone",
+      "model": "D9 3000"
+    },
+    "kuhn-espro-3000": {
+      "brand": "Kuhn",
+      "model": "Espro 3000"
+    },
+    "vaderstad-rapid-400": {
+      "brand": "Väderstad",
+      "model": "Rapid 400"
+    },
+    "horsch-pronto-6dc": {
+      "brand": "Horsch",
+      "model": "Pronto 6 DC"
+    },
+    "biardzki-rcw-1000": {
+      "brand": "Biardzki",
+      "model": "RCW 1000"
+    },
+    "bogballe-m2": {
+      "brand": "Bogballe",
+      "model": "M2W"
+    },
+    "kuhn-axis-40": {
+      "brand": "Kuhn",
+      "model": "Axis 40.2"
+    },
+    "amazone-za-ts-3200": {
+      "brand": "Amazone",
+      "model": "ZA-TS 3200"
+    },
+    "krukowiak-1000": {
+      "brand": "Krukowiak",
+      "model": "Lux 1000"
+    },
+    "pilmet-2518": {
+      "brand": "Pilmet",
+      "model": "Ciągany 2500"
+    },
+    "hardi-navigator-4000": {
+      "brand": "Hardi",
+      "model": "Navigator 4000"
+    },
+    "amazone-ux-5201": {
+      "brand": "Amazone",
+      "model": "UX 5201"
+    },
+    "pronar-t653": {
+      "brand": "Pronar",
+      "model": "T653/2 (8 t)"
+    },
+    "metalfach-t710": {
+      "brand": "Metal-Fach",
+      "model": "T710 (12 t)"
+    },
+    "fliegl-dk-180": {
+      "brand": "Fliegl",
+      "model": "DK 180 (18 t)"
+    },
+    "krampe-bandit-750": {
+      "brand": "Krampe",
+      "model": "Bandit 750 (20 t)"
+    },
+    "bizon-rekord-z058": {
+      "brand": "Bizon",
+      "model": "Rekord Z058"
+    },
+    "nh-tc5070": {
+      "brand": "New Holland",
+      "model": "TC5.70"
+    },
+    "deutz-c6205": {
+      "brand": "Deutz-Fahr",
+      "model": "C6205"
+    },
+    "claas-tucano-450": {
+      "brand": "Claas",
+      "model": "Tucano 450"
+    },
+    "jd-t670": {
+      "brand": "John Deere",
+      "model": "T670"
+    },
+    "case-axial-7250": {
+      "brand": "Case IH",
+      "model": "Axial-Flow 7250"
+    },
+    "claas-lexion-8700": {
+      "brand": "Claas",
+      "model": "Lexion 8700"
+    },
+    "samasz-kdt-220": {
+      "brand": "Samasz",
+      "model": "KDT 220"
+    },
+    "kuhn-gmd-310": {
+      "brand": "Kuhn",
+      "model": "GMD 310"
+    },
+    "pottinger-novacat-302": {
+      "brand": "Pöttinger",
+      "model": "Novacat 302"
+    },
+    "krone-easycut-b870": {
+      "brand": "Krone",
+      "model": "EasyCut B 870 (motylkowa)"
+    },
+    "sipma-pz-560": {
+      "brand": "Sipma",
+      "model": "PZ 560"
+    },
+    "pottinger-hit-891": {
+      "brand": "Pöttinger",
+      "model": "Hit 8.91"
+    },
+    "kuhn-gf-8702": {
+      "brand": "Kuhn",
+      "model": "GF 8702"
+    },
+    "sipma-zk-450": {
+      "brand": "Sipma",
+      "model": "ZK 450"
+    },
+    "kuhn-ga-7932": {
+      "brand": "Kuhn",
+      "model": "GA 7932"
+    },
+    "claas-liner-2900": {
+      "brand": "Claas",
+      "model": "Liner 2900"
+    },
+    "metalfach-z562": {
+      "brand": "Metal-Fach",
+      "model": "Z562 (bele)"
+    },
+    "sipma-z568": {
+      "brand": "Sipma",
+      "model": "Z568 Farmer (bele)"
+    },
+    "claas-rollant-455": {
+      "brand": "Claas",
+      "model": "Rollant 455 (bele)"
+    },
+    "krone-comprima-f155": {
+      "brand": "Krone",
+      "model": "Comprima F155 (bele)"
+    },
+    "nh-bigbaler-1270": {
+      "brand": "New Holland",
+      "model": "BigBaler 1270 (kostki)"
+    },
+    "metalfach-z577": {
+      "brand": "Metal-Fach",
+      "model": "Z577"
+    },
+    "mchale-991": {
+      "brand": "McHale",
+      "model": "991 BE"
+    },
+    "metalfach-t229": {
+      "brand": "Metal-Fach",
+      "model": "T229 (TUR)"
+    },
+    "quicke-q5m": {
+      "brand": "Quicke",
+      "model": "Q5M"
+    },
+    "pronar-n262": {
+      "brand": "Pronar",
+      "model": "N262 (10 t)"
+    },
+    "metalfach-n267": {
+      "brand": "Metal-Fach",
+      "model": "N267 (14 t)"
     }
   }
 }
