@@ -58,8 +58,8 @@
       "model": "Opryskiwacz 600 l"
     },
     "trailer-4t": {
-      "brand": "Autosan",
-      "model": "D-47 (4 t)"
+      "brand": "Przyczepa",
+      "model": "jednoosiowa 4 t"
     },
     "bizon-z056": {
       "brand": "Bizon",
@@ -424,6 +424,458 @@
     "metalfach-n267": {
       "brand": "Metal-Fach",
       "model": "N267 (14 t)"
+    },
+    "ursus-4512": {
+      "brand": "Ursus",
+      "model": "4512"
+    },
+    "ursus-914": {
+      "brand": "Ursus",
+      "model": "914"
+    },
+    "zetor-5211": {
+      "brand": "Zetor",
+      "model": "5211"
+    },
+    "zetor-7245": {
+      "brand": "Zetor",
+      "model": "7245"
+    },
+    "zetor-proxima-85": {
+      "brand": "Zetor",
+      "model": "Proxima 85"
+    },
+    "mtz-1523": {
+      "brand": "MTZ",
+      "model": "Belarus 1523.3"
+    },
+    "jd-5080r": {
+      "brand": "John Deere",
+      "model": "5080R"
+    },
+    "jd-6420": {
+      "brand": "John Deere",
+      "model": "6420"
+    },
+    "jd-7810": {
+      "brand": "John Deere",
+      "model": "7810"
+    },
+    "jd-6155m": {
+      "brand": "John Deere",
+      "model": "6155M"
+    },
+    "nh-td595": {
+      "brand": "New Holland",
+      "model": "TD5.95"
+    },
+    "nh-t6-160": {
+      "brand": "New Holland",
+      "model": "T6.160"
+    },
+    "case-maxxum-125": {
+      "brand": "Case IH",
+      "model": "Maxxum 125"
+    },
+    "case-magnum-7250": {
+      "brand": "Case IH",
+      "model": "Magnum 7250"
+    },
+    "mf-6480": {
+      "brand": "Massey Ferguson",
+      "model": "6480"
+    },
+    "fendt-816": {
+      "brand": "Fendt",
+      "model": "816 Favorit"
+    },
+    "claas-arion-610": {
+      "brand": "Claas",
+      "model": "Arion 610"
+    },
+    "deutz-agrotron-150": {
+      "brand": "Deutz-Fahr",
+      "model": "Agrotron 150"
+    },
+    "valtra-t174": {
+      "brand": "Valtra",
+      "model": "T174"
+    },
+    "unia-ibis-l": {
+      "brand": "Unia",
+      "model": "IBIS L (3 skiby)"
+    },
+    "unia-obracalny-3": {
+      "brand": "Unia",
+      "model": "Pług obracalny 3-skibowy"
+    },
+    "kverneland-ed85": {
+      "brand": "Kverneland",
+      "model": "ED 85 (4 skiby)"
+    },
+    "lemken-opal-090": {
+      "brand": "Lemken",
+      "model": "Opal 090 (3 skiby)"
+    },
+    "overum-cx": {
+      "brand": "Överum",
+      "model": "CX (4 skiby)"
+    },
+    "rabe-albatros": {
+      "brand": "Rabe",
+      "model": "Albatros (4 skiby)"
+    },
+    "kuhn-varimaster-153": {
+      "brand": "Kuhn",
+      "model": "Vari-Master 153 (5 skib)"
+    },
+    "bomet-brona-3": {
+      "brand": "Bomet",
+      "model": "Brona zębowa 3 m"
+    },
+    "akpil-brona-32": {
+      "brand": "Akpil",
+      "model": "Brona ciężka 3,2 m"
+    },
+    "unia-kombi": {
+      "brand": "Unia",
+      "model": "Kombi 3 m"
+    },
+    "unia-ares": {
+      "brand": "Unia",
+      "model": "Ares (talerzowa 3 m)"
+    },
+    "mandam-gal-c": {
+      "brand": "Mandam",
+      "model": "GAL-C (talerzowa 3 m)"
+    },
+    "akpil-slon": {
+      "brand": "Akpil",
+      "model": "Słoń (kultywator 3 m)"
+    },
+    "bomet-u029": {
+      "brand": "Bomet",
+      "model": "U029 (agregat 2,7 m)"
+    },
+    "kongskilde-vibromaster": {
+      "brand": "Kongskilde",
+      "model": "Vibro Master 4 m"
+    },
+    "kuhn-hr-3004": {
+      "brand": "Kuhn",
+      "model": "HR 3004 (brona aktywna 3 m)"
+    },
+    "landstal-kultywator": {
+      "brand": "Landstal",
+      "model": "Kultywator 3 m"
+    },
+    "poznaniak-s044": {
+      "brand": "Poznaniak",
+      "model": "S044 2,7 m"
+    },
+    "horsch-pronto-4dc": {
+      "brand": "Horsch",
+      "model": "Pronto 4 DC"
+    },
+    "vaderstad-rapid-300c": {
+      "brand": "Väderstad",
+      "model": "Rapid 300C"
+    },
+    "monosem-ng-plus": {
+      "brand": "Monosem",
+      "model": "NG Plus (punktowy, 6 rzędów)"
+    },
+    "kuhn-maxima-2": {
+      "brand": "Kuhn",
+      "model": "Maxima 2 (punktowy, 6 rzędów)"
+    },
+    "unia-punktowy": {
+      "brand": "Unia",
+      "model": "Siewnik punktowy (4 rzędy)"
+    },
+    "unia-mxp": {
+      "brand": "Unia",
+      "model": "RCW / MXP 1200"
+    },
+    "amazone-za-m": {
+      "brand": "Amazone",
+      "model": "ZA-M 1500"
+    },
+    "rauch-axis-301": {
+      "brand": "Rauch",
+      "model": "Axis 30.1"
+    },
+    "unia-tytan": {
+      "brand": "Unia",
+      "model": "Tytan (rozrzutnik obornika 10 t)"
+    },
+    "pilmet-412": {
+      "brand": "Pilmet",
+      "model": "412 (400 l, 12 m)"
+    },
+    "krukowiak-goliat": {
+      "brand": "Krukowiak",
+      "model": "Goliat (2500 l, 18 m)"
+    },
+    "krukowiak-heron": {
+      "brand": "Krukowiak",
+      "model": "Heron (3000 l, 21 m)"
+    },
+    "hardi-mega": {
+      "brand": "Hardi",
+      "model": "Mega (1200 l, 15 m)"
+    },
+    "amazone-ux-3200": {
+      "brand": "Amazone",
+      "model": "UX 3200 (24 m)"
+    },
+    "expom-opryskiwacz": {
+      "brand": "Expom",
+      "model": "Opryskiwacz 1000 l, 15 m"
+    },
+    "claas-dominator-98": {
+      "brand": "Claas",
+      "model": "Dominator 98 SL"
+    },
+    "claas-mega-208": {
+      "brand": "Claas",
+      "model": "Mega 208"
+    },
+    "claas-lexion-480": {
+      "brand": "Claas",
+      "model": "Lexion 480"
+    },
+    "claas-lexion-560": {
+      "brand": "Claas",
+      "model": "Lexion 560"
+    },
+    "jd-w540": {
+      "brand": "John Deere",
+      "model": "W540"
+    },
+    "jd-9880i": {
+      "brand": "John Deere",
+      "model": "9880i STS"
+    },
+    "nh-tc56": {
+      "brand": "New Holland",
+      "model": "TC56"
+    },
+    "nh-cx840": {
+      "brand": "New Holland",
+      "model": "CX 840"
+    },
+    "mf-7274": {
+      "brand": "Massey Ferguson",
+      "model": "7274 Cerea"
+    },
+    "sipma-pk-4000": {
+      "brand": "Sipma",
+      "model": "PK 4000 (kostki)"
+    },
+    "metalfach-jaga": {
+      "brand": "Metal-Fach",
+      "model": "Jaga (kostki)"
+    },
+    "claas-rollant-44": {
+      "brand": "Claas",
+      "model": "Rollant 44 (bele)"
+    },
+    "claas-rollant-62": {
+      "brand": "Claas",
+      "model": "Rollant 62 (bele)"
+    },
+    "claas-rollant-250": {
+      "brand": "Claas",
+      "model": "Rollant 250 (bele)"
+    },
+    "claas-rollant-355rc": {
+      "brand": "Claas",
+      "model": "Rollant 355 RC (bele)"
+    },
+    "claas-rollant-520rc": {
+      "brand": "Claas",
+      "model": "Rollant 520 RC (bele)"
+    },
+    "claas-rollant-540rc": {
+      "brand": "Claas",
+      "model": "Rollant 540 RC (bele)"
+    },
+    "krone-comprima-v150": {
+      "brand": "Krone",
+      "model": "Comprima V 150 (bele)"
+    },
+    "krone-comprima-v180": {
+      "brand": "Krone",
+      "model": "Comprima V 180 (bele)"
+    },
+    "krone-kr125": {
+      "brand": "Krone",
+      "model": "KR 125 (bele)"
+    },
+    "sipma-ps1210": {
+      "brand": "Sipma",
+      "model": "PS 1210 Farma (bele)"
+    },
+    "mchale-v660": {
+      "brand": "McHale",
+      "model": "V660 (bele)"
+    },
+    "claas-variant-16": {
+      "brand": "Claas",
+      "model": "Variant 16 (bele)"
+    },
+    "jd-545": {
+      "brand": "John Deere",
+      "model": "545 (bele)"
+    },
+    "jd-f440m": {
+      "brand": "John Deere",
+      "model": "F440M (bele)"
+    },
+    "nh-br740": {
+      "brand": "New Holland",
+      "model": "BR 740 (bele)"
+    },
+    "mf-rb3130f": {
+      "brand": "Massey Ferguson",
+      "model": "RB 3130F (bele)"
+    },
+    "feraboli-extreme-280": {
+      "brand": "Feraboli",
+      "model": "Extreme 280 (bele)"
+    },
+    "sipma-oz7500-tekla": {
+      "brand": "Sipma",
+      "model": "OZ 7500 Tekla"
+    },
+    "sipma-os7510-klara": {
+      "brand": "Sipma",
+      "model": "OS 7510 Klara"
+    },
+    "sipma-os7530-maja": {
+      "brand": "Sipma",
+      "model": "OS 7530 Maja"
+    },
+    "sipma-os7531-maja": {
+      "brand": "Sipma",
+      "model": "OS 7531 Maja"
+    },
+    "sipma-or7532-diana": {
+      "brand": "Sipma",
+      "model": "OR 7532 Diana"
+    },
+    "sipma-z560": {
+      "brand": "Sipma",
+      "model": "Z-560 owijarka"
+    },
+    "sipma-owijarka": {
+      "brand": "Sipma",
+      "model": "Owijarka bel"
+    },
+    "samasz-samba-240": {
+      "brand": "Samasz",
+      "model": "Samba 240"
+    },
+    "samasz-kt-261": {
+      "brand": "Samasz",
+      "model": "KT 261"
+    },
+    "kuhn-fc-313": {
+      "brand": "Kuhn",
+      "model": "FC 313 (ze spulchniaczem)"
+    },
+    "pottinger-novacat-352": {
+      "brand": "Pöttinger",
+      "model": "Novacat 352"
+    },
+    "jarmet-przetrzasarka": {
+      "brand": "Jarmet",
+      "model": "Przetrząsarka 2-karuzelowa"
+    },
+    "unia-slonecznik": {
+      "brand": "Unia",
+      "model": "Przetrząsarka 4-gwiazdowa (słonecznik)"
+    },
+    "mf-td524dn": {
+      "brand": "Massey Ferguson",
+      "model": "TD 524 DN"
+    },
+    "pronar-zkp300": {
+      "brand": "Pronar",
+      "model": "ZKP 300"
+    },
+    "pronar-zkp420": {
+      "brand": "Pronar",
+      "model": "ZKP 420"
+    },
+    "talex-spyder-360": {
+      "brand": "Talex",
+      "model": "Spyder 360"
+    },
+    "pottinger-eurotop-651a": {
+      "brand": "Pöttinger",
+      "model": "Eurotop 651A"
+    },
+    "trailer-8t": {
+      "brand": "Przyczepa",
+      "model": "dwuosiowa 8 t"
+    },
+    "autosan-d47": {
+      "brand": "Autosan",
+      "model": "D-47 (4,5 t)"
+    },
+    "pronar-t672": {
+      "brand": "Pronar",
+      "model": "T672 (6 t)"
+    },
+    "metaltech-pp10": {
+      "brand": "Metaltech",
+      "model": "PP10 (10 t)"
+    },
+    "landstal-t704": {
+      "brand": "Landstal",
+      "model": "T704 (7 t)"
+    },
+    "wielton-prs2-w10": {
+      "brand": "Wielton",
+      "model": "PRS-2/W10 (10 t)"
+    },
+    "metalfach-t954": {
+      "brand": "Metal-Fach",
+      "model": "T954 (platforma, 22 bele)"
+    },
+    "metalfach-t014": {
+      "brand": "Metal-Fach",
+      "model": "T014 Compact (26 bel)"
+    },
+    "metalfach-t009": {
+      "brand": "Metal-Fach",
+      "model": "T009 Long (38 bel)"
+    },
+    "pronar-t023": {
+      "brand": "Pronar",
+      "model": "T023 (platforma, 30 bel)"
+    },
+    "sipma-ws6510-dromader": {
+      "brand": "Sipma",
+      "model": "WS 6510 Dromader (wóz zbierający, 8 bel)"
+    },
+    "zetor-tur": {
+      "brand": "Zetor",
+      "model": "Ładowacz TUR"
+    },
+    "manitou-mlt735": {
+      "brand": "Manitou",
+      "model": "MLT 735 (ładowarka teleskopowa)"
+    },
+    "jcb-531-70": {
+      "brand": "JCB",
+      "model": "531-70 Agri (ładowarka teleskopowa)"
+    },
+    "weidemann-1260": {
+      "brand": "Weidemann",
+      "model": "1260 (ładowarka przegubowa)"
     }
   }
 }

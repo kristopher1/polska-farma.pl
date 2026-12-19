@@ -96,7 +96,8 @@ export function drawMachine(sim: Simulation, d: FieldJobData): Container {
   const impl = d.implementId ? sim.content.machine(sim.state.machines[d.implementId]!.defId) : null;
   const tr = d.tractorId ? sim.content.machine(sim.state.machines[d.tractorId]!.defId) : null;
   if (impl?.selfPropelled) {
-    combine(g, sh, hex(impl.color), impl.workWidthM ?? 3.6);
+    // ładowarki samojezdne (teleskopowe) rysujemy jak wąską maszynę samojezdną
+    combine(g, sh, hex(impl.color), impl.workWidthM ?? (impl.category === 'combine' ? 3.6 : 2));
   } else {
     const cat = impl?.category;
     const ic = impl ? hex(impl.color) : 0x777777;
