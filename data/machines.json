@@ -113,7 +113,7 @@
       "requiredHp": 45,
       "workWidthM": 1.05,
       "workSpeedKmh": 6,
-      "price": 7500,
+      "price": 9000,
       "operations": ["plough"],
       "icon": "plough",
       "color": "#5d6d7e"
@@ -273,7 +273,7 @@
       "workWidthM": 1.85,
       "workSpeedKmh": 10,
       "fuelLph": 0,
-      "price": 7900,
+      "price": 8500,
       "operations": ["mow"],
       "icon": "mower",
       "color": "#2e7d32"
@@ -287,7 +287,7 @@
       "workWidthM": 2.5,
       "workSpeedKmh": 8,
       "fuelLph": 0,
-      "price": 2900,
+      "price": 3200,
       "operations": ["ted", "rake"],
       "icon": "tedder",
       "color": "#c0392b"
@@ -301,7 +301,7 @@
       "workWidthM": 3.5,
       "workSpeedKmh": 9,
       "fuelLph": 0,
-      "price": 5400,
+      "price": 6500,
       "operations": ["rake"],
       "icon": "rake",
       "color": "#c0392b"
@@ -344,7 +344,7 @@
       "requiredHp": 25,
       "workSpeedKmh": 4,
       "fuelLph": 0,
-      "price": 11500,
+      "price": 14000,
       "operations": ["wrap"],
       "icon": "wrapper",
       "color": "#e65100"
@@ -375,7 +375,7 @@
         "amount": 5,
         "unit": "t"
       },
-      "price": 9800,
+      "price": 15000,
       "operations": ["manure", "lime"],
       "icon": "trailer",
       "color": "#2e6b3a"
@@ -388,7 +388,7 @@
       "powerHp": 85,
       "roadSpeedKmh": 30,
       "fuelLph": 10,
-      "price": 42000,
+      "price": 45000,
       "operations": [],
       "icon": "tractor-mid",
       "color": "#c0392b"
@@ -427,7 +427,7 @@
       "powerHp": 130,
       "roadSpeedKmh": 35,
       "fuelLph": 16,
-      "price": 118000,
+      "price": 90000,
       "operations": [],
       "icon": "tractor-big",
       "color": "#2e6db0"
@@ -440,7 +440,7 @@
       "powerHp": 75,
       "roadSpeedKmh": 32,
       "fuelLph": 8,
-      "price": 128000,
+      "price": 78000,
       "operations": [],
       "icon": "tractor-mid",
       "color": "#c62828"
@@ -453,7 +453,7 @@
       "powerHp": 92,
       "roadSpeedKmh": 40,
       "fuelLph": 9.5,
-      "price": 148000,
+      "price": 93000,
       "operations": [],
       "icon": "tractor-mid",
       "color": "#d32f2f"
@@ -466,7 +466,7 @@
       "powerHp": 80,
       "roadSpeedKmh": 40,
       "fuelLph": 8.5,
-      "price": 165000,
+      "price": 80000,
       "operations": [],
       "icon": "tractor-mid",
       "color": "#c0392b"
@@ -479,7 +479,7 @@
       "powerHp": 100,
       "roadSpeedKmh": 40,
       "fuelLph": 10.5,
-      "price": 235000,
+      "price": 106000,
       "operations": [],
       "icon": "tractor-big",
       "color": "#b03a2e"
@@ -492,7 +492,7 @@
       "powerHp": 140,
       "roadSpeedKmh": 40,
       "fuelLph": 14,
-      "price": 340000,
+      "price": 150000,
       "operations": [],
       "icon": "tractor-big",
       "color": "#b03a2e"
@@ -505,7 +505,7 @@
       "powerHp": 120,
       "roadSpeedKmh": 40,
       "fuelLph": 13,
-      "price": 185000,
+      "price": 165000,
       "operations": [],
       "icon": "tractor-big",
       "color": "#78a22f"
@@ -518,7 +518,7 @@
       "powerHp": 120,
       "roadSpeedKmh": 40,
       "fuelLph": 13,
-      "price": 215000,
+      "price": 175000,
       "operations": [],
       "icon": "tractor-big",
       "color": "#367c2b"
@@ -531,7 +531,7 @@
       "powerHp": 140,
       "roadSpeedKmh": 40,
       "fuelLph": 15,
-      "price": 230000,
+      "price": 175000,
       "operations": [],
       "icon": "tractor-big",
       "color": "#1d4f9c"
@@ -544,7 +544,7 @@
       "powerHp": 125,
       "roadSpeedKmh": 50,
       "fuelLph": 13,
-      "price": 265000,
+      "price": 185000,
       "operations": [],
       "icon": "tractor-big",
       "color": "#2f6b3a"
@@ -557,7 +557,7 @@
       "powerHp": 145,
       "roadSpeedKmh": 40,
       "fuelLph": 15,
-      "price": 560000,
+      "price": 275000,
       "operations": [],
       "icon": "tractor-big",
       "color": "#b71c1c"
@@ -570,7 +570,7 @@
       "powerHp": 140,
       "roadSpeedKmh": 40,
       "fuelLph": 14,
-      "price": 520000,
+      "price": 260000,
       "operations": [],
       "icon": "tractor-big",
       "color": "#8cb33a"
@@ -583,7 +583,7 @@
       "powerHp": 170,
       "roadSpeedKmh": 50,
       "fuelLph": 17,
-      "price": 650000,
+      "price": 310000,
       "operations": [],
       "icon": "tractor-big",
       "color": "#e8781e"
@@ -596,7 +596,7 @@
       "powerHp": 165,
       "roadSpeedKmh": 50,
       "fuelLph": 16,
-      "price": 680000,
+      "price": 305000,
       "operations": [],
       "icon": "tractor-big",
       "color": "#78a22f"
@@ -609,7 +609,7 @@
       "powerHp": 150,
       "roadSpeedKmh": 50,
       "fuelLph": 15,
-      "price": 720000,
+      "price": 300000,
       "operations": [],
       "icon": "tractor-big",
       "color": "#367c2b"
@@ -622,7 +622,7 @@
       "powerHp": 175,
       "roadSpeedKmh": 50,
       "fuelLph": 17,
-      "price": 730000,
+      "price": 320000,
       "operations": [],
       "icon": "tractor-big",
       "color": "#c0182a"
@@ -635,7 +635,7 @@
       "powerHp": 185,
       "roadSpeedKmh": 50,
       "fuelLph": 18,
-      "price": 850000,
+      "price": 335000,
       "operations": [],
       "icon": "tractor-big",
       "color": "#b5121b"
@@ -661,7 +661,7 @@
       "powerHp": 240,
       "roadSpeedKmh": 50,
       "fuelLph": 22,
-      "price": 1250000,
+      "price": 450000,
       "operations": [],
       "icon": "tractor-big",
       "color": "#2f6b3a"
@@ -674,7 +674,7 @@
       "powerHp": 295,
       "roadSpeedKmh": 50,
       "fuelLph": 27,
-      "price": 1400000,
+      "price": 540000,
       "operations": [],
       "icon": "tractor-big",
       "color": "#8cb33a"
@@ -687,7 +687,7 @@
       "powerHp": 410,
       "roadSpeedKmh": 50,
       "fuelLph": 38,
-      "price": 2250000,
+      "price": 760000,
       "operations": [],
       "icon": "tractor-big",
       "color": "#367c2b"
@@ -700,7 +700,7 @@
       "powerHp": 415,
       "roadSpeedKmh": 60,
       "fuelLph": 38,
-      "price": 2400000,
+      "price": 780000,
       "operations": [],
       "icon": "tractor-big",
       "color": "#2f6b3a"
@@ -713,7 +713,7 @@
       "requiredHp": 90,
       "workWidthM": 1.6,
       "workSpeedKmh": 7,
-      "price": 38000,
+      "price": 22000,
       "operations": ["plough"],
       "icon": "plough",
       "color": "#c62828"
@@ -726,7 +726,7 @@
       "requiredHp": 100,
       "workWidthM": 1.6,
       "workSpeedKmh": 7,
-      "price": 55000,
+      "price": 39000,
       "operations": ["plough"],
       "icon": "plough",
       "color": "#b71c1c"
@@ -739,7 +739,7 @@
       "requiredHp": 160,
       "workWidthM": 2.25,
       "workSpeedKmh": 8,
-      "price": 145000,
+      "price": 65000,
       "operations": ["plough"],
       "icon": "plough",
       "color": "#1565c0"
@@ -752,7 +752,7 @@
       "requiredHp": 200,
       "workWidthM": 2.7,
       "workSpeedKmh": 8,
-      "price": 175000,
+      "price": 75000,
       "operations": ["plough"],
       "icon": "plough",
       "color": "#c62828"
@@ -765,7 +765,7 @@
       "requiredHp": 80,
       "workWidthM": 3,
       "workSpeedKmh": 11,
-      "price": 26000,
+      "price": 20500,
       "operations": ["cultivate"],
       "icon": "harrow",
       "color": "#1e88e5"
@@ -778,7 +778,7 @@
       "requiredHp": 100,
       "workWidthM": 3,
       "workSpeedKmh": 13,
-      "price": 48000,
+      "price": 26000,
       "operations": ["cultivate"],
       "icon": "harrow",
       "color": "#f9a825"
@@ -804,7 +804,7 @@
       "requiredHp": 150,
       "workWidthM": 4,
       "workSpeedKmh": 12,
-      "price": 165000,
+      "price": 60000,
       "operations": ["cultivate"],
       "icon": "harrow",
       "color": "#1565c0"
@@ -847,7 +847,7 @@
         "amount": 700,
         "unit": "kg"
       },
-      "price": 14000,
+      "price": 13500,
       "operations": ["sow"],
       "icon": "seeder",
       "color": "#2e7d32"
@@ -881,7 +881,7 @@
         "amount": 2000,
         "unit": "kg"
       },
-      "price": 260000,
+      "price": 115000,
       "operations": ["sow"],
       "icon": "seeder",
       "color": "#c62828"
@@ -898,7 +898,7 @@
         "amount": 3000,
         "unit": "kg"
       },
-      "price": 320000,
+      "price": 160000,
       "operations": ["sow"],
       "icon": "seeder",
       "color": "#f5c518"
@@ -915,7 +915,7 @@
         "amount": 3500,
         "unit": "kg"
       },
-      "price": 420000,
+      "price": 200000,
       "operations": ["sow"],
       "icon": "seeder",
       "color": "#c62828"
@@ -932,7 +932,7 @@
         "amount": 1000,
         "unit": "kg"
       },
-      "price": 9800,
+      "price": 9500,
       "operations": ["fertilize", "lime"],
       "icon": "spreader",
       "color": "#1f6fb2"
@@ -949,7 +949,7 @@
         "amount": 2000,
         "unit": "kg"
       },
-      "price": 52000,
+      "price": 22000,
       "operations": ["fertilize", "lime"],
       "icon": "spreader",
       "color": "#1565c0"
@@ -966,7 +966,7 @@
         "amount": 3000,
         "unit": "kg"
       },
-      "price": 85000,
+      "price": 30000,
       "operations": ["fertilize", "lime"],
       "icon": "spreader",
       "color": "#c62828"
@@ -983,7 +983,7 @@
         "amount": 3200,
         "unit": "kg"
       },
-      "price": 95000,
+      "price": 33000,
       "operations": ["fertilize", "lime"],
       "icon": "spreader",
       "color": "#4e8a3a"
@@ -1000,7 +1000,7 @@
         "amount": 1000,
         "unit": "l"
       },
-      "price": 24000,
+      "price": 26000,
       "operations": ["spray"],
       "icon": "sprayer",
       "color": "#e65100"
@@ -1017,7 +1017,7 @@
         "amount": 2500,
         "unit": "l"
       },
-      "price": 68000,
+      "price": 36000,
       "operations": ["spray"],
       "icon": "sprayer",
       "color": "#e67e22"
@@ -1034,7 +1034,7 @@
         "amount": 4000,
         "unit": "l"
       },
-      "price": 230000,
+      "price": 85000,
       "operations": ["spray"],
       "icon": "sprayer",
       "color": "#c62828"
@@ -1051,7 +1051,7 @@
         "amount": 5200,
         "unit": "l"
       },
-      "price": 380000,
+      "price": 150000,
       "operations": ["spray"],
       "icon": "sprayer",
       "color": "#4e8a3a"
@@ -1081,7 +1081,7 @@
         "amount": 12,
         "unit": "t"
       },
-      "price": 62000,
+      "price": 42000,
       "operations": ["transport", "collect"],
       "icon": "trailer",
       "color": "#1565c0"
@@ -1096,7 +1096,7 @@
         "amount": 18,
         "unit": "t"
       },
-      "price": 150000,
+      "price": 75000,
       "operations": ["transport", "collect"],
       "icon": "trailer",
       "color": "#9e9e9e"
@@ -1111,7 +1111,7 @@
         "amount": 20,
         "unit": "t"
       },
-      "price": 210000,
+      "price": 85000,
       "operations": ["transport", "collect"],
       "icon": "trailer",
       "color": "#2e7d32"
@@ -1171,7 +1171,7 @@
         "amount": 8.5,
         "unit": "t"
       },
-      "price": 950000,
+      "price": 290000,
       "operations": ["harvest"],
       "icon": "combine",
       "color": "#78a22f"
@@ -1191,7 +1191,7 @@
         "amount": 9,
         "unit": "t"
       },
-      "price": 1150000,
+      "price": 330000,
       "operations": ["harvest"],
       "icon": "combine",
       "color": "#8cb33a"
@@ -1211,7 +1211,7 @@
         "amount": 11,
         "unit": "t"
       },
-      "price": 1900000,
+      "price": 450000,
       "operations": ["harvest"],
       "icon": "combine",
       "color": "#367c2b"
@@ -1231,7 +1231,7 @@
         "amount": 14.4,
         "unit": "t"
       },
-      "price": 2400000,
+      "price": 480000,
       "operations": ["harvest"],
       "icon": "combine",
       "color": "#b5121b"
@@ -1251,7 +1251,7 @@
         "amount": 18,
         "unit": "t"
       },
-      "price": 3600000,
+      "price": 650000,
       "operations": ["harvest"],
       "icon": "combine",
       "color": "#8cb33a"
@@ -1264,7 +1264,7 @@
       "requiredHp": 50,
       "workWidthM": 2.2,
       "workSpeedKmh": 12,
-      "price": 18000,
+      "price": 17000,
       "operations": ["mow"],
       "icon": "mower",
       "color": "#e65100"
@@ -1290,7 +1290,7 @@
       "requiredHp": 70,
       "workWidthM": 3,
       "workSpeedKmh": 13,
-      "price": 52000,
+      "price": 80000,
       "operations": ["mow"],
       "icon": "mower",
       "color": "#2e7d32"
@@ -1303,7 +1303,7 @@
       "requiredHp": 130,
       "workWidthM": 8.7,
       "workSpeedKmh": 14,
-      "price": 260000,
+      "price": 190000,
       "operations": ["mow"],
       "icon": "mower",
       "color": "#4caf50"
@@ -1316,7 +1316,7 @@
       "requiredHp": 40,
       "workWidthM": 5.6,
       "workSpeedKmh": 10,
-      "price": 21000,
+      "price": 14000,
       "operations": ["ted", "rake"],
       "icon": "tedder",
       "color": "#c0392b"
@@ -1329,7 +1329,7 @@
       "requiredHp": 70,
       "workWidthM": 8.6,
       "workSpeedKmh": 12,
-      "price": 62000,
+      "price": 45000,
       "operations": ["ted"],
       "icon": "tedder",
       "color": "#2e7d32"
@@ -1342,7 +1342,7 @@
       "requiredHp": 80,
       "workWidthM": 8.7,
       "workSpeedKmh": 12,
-      "price": 70000,
+      "price": 50000,
       "operations": ["ted"],
       "icon": "tedder",
       "color": "#c62828"
@@ -1355,7 +1355,7 @@
       "requiredHp": 35,
       "workWidthM": 4.5,
       "workSpeedKmh": 10,
-      "price": 16000,
+      "price": 15000,
       "operations": ["rake"],
       "icon": "rake",
       "color": "#c0392b"
@@ -1368,7 +1368,7 @@
       "requiredHp": 90,
       "workWidthM": 7.5,
       "workSpeedKmh": 12,
-      "price": 98000,
+      "price": 60000,
       "operations": ["rake"],
       "icon": "rake",
       "color": "#c62828"
@@ -1381,7 +1381,7 @@
       "requiredHp": 100,
       "workWidthM": 8.5,
       "workSpeedKmh": 13,
-      "price": 140000,
+      "price": 70000,
       "operations": ["rake"],
       "icon": "rake",
       "color": "#8cb33a"
@@ -1395,7 +1395,7 @@
       "workWidthM": 2.2,
       "workSpeedKmh": 7,
       "baleKind": "round",
-      "price": 58000,
+      "price": 54000,
       "operations": ["bale"],
       "icon": "baler-round",
       "color": "#1565c0"
@@ -1409,7 +1409,7 @@
       "workWidthM": 2.2,
       "workSpeedKmh": 8,
       "baleKind": "round",
-      "price": 68000,
+      "price": 60000,
       "operations": ["bale"],
       "icon": "baler-round",
       "color": "#c62828"
@@ -1423,7 +1423,7 @@
       "workWidthM": 2.1,
       "workSpeedKmh": 10,
       "baleKind": "round",
-      "price": 165000,
+      "price": 110000,
       "operations": ["bale"],
       "icon": "baler-round",
       "color": "#8cb33a"
@@ -1437,7 +1437,7 @@
       "workWidthM": 2.15,
       "workSpeedKmh": 11,
       "baleKind": "round",
-      "price": 230000,
+      "price": 135000,
       "operations": ["bale"],
       "icon": "baler-round",
       "color": "#4caf50"
@@ -1451,7 +1451,7 @@
       "workWidthM": 2.4,
       "workSpeedKmh": 10,
       "baleKind": "square",
-      "price": 620000,
+      "price": 260000,
       "operations": ["bale"],
       "icon": "baler",
       "color": "#fdd835"
@@ -1475,7 +1475,7 @@
       "ageClass": "new",
       "requiredHp": 60,
       "workSpeedKmh": 9,
-      "price": 68000,
+      "price": 60000,
       "operations": ["wrap"],
       "icon": "wrapper",
       "color": "#f57c00"
@@ -1499,7 +1499,7 @@
       "ageClass": "new",
       "requiredHp": 80,
       "workSpeedKmh": 12,
-      "price": 34000,
+      "price": 28000,
       "operations": ["collect"],
       "icon": "loader",
       "color": "#f9a825"
@@ -1517,7 +1517,7 @@
         "unit": "t"
       },
       "roadSpeedKmh": 30,
-      "price": 78000,
+      "price": 40000,
       "operations": ["manure", "lime"],
       "icon": "trailer",
       "color": "#c62828"
@@ -1535,7 +1535,7 @@
         "unit": "t"
       },
       "roadSpeedKmh": 30,
-      "price": 95000,
+      "price": 52000,
       "operations": ["manure", "lime"],
       "icon": "trailer",
       "color": "#1565c0"
